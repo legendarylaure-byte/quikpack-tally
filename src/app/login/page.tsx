@@ -20,6 +20,37 @@ import { SUPPORT } from "@/lib/constants";
 const inputClass =
   "mt-1 w-full rounded-xl border border-white/60 bg-white/75 px-4 py-3 text-sm text-navy outline-none backdrop-blur-md transition placeholder:text-navy/50 focus:border-brand focus:ring-2 focus:ring-accent/40";
 
+const SIGNIN_REASONS: Record<string, string> = {
+  "auth/invalid-email": "invalid_email",
+  "auth/user-disabled": "user_disabled",
+  "auth/too-many-requests": "too_many_requests",
+  "auth/wrong-password": "invalid_credentials",
+  "auth/invalid-credential": "invalid_credentials",
+  "auth/user-not-found": "invalid_credentials",
+};
+
+const MFA_REASONS: Record<string, string> = {
+  "auth/invalid-verification-code": "mfa_invalid",
+  "auth/code-expired": "mfa_invalid",
+  "auth/invalid-verification-id": "mfa_invalid",
+};
+
+function reportAuthEvent(
+  email: string,
+  action: string,
+  reason?: string,
+  token?: string | null,
+) {
+  void fetch("/api/activity/auth", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify({ action, email, reason }),
+  }).catch(() => undefined);
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const { user, loading } = useAuth();
@@ -49,6 +80,9 @@ export default function LoginPage() {
 
     try {
       await signInWithEmailAndPassword(getAuthClient(), email, password);
+      void getAuthClient().currentUser?.getIdToken()
+        .then((token) => reportAuthEvent(email, "auth.sign_in", undefined, token))
+        .catch(() => reportAuthEvent(email, "auth.sign_in"));
       router.replace("/dashboard");
     } catch (submitError) {
       const code = (submitError as { code?: string }).code;
@@ -65,6 +99,10 @@ export default function LoginPage() {
         setError("");
         return;
       }
+      const reason =
+        (code ? SIGNIN_REASONS[code] : undefined) ??
+        (code?.startsWith("auth/network") ? "network" : "unknown");
+      reportAuthEvent(email, "auth.sign_in_failed", reason);
       setError(getErrorMessage(submitError));
     } finally {
       setBusy(false);
@@ -88,10 +126,18 @@ export default function LoginPage() {
         challengeCode.trim(),
       );
       await resolver.resolveSignIn(assertion);
+      void getAuthClient().currentUser?.getIdToken()
+        .then((token) => reportAuthEvent(email, "auth.sign_in", undefined, token))
+        .catch(() => reportAuthEvent(email, "auth.sign_in"));
       setResolver(null);
       setChallengeCode("");
       router.replace("/dashboard");
     } catch (challengeError) {
+      const code = (challengeError as { code?: string }).code;
+      const reason =
+        (code ? MFA_REASONS[code] : undefined) ??
+        (code?.startsWith("auth/network") ? "network" : "unknown");
+      reportAuthEvent(email, "auth.mfa_failed", reason);
       setError(getErrorMessage(challengeError));
     } finally {
       setBusy(false);

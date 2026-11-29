@@ -67,7 +67,7 @@ function DashboardContent() {
           can("inventory") ? list("/api/data/stock") : emptyList(),
           can("inventory") ? list("/api/data/stockMovements") : emptyList(),
           can("settings") ? list("/api/data/settings") : emptyList(),
-          can("reports") ? list("/api/data/auditLogs") : emptyList(),
+          can("audit") ? list("/api/audit") : emptyList(),
           isAdmin
             ? apiFetch<{ users: unknown[] }>(token, "/api/admin/users")
             : Promise.resolve({ users: [] as unknown[] }),

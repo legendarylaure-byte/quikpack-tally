@@ -1,0 +1,197 @@
+"use client";
+
+import Link from "next/link";
+import { AppShell } from "@/components/app-shell";
+import { AuthGuard } from "@/components/auth-guard";
+import { SignOutButton } from "@/components/sign-out-button";
+import { UiIcon, type UiIconName } from "@/components/ui/icon";
+
+type Step = {
+  number: string;
+  title: string;
+  icon: UiIconName;
+  body: string;
+  bullets: string[];
+  href?: string;
+};
+
+const STEPS: Step[] = [
+  {
+    number: "01",
+    title: "Set up your masters",
+    icon: "box",
+    body: "Masters are the records every transaction points to. Add them once, then reuse them.",
+    bullets: [
+      "Accounts: cash, bank, sales, purchases, expenses and control accounts.",
+      "Parties: choose Customer, Supplier or Both. Invoices only accept customers or both.",
+      "Items: SKU, unit, sale price, purchase price, tax category and reorder level.",
+    ],
+    href: "/masters",
+  },
+  {
+    number: "02",
+    title: "Record purchases and expenses",
+    icon: "receipt",
+    body: "Use a voucher for any money movement or journal entry. Posted vouchers are immutable.",
+    bullets: [
+      "Choose Purchase or Expense, add at least one debit and one equal credit line.",
+      "Enter whole-number minor units; debits must equal credits.",
+      "Attach proof where available. Corrections are made by reversing the voucher.",
+    ],
+    href: "/vouchers",
+  },
+  {
+    number: "03",
+    title: "Record receipts and payments",
+    icon: "check",
+    body: "Receipt vouchers record money received. Payment vouchers record money paid out.",
+    bullets: [
+      "Pick the party and the correct cash or bank account.",
+      "Add the date, currency and exchange rate. GHS always uses rate 1.",
+      "Use the party autofill to avoid retyping names and contacts.",
+    ],
+    href: "/vouchers",
+  },
+  {
+    number: "04",
+    title: "Move stock",
+    icon: "box",
+    body: "Inventory adjustments keep quantity and average cost accurate.",
+    bullets: [
+      "Choose Stock in for purchases or returns, Stock out for sales or usage.",
+      "Enter item, location, quantity, unit cost and date.",
+      "Low-stock alerts appear on the dashboard when a reorder level is reached.",
+    ],
+    href: "/inventory",
+  },
+  {
+    number: "05",
+    title: "Create a sales invoice",
+    icon: "invoice",
+    body: "Invoices are client-branded and can be issued in GHS, USD or NPR.",
+    bullets: [
+      "Pick an active customer from the customer picker.",
+      "Add lines with description, quantity, unit price and tax category.",
+      "Confirm the exchange rate for foreign currencies, then save the draft.",
+    ],
+    href: "/invoices",
+  },
+  {
+    number: "06",
+    title: "Send PDF or waybill",
+    icon: "download",
+    body: "Download the invoice PDF for the customer. Generate a waybill for delivery.",
+    bullets: [
+      "The PDF includes your company details, tax information and totals.",
+      "A waybill is approved by an admin or accountant and sets a draft invoice to sent.",
+      "Each download is recorded in the Activity log.",
+    ],
+    href: "/invoices",
+  },
+  {
+    number: "07",
+    title: "Record full payment",
+    icon: "check",
+    body: "Use Record full payment instead of editing an invoice status directly.",
+    bullets: [
+      "The system creates a payment record and updates the invoice together.",
+      "Part payments and direct paid edits are intentionally blocked.",
+      "One invoice.pay_full activity event is written for the whole action.",
+    ],
+    href: "/invoices",
+  },
+  {
+    number: "08",
+    title: "Check reports",
+    icon: "chart",
+    body: "Reports read posted records only, so drafts do not distort your numbers.",
+    bullets: [
+      "Review trial balance, P&L, balance sheet and tax reports.",
+      "Stock, AR/AP aging, ledger and day book are also available.",
+      "Use Export for a JSON or CSV backup. Exports are logged.",
+    ],
+    href: "/reports",
+  },
+  {
+    number: "09",
+    title: "Who sees the Activity log",
+    icon: "shield",
+    body: "The Activity log is restricted. It is not part of the normal Reports permission.",
+    bullets: [
+      "Admins always see it.",
+      "Other users see it only when an admin ticks Activity log in Users.",
+      "The log is append-only: no edit, delete or automatic retention cleanup.",
+    ],
+    href: "/admin/users",
+  },
+];
+
+function GuideContent() {
+  return (
+    <AppShell
+      title="How to use Tally"
+      subtitle="Practical data-entry steps for daily work."
+      actions={<SignOutButton />}
+    >
+      <section className="glass-panel rounded-2xl p-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <p className="text-xs font-bold tracking-wide text-brand-600 uppercase">Quick start</p>
+            <h2 className="ui-title mt-2 text-2xl">From master data to a paid invoice</h2>
+            <p className="mt-2 max-w-2xl text-sm text-navy/65">
+              Follow these steps in order. Each card links to the exact screen you need. Your role controls which links you can open.
+            </p>
+          </div>
+          <span className="inline-flex items-center gap-2 rounded-full bg-brand-50 px-4 py-2 text-xs font-bold text-brand-800">
+            <UiIcon name="support" />
+            Need help? Ask your admin
+          </span>
+        </div>
+
+        <ol className="mt-6 grid gap-4 lg:grid-cols-2">
+          {STEPS.map((step) => (
+            <li key={step.number} className="ui-card rounded-2xl p-5">
+              <div className="flex items-start gap-4">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-700 text-white">
+                  <UiIcon name={step.icon} />
+                </span>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold text-brand-600">{step.number}</span>
+                    <h3 className="text-base font-bold text-brand-900">{step.title}</h3>
+                  </div>
+                  <p className="mt-1 text-sm text-navy/65">{step.body}</p>
+                  <ul className="mt-3 space-y-1.5 text-sm text-navy/70">
+                    {step.bullets.map((bullet) => (
+                      <li key={bullet} className="flex gap-2">
+                        <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-accent" />
+                        <span>{bullet}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  {step.href ? (
+                    <Link
+                      href={step.href}
+                      className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-brand-800 hover:underline"
+                    >
+                      Open {step.href === "/admin/users" ? "Users" : step.href.replace("/", "")}
+                      <UiIcon name="arrow-right" />
+                    </Link>
+                  ) : null}
+                </div>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+    </AppShell>
+  );
+}
+
+export default function GuidePage() {
+  return (
+    <AuthGuard>
+      <GuideContent />
+    </AuthGuard>
+  );
+}
