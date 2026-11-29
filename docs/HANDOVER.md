@@ -1,18 +1,32 @@
 # Handover checklist
 
-Last updated: 2026-11-26
+Last updated: 2026-11-29
 
 ## Current state
 
 - Release branch: `main` at `5595bfc`. All feature branches, including `feat/dev-demo-data`, are merged into `main` and pushed to GitHub.
 - Production is served from `main`; aliases are `tally.vyomai.cloud` and `quikpack-tally.vercel.app`. The deployment promoted on 2026-11-26 was `dpl_EKhGTUpBeNguJjxgB6CanXRbbyv2`. Later doc-only pushes create a new deployment ID — check Vercel for the active one.
 - Demo preview: `https://quikpack-tally-gw147yfkn-shekhar-phuyals-projects.vercel.app`, built from `main` on 2026-11-26. Preview URLs change on each push and use the dev Firebase project.
-- Preview SSO protection is **on**. The client walkthrough is presented from an already-signed-in browser; do not send the preview link to the client.
+- Preview SSO protection is **off temporarily** for the client demo. The preview link opens the app login directly; original scope was `prod_deployment_urls_and_all_previews`. Every preview URL on this project is reachable without a Vercel login until SSO is re-enabled.
 - Demo users are dev-only. Credentials were shared separately and must not be reused in production.
 - Production Firebase is `quikpack-tally-prod`; dev Firebase is `quikpack-tally-dev-787fd`.
 - The demo seed script is committed but has **not** been run against production. Never run `npm run seed:demo` against production.
 - Firebase Firestore rules and indexes deployed to both dev and prod on 2026-11-26. `firebase.json` no longer includes Storage rules; both projects stay on Spark with no Cloud Storage bucket.
 - Vercel Development environment now has the full set of public Firebase config variables. Preview and Production were already configured.
+
+## Local work awaiting review (2026-11-29)
+
+- The working tree is uncommitted on `main`. Nothing in this section has been pushed, deployed or run against production.
+- The dev server is left running at `http://localhost:3000` for review.
+- Added the Activity log (`/audit`) and the in-app Guide (`/guide`). The Guide is available to every approved user.
+- Activity log access is admin-only by default. Other users need the **Activity log** permission ticked in **Users**; the auditor role no longer receives it implicitly.
+- Business writes, sign-ins/sign-outs, sign-in/MFA failures, PDF/waybill downloads, imports and exports are recorded as compact, append-only events. There is no edit, delete or retention cleanup path.
+- `/api/data/auditLogs` is intentionally blocked; `/api/audit` is the only read endpoint. Exports exclude activity records unless an admin or activity-permitted user explicitly includes them.
+- Failed sign-in/MFA events store reason codes and a hashed email prefix, with per-email and global 10-minute rate limits. No IP address or user agent is stored.
+- `firestore.indexes.json` gained three `auditLogs` composite indexes for category and prefix search filters. Deploy them before relying on those filters in dev or prod.
+- QA on 2026-11-29: `git diff --check`, `npm run typecheck`, `npm run lint`, `npm test` (98 tests) and `npm run build` pass; the build still reports the known `demo-fallback.ts` Turbopack tracing warning.
+- Browser QA at `http://localhost:3000` confirmed admin Activity log access, search, category filters, expandable details, auth-event logging, non-admin redirect away from `/audit`, Guide access for admin and cashier, mobile width with no horizontal overflow, reduced motion and forced colors.
+- The shared dev Firestore repeatedly returned `8 RESOURCE_EXHAUSTED`. New events written while that fallback is active appear immediately, but older records can disappear from the Activity log for about 60 seconds. The failed-attempt throttle and admin permission-save paths could not be confirmed end-to-end because those writes timed out against the same quota.
 
 ## Included in the release and demo
 
@@ -34,7 +48,7 @@ Last updated: 2026-11-26
 - Valid CSV imports returned `201`; re-imports updated existing records instead of duplicating them. QA records were deleted afterwards.
 - Invoice PDF returned `200` and contains VAT, NHIL, GETFund and `Powered by quikpack`.
 - Mobile layout at `390×844`: no horizontal overflow on dashboard, masters, inventory, reports or settings; no unnamed buttons or unlabeled fields; zero browser console errors.
-- Active business documents carry `companyId=quikpack-main`. Audit logs are company-path scoped but do not carry a `companyId` field; acceptable for this single-workspace MVP, revisit before multi-tenant.
+- Active business documents carry `companyId=quikpack-main`. Legacy audit logs were company-path scoped without a `companyId` field; new Activity log records include `companyId`. Revisit before multi-tenant.
 
 ## Open items before client sign-off
 
@@ -56,7 +70,7 @@ Last updated: 2026-11-26
 
 ## Close-out steps after the demo
 
-1. Keep Preview SSO protection on; no action needed.
+1. Re-enable Vercel SSO after the demo with the original scope `prod_deployment_urls_and_all_previews` (CLI: `npx vercel project protection enable quikpack-tally --sso`, then check the scope in Vercel → Settings → Deployment Protection).
 2. Rotate or delete the five demo users and replace the shared demo password.
 3. Confirm production is served from `main` and the active deployment is Ready before further changes.
 4. Apply the client's written change requests, then redeploy from `main`.
@@ -68,4 +82,4 @@ Last updated: 2026-11-26
 - Item names, pack sizes and prices came from a column-mangled PDF; accountant confirmation is required.
 - Ghana tax rates use built-in defaults because the tax-rates collection is empty; GRA/accountant sign-off is required.
 - Lost production MFA requires a Firebase-admin reset; no self-service recovery-code flow exists.
-- The demo preview is behind Vercel SSO and is for screen sharing only.
+- While SSO is off, all preview URLs are reachable by anyone with the link; they hold demo data in the dev Firebase project only.
