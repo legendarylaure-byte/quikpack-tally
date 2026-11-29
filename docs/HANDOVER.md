@@ -4,7 +4,7 @@ Last updated: 2026-11-30
 
 ## Current state
 
-- Production is still served from `main` at `5595bfc`; production has not received the 2026-11-29/30 changes. Review branch: `feat/activity-guide-dev-review`, pushed to GitHub.
+- Production is still served from `main` at `8a19e52`; production has not received the 2026-11-29/30 changes. Review branch: `feat/activity-guide-dev-review`, pushed to GitHub.
 - Production is served from `main`; aliases are `tally.vyomai.cloud` and `quikpack-tally.vercel.app`. The deployment promoted on 2026-11-26 was `dpl_EKhGTUpBeNguJjxgB6CanXRbbyv2`. Later doc-only pushes create a new deployment ID — check Vercel for the active one.
 - Current client-review preview: `https://quikpack-tally-4jfbp14m1-shekhar-phuyals-projects.vercel.app`, built from `feat/activity-guide-dev-review`. Preview env points to dev Firebase. Older preview: `https://quikpack-tally-gw147yfkn-shekhar-phuyals-projects.vercel.app`.
 - Preview SSO protection is **off temporarily** for the client demo. The preview link opens the app login directly; original scope was `prod_deployment_urls_and_all_previews`. Every preview URL on this project is reachable without a Vercel login until SSO is re-enabled.
