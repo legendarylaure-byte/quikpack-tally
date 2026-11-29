@@ -1,12 +1,12 @@
 # Handover checklist
 
-Last updated: 2026-11-29
+Last updated: 2026-11-30
 
 ## Current state
 
 - Production is still served from `main` at `5595bfc`; production has not received the 2026-11-29/30 changes. Review branch: `feat/activity-guide-dev-review`, pushed to GitHub.
 - Production is served from `main`; aliases are `tally.vyomai.cloud` and `quikpack-tally.vercel.app`. The deployment promoted on 2026-11-26 was `dpl_EKhGTUpBeNguJjxgB6CanXRbbyv2`. Later doc-only pushes create a new deployment ID — check Vercel for the active one.
-- Current client-review preview: `https://quikpack-tally-qy53a8ntb-shekhar-phuyals-projects.vercel.app`, built from `feat/activity-guide-dev-review`. Preview env points to dev Firebase. Older preview: `https://quikpack-tally-gw147yfkn-shekhar-phuyals-projects.vercel.app`.
+- Current client-review preview: `https://quikpack-tally-4jfbp14m1-shekhar-phuyals-projects.vercel.app`, built from `feat/activity-guide-dev-review`. Preview env points to dev Firebase. Older preview: `https://quikpack-tally-gw147yfkn-shekhar-phuyals-projects.vercel.app`.
 - Preview SSO protection is **off temporarily** for the client demo. The preview link opens the app login directly; original scope was `prod_deployment_urls_and_all_previews`. Every preview URL on this project is reachable without a Vercel login until SSO is re-enabled.
 - Demo users are dev-only. Credentials were shared separately and must not be reused in production.
 - Production Firebase is `quikpack-tally-prod`; dev Firebase is `quikpack-tally-dev-787fd`.
@@ -26,8 +26,8 @@ Last updated: 2026-11-29
 - `firestore.indexes.json` gained three `auditLogs` composite indexes for category and prefix search filters. Deploy them before relying on those filters in dev or prod.
 - QA on 2026-11-30: `git diff --check`, `npm run typecheck`, `npm run lint`, `npm test` (98 tests) and `npm run build` pass; the build still reports the known `demo-fallback.ts` Turbopack tracing warning.
 - Browser QA confirmed admin login, `/dashboard`, `/guide`, `/audit`, admin Activity log search/filters/details, auth-event logging, non-admin redirect away from `/audit`, mobile width with no horizontal overflow, reduced motion and forced colors. Dashboard info tooltips stay inside the viewport on desktop and mobile, including right-edge controls.
-- Dev Firestore rules and the three `auditLogs` indexes were deployed on 2026-11-30; indexes were still `CREATING` immediately after deploy and must be `READY` before relying on those filters.
-- The shared dev Firestore repeatedly returned `8 RESOURCE_EXHAUSTED`. The demo seed, failed-attempt throttle and admin permission-save paths could not be confirmed end-to-end because those writes timed out against the same quota. New events written while the fallback is active appear immediately, but older records can disappear for about 60 seconds.
+- Dev Firestore rules and the three `auditLogs` indexes were deployed on 2026-11-30; all three indexes are `READY`.
+- `npm run seed:demo:accounting` succeeded (40 records). `npm run seed:demo` and the WhatsApp catalogue import still hit `8 RESOURCE_EXHAUSTED` on reads, so existing dev users/items/stock/catalogue were reused. The failed-attempt throttle and admin permission-save paths could not be confirmed end-to-end against the same quota. New events written while the fallback is active appear immediately, but older records can disappear for about 60 seconds.
 - The dev service-account key exposed in an earlier transcript still needs rotation by a Google Cloud admin: the available account lacks `iam.serviceAccountKeys.create/list` on the dev service account.
 
 ## Included in the release and demo
