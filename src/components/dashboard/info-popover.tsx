@@ -75,7 +75,7 @@ export function InfoPopover({ tipKey, tips, label }: InfoPopoverProps) {
           ref={panelRef}
           className="mk-tip-panel"
           data-placement={placement}
-          style={shift ? { right: `${-shift}px` } : undefined}
+          style={shift ? { translate: `${shift}px 0` } : undefined}
           role="tooltip"
           id={id}
         >

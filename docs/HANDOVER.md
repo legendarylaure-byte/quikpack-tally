@@ -4,9 +4,9 @@ Last updated: 2026-11-29
 
 ## Current state
 
-- Release branch: `main` at `5595bfc`. All feature branches, including `feat/dev-demo-data`, are merged into `main` and pushed to GitHub.
+- Production is still served from `main` at `5595bfc`; production has not received the 2026-11-29/30 changes. Review branch: `feat/activity-guide-dev-review`, pushed to GitHub.
 - Production is served from `main`; aliases are `tally.vyomai.cloud` and `quikpack-tally.vercel.app`. The deployment promoted on 2026-11-26 was `dpl_EKhGTUpBeNguJjxgB6CanXRbbyv2`. Later doc-only pushes create a new deployment ID — check Vercel for the active one.
-- Demo preview: `https://quikpack-tally-gw147yfkn-shekhar-phuyals-projects.vercel.app`, built from `main` on 2026-11-26. Preview URLs change on each push and use the dev Firebase project.
+- Current client-review preview: `https://quikpack-tally-qy53a8ntb-shekhar-phuyals-projects.vercel.app`, built from `feat/activity-guide-dev-review`. Preview env points to dev Firebase. Older preview: `https://quikpack-tally-gw147yfkn-shekhar-phuyals-projects.vercel.app`.
 - Preview SSO protection is **off temporarily** for the client demo. The preview link opens the app login directly; original scope was `prod_deployment_urls_and_all_previews`. Every preview URL on this project is reachable without a Vercel login until SSO is re-enabled.
 - Demo users are dev-only. Credentials were shared separately and must not be reused in production.
 - Production Firebase is `quikpack-tally-prod`; dev Firebase is `quikpack-tally-dev-787fd`.
@@ -14,19 +14,21 @@ Last updated: 2026-11-29
 - Firebase Firestore rules and indexes deployed to both dev and prod on 2026-11-26. `firebase.json` no longer includes Storage rules; both projects stay on Spark with no Cloud Storage bucket.
 - Vercel Development environment now has the full set of public Firebase config variables. Preview and Production were already configured.
 
-## Local work awaiting review (2026-11-29)
+## Dev review work (2026-11-30)
 
-- The working tree is uncommitted on `main`. Nothing in this section has been pushed, deployed or run against production.
-- The dev server is left running at `http://localhost:3000` for review.
+- The work in this section is committed to `feat/activity-guide-dev-review` and pushed. It is deployed only to a Vercel Preview; nothing has been deployed to production.
+- The dev server is left running at `http://localhost:3000` for local review.
 - Added the Activity log (`/audit`) and the in-app Guide (`/guide`). The Guide is available to every approved user.
 - Activity log access is admin-only by default. Other users need the **Activity log** permission ticked in **Users**; the auditor role no longer receives it implicitly.
 - Business writes, sign-ins/sign-outs, sign-in/MFA failures, PDF/waybill downloads, imports and exports are recorded as compact, append-only events. There is no edit, delete or retention cleanup path.
 - `/api/data/auditLogs` is intentionally blocked; `/api/audit` is the only read endpoint. Exports exclude activity records unless an admin or activity-permitted user explicitly includes them.
 - Failed sign-in/MFA events store reason codes and a hashed email prefix, with per-email and global 10-minute rate limits. No IP address or user agent is stored.
 - `firestore.indexes.json` gained three `auditLogs` composite indexes for category and prefix search filters. Deploy them before relying on those filters in dev or prod.
-- QA on 2026-11-29: `git diff --check`, `npm run typecheck`, `npm run lint`, `npm test` (98 tests) and `npm run build` pass; the build still reports the known `demo-fallback.ts` Turbopack tracing warning.
-- Browser QA at `http://localhost:3000` confirmed admin Activity log access, search, category filters, expandable details, auth-event logging, non-admin redirect away from `/audit`, Guide access for admin and cashier, mobile width with no horizontal overflow, reduced motion and forced colors.
-- The shared dev Firestore repeatedly returned `8 RESOURCE_EXHAUSTED`. New events written while that fallback is active appear immediately, but older records can disappear from the Activity log for about 60 seconds. The failed-attempt throttle and admin permission-save paths could not be confirmed end-to-end because those writes timed out against the same quota.
+- QA on 2026-11-30: `git diff --check`, `npm run typecheck`, `npm run lint`, `npm test` (98 tests) and `npm run build` pass; the build still reports the known `demo-fallback.ts` Turbopack tracing warning.
+- Browser QA confirmed admin login, `/dashboard`, `/guide`, `/audit`, admin Activity log search/filters/details, auth-event logging, non-admin redirect away from `/audit`, mobile width with no horizontal overflow, reduced motion and forced colors. Dashboard info tooltips stay inside the viewport on desktop and mobile, including right-edge controls.
+- Dev Firestore rules and the three `auditLogs` indexes were deployed on 2026-11-30; indexes were still `CREATING` immediately after deploy and must be `READY` before relying on those filters.
+- The shared dev Firestore repeatedly returned `8 RESOURCE_EXHAUSTED`. The demo seed, failed-attempt throttle and admin permission-save paths could not be confirmed end-to-end because those writes timed out against the same quota. New events written while the fallback is active appear immediately, but older records can disappear for about 60 seconds.
+- The dev service-account key exposed in an earlier transcript still needs rotation by a Google Cloud admin: the available account lacks `iam.serviceAccountKeys.create/list` on the dev service account.
 
 ## Included in the release and demo
 
