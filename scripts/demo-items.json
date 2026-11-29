@@ -11,7 +11,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=319.00;page=32"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=319.00;page=32"
   },
   {
     "sku": "AC01",
@@ -25,7 +25,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=908.46;page=101"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=908.46;page=101"
   },
   {
     "sku": "AC02",
@@ -39,7 +39,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=1249.13;page=101"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=1249.13;page=101"
   },
   {
     "sku": "AC03",
@@ -53,7 +53,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=N/A;boxPrice=936.85;page=102"
+    "customFields": "source=Unverified catalogue;pack=N/A;boxPrice=936.85;page=102"
   },
   {
     "sku": "AC04",
@@ -67,7 +67,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=N/A;boxPrice=1033.37;page=102"
+    "customFields": "source=Unverified catalogue;pack=N/A;boxPrice=1033.37;page=102"
   },
   {
     "sku": "AC05",
@@ -81,7 +81,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=N/A;boxPrice=1192.35;page=102"
+    "customFields": "source=Unverified catalogue;pack=N/A;boxPrice=1192.35;page=102"
   },
   {
     "sku": "AC06",
@@ -95,7 +95,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=N/A;boxPrice=609.00;page=103"
+    "customFields": "source=Unverified catalogue;pack=N/A;boxPrice=609.00;page=103"
   },
   {
     "sku": "AC07",
@@ -109,7 +109,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=N/A;boxPrice=504.00;page=103"
+    "customFields": "source=Unverified catalogue;pack=N/A;boxPrice=504.00;page=103"
   },
   {
     "sku": "AC08",
@@ -123,7 +123,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=N/A;boxPrice=588.00;page=103"
+    "customFields": "source=Unverified catalogue;pack=N/A;boxPrice=588.00;page=103"
   },
   {
     "sku": "AC09",
@@ -137,7 +137,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=N/A;boxPrice=1225.00;page=104"
+    "customFields": "source=Unverified catalogue;pack=N/A;boxPrice=1225.00;page=104"
   },
   {
     "sku": "AF01",
@@ -151,7 +151,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=Pkt;boxPrice=664.45;page=84"
+    "customFields": "source=Unverified catalogue;pack=Pkt;boxPrice=664.45;page=84"
   },
   {
     "sku": "AF02",
@@ -165,7 +165,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=285.00;page=84"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=285.00;page=84"
   },
   {
     "sku": "AF03",
@@ -179,7 +179,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=346.40;page=84"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=346.40;page=84"
   },
   {
     "sku": "AF04",
@@ -193,7 +193,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=435.00;page=85"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=435.00;page=85"
   },
   {
     "sku": "AF05",
@@ -207,7 +207,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=863.04;page=85"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=863.04;page=85"
   },
   {
     "sku": "AF06",
@@ -221,7 +221,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=1090.15;page=85"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=1090.15;page=85"
   },
   {
     "sku": "AS01",
@@ -235,7 +235,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=pcs;boxPrice=806.00;page=123"
+    "customFields": "source=Unverified catalogue;pack=pcs;boxPrice=806.00;page=123"
   },
   {
     "sku": "BP01",
@@ -249,7 +249,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=462.00;page=93"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=462.00;page=93"
   },
   {
     "sku": "BP02",
@@ -263,7 +263,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=414.75;page=93"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=414.75;page=93"
   },
   {
     "sku": "BP03",
@@ -277,7 +277,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=577.50;page=94"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=577.50;page=94"
   },
   {
     "sku": "BP04",
@@ -291,7 +291,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=336.00;page=94"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=336.00;page=94"
   },
   {
     "sku": "CB01",
@@ -305,7 +305,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=KG;boxPrice=89.00;page=113"
+    "customFields": "source=Unverified catalogue;pack=KG;boxPrice=89.00;page=113"
   },
   {
     "sku": "CB02",
@@ -319,7 +319,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=KG;boxPrice=89.00;page=113"
+    "customFields": "source=Unverified catalogue;pack=KG;boxPrice=89.00;page=113"
   },
   {
     "sku": "CB03",
@@ -333,7 +333,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=KG;boxPrice=89.00;page=113"
+    "customFields": "source=Unverified catalogue;pack=KG;boxPrice=89.00;page=113"
   },
   {
     "sku": "CB04",
@@ -347,7 +347,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKTS;boxPrice=725.00;page=114"
+    "customFields": "source=Unverified catalogue;pack=PKTS;boxPrice=725.00;page=114"
   },
   {
     "sku": "CB05",
@@ -361,7 +361,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKTS;boxPrice=908.00;page=114"
+    "customFields": "source=Unverified catalogue;pack=PKTS;boxPrice=908.00;page=114"
   },
   {
     "sku": "CF01",
@@ -375,7 +375,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=337.00;page=87"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=337.00;page=87"
   },
   {
     "sku": "CF02",
@@ -389,7 +389,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=525.00;page=87"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=525.00;page=87"
   },
   {
     "sku": "CF03",
@@ -403,7 +403,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=375.00;page=88"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=375.00;page=88"
   },
   {
     "sku": "CF04",
@@ -417,7 +417,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=631.00;page=88"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=631.00;page=88"
   },
   {
     "sku": "CF05",
@@ -431,7 +431,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=987.00;page=88"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=987.00;page=88"
   },
   {
     "sku": "CF06",
@@ -445,7 +445,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=Pcs;boxPrice=250.00;page=89"
+    "customFields": "source=Unverified catalogue;pack=Pcs;boxPrice=250.00;page=89"
   },
   {
     "sku": "CF07",
@@ -459,7 +459,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=Pcs;boxPrice=325.00;page=89"
+    "customFields": "source=Unverified catalogue;pack=Pcs;boxPrice=325.00;page=89"
   },
   {
     "sku": "CF08",
@@ -473,7 +473,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=Pcs;boxPrice=1196.00;page=89"
+    "customFields": "source=Unverified catalogue;pack=Pcs;boxPrice=1196.00;page=89"
   },
   {
     "sku": "CF09",
@@ -487,7 +487,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=Pcs;boxPrice=1848.00;page=90"
+    "customFields": "source=Unverified catalogue;pack=Pcs;boxPrice=1848.00;page=90"
   },
   {
     "sku": "CF10",
@@ -501,7 +501,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=Pcs;boxPrice=1848.00;page=90"
+    "customFields": "source=Unverified catalogue;pack=Pcs;boxPrice=1848.00;page=90"
   },
   {
     "sku": "CF11",
@@ -515,7 +515,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=N/A;boxPrice=450.00;page=90"
+    "customFields": "source=Unverified catalogue;pack=N/A;boxPrice=450.00;page=90"
   },
   {
     "sku": "CF12",
@@ -529,7 +529,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=N/A;boxPrice=600.00;page=91"
+    "customFields": "source=Unverified catalogue;pack=N/A;boxPrice=600.00;page=91"
   },
   {
     "sku": "CF13",
@@ -543,7 +543,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=N/A;boxPrice=600.00;page=91"
+    "customFields": "source=Unverified catalogue;pack=N/A;boxPrice=600.00;page=91"
   },
   {
     "sku": "CF15",
@@ -557,7 +557,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=625.90;page=92"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=625.90;page=92"
   },
   {
     "sku": "CF18",
@@ -571,7 +571,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=N/A;boxPrice=1896.66;page=93"
+    "customFields": "source=Unverified catalogue;pack=N/A;boxPrice=1896.66;page=93"
   },
   {
     "sku": "CHF01",
@@ -585,7 +585,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=700.00;page=147"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=700.00;page=147"
   },
   {
     "sku": "CHF02",
@@ -599,7 +599,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=720.00;page=147"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=720.00;page=147"
   },
   {
     "sku": "COF01",
@@ -613,7 +613,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=411.00;page=40"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=411.00;page=40"
   },
   {
     "sku": "COF02",
@@ -627,7 +627,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=474.00;page=41"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=474.00;page=41"
   },
   {
     "sku": "CT01",
@@ -641,7 +641,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=777.00;page=140"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=777.00;page=140"
   },
   {
     "sku": "CT02",
@@ -655,7 +655,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=837.00;page=141"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=837.00;page=141"
   },
   {
     "sku": "CT03",
@@ -669,7 +669,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=543.00;page=141"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=543.00;page=141"
   },
   {
     "sku": "CT04",
@@ -683,7 +683,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=865.00;page=141"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=865.00;page=141"
   },
   {
     "sku": "CT05",
@@ -697,7 +697,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=581.00;page=142"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=581.00;page=142"
   },
   {
     "sku": "CT06",
@@ -711,7 +711,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=669.00;page=143"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=669.00;page=143"
   },
   {
     "sku": "CT07",
@@ -725,7 +725,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=707.00;page=143"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=707.00;page=143"
   },
   {
     "sku": "CT08",
@@ -739,7 +739,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=796.00;page=144"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=796.00;page=144"
   },
   {
     "sku": "CT09",
@@ -753,7 +753,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=669.00;page=144"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=669.00;page=144"
   },
   {
     "sku": "CT10",
@@ -767,7 +767,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=780.00;page=144"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=780.00;page=144"
   },
   {
     "sku": "CT11",
@@ -781,7 +781,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=278.00;page=145"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=278.00;page=145"
   },
   {
     "sku": "CT12",
@@ -795,7 +795,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=234.00;page=145"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=234.00;page=145"
   },
   {
     "sku": "CT13",
@@ -809,7 +809,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=295.00;page=145"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=295.00;page=145"
   },
   {
     "sku": "CT14",
@@ -823,7 +823,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=401.00;page=146"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=401.00;page=146"
   },
   {
     "sku": "CT15",
@@ -837,7 +837,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=495.00;page=146"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=495.00;page=146"
   },
   {
     "sku": "CT16",
@@ -851,7 +851,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=330.00;page=146"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=330.00;page=146"
   },
   {
     "sku": "CT17",
@@ -865,7 +865,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=351.00;page=147"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=351.00;page=147"
   },
   {
     "sku": "DA01",
@@ -879,7 +879,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=pcs;boxPrice=404.00;page=124"
+    "customFields": "source=Unverified catalogue;pack=pcs;boxPrice=404.00;page=124"
   },
   {
     "sku": "DES01",
@@ -893,7 +893,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=443.00;page=34"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=443.00;page=34"
   },
   {
     "sku": "DES02",
@@ -907,7 +907,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=549.00;page=35"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=549.00;page=35"
   },
   {
     "sku": "DES03",
@@ -921,7 +921,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=458.00;page=35"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=458.00;page=35"
   },
   {
     "sku": "DES04",
@@ -935,7 +935,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=579.00;page=35"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=579.00;page=35"
   },
   {
     "sku": "DES05",
@@ -949,7 +949,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=473.00;page=36"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=473.00;page=36"
   },
   {
     "sku": "DES06",
@@ -963,7 +963,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=595.00;page=36"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=595.00;page=36"
   },
   {
     "sku": "DES07",
@@ -977,7 +977,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=417.00;page=36"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=417.00;page=36"
   },
   {
     "sku": "DLB01",
@@ -991,7 +991,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=280.00;page=137"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=280.00;page=137"
   },
   {
     "sku": "DLB02",
@@ -1005,7 +1005,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=400.00;page=137"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=400.00;page=137"
   },
   {
     "sku": "DLB03",
@@ -1019,7 +1019,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=376.00;page=138"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=376.00;page=138"
   },
   {
     "sku": "DS01",
@@ -1033,7 +1033,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=356.00;page=100"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=356.00;page=100"
   },
   {
     "sku": "DS02",
@@ -1047,7 +1047,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=220.00;page=100"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=220.00;page=100"
   },
   {
     "sku": "DSP01",
@@ -1061,7 +1061,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=550.00;page=148"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=550.00;page=148"
   },
   {
     "sku": "DSP02",
@@ -1075,7 +1075,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=1100.00;page=148"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=1100.00;page=148"
   },
   {
     "sku": "DSP04",
@@ -1089,7 +1089,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=165.00;page=149"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=165.00;page=149"
   },
   {
     "sku": "DSP05",
@@ -1103,7 +1103,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=Packs;boxPrice=605.00;page=149"
+    "customFields": "source=Unverified catalogue;pack=Packs;boxPrice=605.00;page=149"
   },
   {
     "sku": "DSP06",
@@ -1117,7 +1117,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=880.00;page=149"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=880.00;page=149"
   },
   {
     "sku": "DSP08",
@@ -1131,7 +1131,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=495.00;page=150"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=495.00;page=150"
   },
   {
     "sku": "DSP09",
@@ -1145,7 +1145,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=693.00;page=150"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=693.00;page=150"
   },
   {
     "sku": "EC",
@@ -1159,7 +1159,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=259.00;page=40"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=259.00;page=40"
   },
   {
     "sku": "FB01",
@@ -1173,7 +1173,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=720.00;page=80"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=720.00;page=80"
   },
   {
     "sku": "FB02",
@@ -1187,7 +1187,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=720.00;page=80"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=720.00;page=80"
   },
   {
     "sku": "FB03",
@@ -1201,7 +1201,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=576.00;page=80"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=576.00;page=80"
   },
   {
     "sku": "FB04",
@@ -1215,7 +1215,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=1X60;boxPrice=980.00;page=81"
+    "customFields": "source=Unverified catalogue;pack=1X60;boxPrice=980.00;page=81"
   },
   {
     "sku": "FB05",
@@ -1229,7 +1229,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=1X60;boxPrice=980.00;page=81"
+    "customFields": "source=Unverified catalogue;pack=1X60;boxPrice=980.00;page=81"
   },
   {
     "sku": "FB07",
@@ -1243,7 +1243,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=960.00;page=82"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=960.00;page=82"
   },
   {
     "sku": "FB08",
@@ -1257,7 +1257,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=1200.00;page=82"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=1200.00;page=82"
   },
   {
     "sku": "FB09",
@@ -1271,7 +1271,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=1200.00;page=82"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=1200.00;page=82"
   },
   {
     "sku": "FC01",
@@ -1285,7 +1285,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=177.00;page=29"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=177.00;page=29"
   },
   {
     "sku": "FC02",
@@ -1299,7 +1299,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=281.00;page=29"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=281.00;page=29"
   },
   {
     "sku": "FC03",
@@ -1313,7 +1313,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=329.00;page=29"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=329.00;page=29"
   },
   {
     "sku": "FC04",
@@ -1327,7 +1327,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=316.00;page=30"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=316.00;page=30"
   },
   {
     "sku": "FC05",
@@ -1341,7 +1341,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=329.00;page=30"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=329.00;page=30"
   },
   {
     "sku": "FC06",
@@ -1355,7 +1355,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=348.00;page=30"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=348.00;page=30"
   },
   {
     "sku": "FK01",
@@ -1369,7 +1369,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=220.00;page=94"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=220.00;page=94"
   },
   {
     "sku": "FK02",
@@ -1383,7 +1383,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=330.00;page=95"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=330.00;page=95"
   },
   {
     "sku": "FK04",
@@ -1397,7 +1397,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=220.00;page=95"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=220.00;page=95"
   },
   {
     "sku": "FPB01",
@@ -1411,7 +1411,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKTS;boxPrice=152.00;page=115"
+    "customFields": "source=Unverified catalogue;pack=PKTS;boxPrice=152.00;page=115"
   },
   {
     "sku": "FPB02",
@@ -1425,7 +1425,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKTS;boxPrice=696.00;page=115"
+    "customFields": "source=Unverified catalogue;pack=PKTS;boxPrice=696.00;page=115"
   },
   {
     "sku": "FT",
@@ -1439,7 +1439,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=119.00;page=8"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=119.00;page=8"
   },
   {
     "sku": "FT01",
@@ -1453,7 +1453,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=167.00;page=5"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=167.00;page=5"
   },
   {
     "sku": "FT02",
@@ -1467,7 +1467,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=270.00;page=5"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=270.00;page=5"
   },
   {
     "sku": "FT03",
@@ -1481,7 +1481,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=167.00;page=5"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=167.00;page=5"
   },
   {
     "sku": "FT04",
@@ -1495,7 +1495,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=270.00;page=6"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=270.00;page=6"
   },
   {
     "sku": "FT05",
@@ -1509,7 +1509,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=167.00;page=6"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=167.00;page=6"
   },
   {
     "sku": "FT06",
@@ -1523,7 +1523,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=270.00;page=6"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=270.00;page=6"
   },
   {
     "sku": "FT07",
@@ -1537,7 +1537,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=270.00;page=7"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=270.00;page=7"
   },
   {
     "sku": "FT08",
@@ -1551,7 +1551,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=270.00;page=7"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=270.00;page=7"
   },
   {
     "sku": "FT09",
@@ -1565,7 +1565,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=245.00;page=7"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=245.00;page=7"
   },
   {
     "sku": "FT11",
@@ -1579,7 +1579,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=439.00;page=8"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=439.00;page=8"
   },
   {
     "sku": "FT12",
@@ -1593,7 +1593,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=179.00;page=8"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=179.00;page=8"
   },
   {
     "sku": "FT13",
@@ -1607,7 +1607,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=179.00;page=9"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=179.00;page=9"
   },
   {
     "sku": "FT14",
@@ -1621,11 +1621,11 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=178.00;page=9"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=178.00;page=9"
   },
   {
     "sku": "FT15",
-    "name": "CAF\u00c9 RESTO 1X50 TISSUES",
+    "name": "CAFÉ RESTO 1X50 TISSUES",
     "barcode": "",
     "unit": "pkt",
     "taxCategory": "standard",
@@ -1635,11 +1635,11 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=361.00;page=9"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=361.00;page=9"
   },
   {
     "sku": "FT16",
-    "name": "MULTIPURPOSE 1X32 HAND TOWEL 17 FT17 Antibacterial Wipes 75% Alcohol 1X5 PKT 5 59.9 299 10pcs (20x5) 18 FT17 Antibacterial Wipes 75% Alcohol 1X5 PKT 5 89.8 449 15pcs (20x5)",
+    "name": "MULTIPURPOSE 1X32 HAND TOWEL",
     "barcode": "603300016083",
     "unit": "pcs",
     "taxCategory": "standard",
@@ -1649,7 +1649,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=347.00;page=10"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=347.00;page=10"
   },
   {
     "sku": "GL01",
@@ -1663,7 +1663,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKTS;boxPrice=383.00;page=118"
+    "customFields": "source=Unverified catalogue;pack=PKTS;boxPrice=383.00;page=118"
   },
   {
     "sku": "GL02",
@@ -1677,7 +1677,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKTS;boxPrice=230.00;page=118"
+    "customFields": "source=Unverified catalogue;pack=PKTS;boxPrice=230.00;page=118"
   },
   {
     "sku": "GL03",
@@ -1691,7 +1691,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKTS;boxPrice=650.00;page=119"
+    "customFields": "source=Unverified catalogue;pack=PKTS;boxPrice=650.00;page=119"
   },
   {
     "sku": "GL04",
@@ -1705,7 +1705,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKTS;boxPrice=650.00;page=119"
+    "customFields": "source=Unverified catalogue;pack=PKTS;boxPrice=650.00;page=119"
   },
   {
     "sku": "GL05",
@@ -1719,7 +1719,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKTS;boxPrice=650.00;page=119"
+    "customFields": "source=Unverified catalogue;pack=PKTS;boxPrice=650.00;page=119"
   },
   {
     "sku": "GL06",
@@ -1733,7 +1733,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKTS;boxPrice=450.00;page=120"
+    "customFields": "source=Unverified catalogue;pack=PKTS;boxPrice=450.00;page=120"
   },
   {
     "sku": "GL07",
@@ -1747,7 +1747,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKTS;boxPrice=450.00;page=120"
+    "customFields": "source=Unverified catalogue;pack=PKTS;boxPrice=450.00;page=120"
   },
   {
     "sku": "GL08",
@@ -1761,7 +1761,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKTS;boxPrice=450.00;page=120"
+    "customFields": "source=Unverified catalogue;pack=PKTS;boxPrice=450.00;page=120"
   },
   {
     "sku": "GL09",
@@ -1775,7 +1775,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKTS;boxPrice=500.00;page=121"
+    "customFields": "source=Unverified catalogue;pack=PKTS;boxPrice=500.00;page=121"
   },
   {
     "sku": "GL10",
@@ -1789,7 +1789,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKTS;boxPrice=500.00;page=121"
+    "customFields": "source=Unverified catalogue;pack=PKTS;boxPrice=500.00;page=121"
   },
   {
     "sku": "GL11",
@@ -1803,11 +1803,11 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKTS;boxPrice=500.00;page=121"
+    "customFields": "source=Unverified catalogue;pack=PKTS;boxPrice=500.00;page=121"
   },
   {
     "sku": "GL12",
-    "name": "PINK NITRILE BLENDED 1X10 GLOVES (100 PCS) 6033000163219 GL13 DISPOSABLE GLOVES NYLON 1X24PKTS 24 28.0 672",
+    "name": "PINK NITRILE BLENDED 1X10 GLOVES (100 PCS)",
     "barcode": "6033000162854",
     "unit": "pkts",
     "taxCategory": "standard",
@@ -1817,7 +1817,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKTS;boxPrice=500.00;page=122"
+    "customFields": "source=Unverified catalogue;pack=PKTS;boxPrice=500.00;page=122"
   },
   {
     "sku": "HN01",
@@ -1831,7 +1831,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=pcs;boxPrice=404.00;page=122"
+    "customFields": "source=Unverified catalogue;pack=pcs;boxPrice=404.00;page=122"
   },
   {
     "sku": "HN02",
@@ -1845,7 +1845,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=pcs;boxPrice=404.00;page=123"
+    "customFields": "source=Unverified catalogue;pack=pcs;boxPrice=404.00;page=123"
   },
   {
     "sku": "HN03",
@@ -1859,7 +1859,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=pcs;boxPrice=404.00;page=123"
+    "customFields": "source=Unverified catalogue;pack=pcs;boxPrice=404.00;page=123"
   },
   {
     "sku": "ICS01",
@@ -1873,7 +1873,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=243.58;page=99"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=243.58;page=99"
   },
   {
     "sku": "ICS02",
@@ -1887,7 +1887,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=367.25;page=99"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=367.25;page=99"
   },
   {
     "sku": "ICS03",
@@ -1901,7 +1901,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=293.55;page=99"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=293.55;page=99"
   },
   {
     "sku": "ICS04",
@@ -1915,7 +1915,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=316.03;page=100"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=316.03;page=100"
   },
   {
     "sku": "JC",
@@ -1929,11 +1929,11 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=380.00;page=46"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=380.00;page=46"
   },
   {
     "sku": "KF01",
-    "name": "KNIVES 100pcs/ PKT 1X30 11 KF02 KNIVES 100pcs/ PKT 1X20 PKT 20 15.4 308.22 HDKF01 HD KNIVES 50pcs (1X20pkts) 1X20 PKT 20 16.3 325.00",
+    "name": "KNIVES 100pcs/ PKT 1X30",
     "barcode": "6033000160164",
     "unit": "pkt",
     "taxCategory": "standard",
@@ -1943,7 +1943,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=462.18;page=98"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=462.18;page=98"
   },
   {
     "sku": "KT01",
@@ -1957,7 +1957,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=138.00;page=21"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=138.00;page=21"
   },
   {
     "sku": "KT02",
@@ -1971,7 +1971,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=148.00;page=21"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=148.00;page=21"
   },
   {
     "sku": "KT03",
@@ -1985,7 +1985,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=92.00;page=22"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=92.00;page=22"
   },
   {
     "sku": "KT04",
@@ -1999,7 +1999,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=180.00;page=22"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=180.00;page=22"
   },
   {
     "sku": "KT05",
@@ -2013,7 +2013,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=198.00;page=22"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=198.00;page=22"
   },
   {
     "sku": "KT06",
@@ -2027,7 +2027,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=295.00;page=23"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=295.00;page=23"
   },
   {
     "sku": "KT07",
@@ -2041,7 +2041,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=258.00;page=23"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=258.00;page=23"
   },
   {
     "sku": "KT08",
@@ -2055,7 +2055,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=171.00;page=23"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=171.00;page=23"
   },
   {
     "sku": "KT09",
@@ -2069,7 +2069,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=172.00;page=24"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=172.00;page=24"
   },
   {
     "sku": "KT10",
@@ -2083,7 +2083,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=172.00;page=24"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=172.00;page=24"
   },
   {
     "sku": "KT11",
@@ -2097,7 +2097,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=161.00;page=24"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=161.00;page=24"
   },
   {
     "sku": "KT12",
@@ -2111,7 +2111,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=115.00;page=25"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=115.00;page=25"
   },
   {
     "sku": "KT13",
@@ -2125,7 +2125,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=69.00;page=25"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=69.00;page=25"
   },
   {
     "sku": "KT14",
@@ -2139,7 +2139,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=97.00;page=25"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=97.00;page=25"
   },
   {
     "sku": "KT15",
@@ -2153,7 +2153,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PC;boxPrice=128.00;page=26"
+    "customFields": "source=Unverified catalogue;pack=PC;boxPrice=128.00;page=26"
   },
   {
     "sku": "KT16",
@@ -2167,7 +2167,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PC;boxPrice=214.00;page=26"
+    "customFields": "source=Unverified catalogue;pack=PC;boxPrice=214.00;page=26"
   },
   {
     "sku": "KT17",
@@ -2181,7 +2181,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=156.00;page=26"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=156.00;page=26"
   },
   {
     "sku": "KT18",
@@ -2195,7 +2195,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=142.00;page=27"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=142.00;page=27"
   },
   {
     "sku": "KT19",
@@ -2209,7 +2209,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=198.00;page=27"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=198.00;page=27"
   },
   {
     "sku": "KT20",
@@ -2223,7 +2223,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=406.00;page=27"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=406.00;page=27"
   },
   {
     "sku": "KT21",
@@ -2237,7 +2237,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=130.00;page=28"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=130.00;page=28"
   },
   {
     "sku": "KT22",
@@ -2251,7 +2251,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=195.00;page=28"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=195.00;page=28"
   },
   {
     "sku": "KT23",
@@ -2265,7 +2265,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=200.00;page=28"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=200.00;page=28"
   },
   {
     "sku": "LPC01",
@@ -2279,7 +2279,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=180.00;page=49"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=180.00;page=49"
   },
   {
     "sku": "LPC02",
@@ -2293,7 +2293,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=180.00;page=50"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=180.00;page=50"
   },
   {
     "sku": "LPC03",
@@ -2307,7 +2307,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=225.00;page=50"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=225.00;page=50"
   },
   {
     "sku": "LPC04",
@@ -2321,7 +2321,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=225.00;page=50"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=225.00;page=50"
   },
   {
     "sku": "LPC06",
@@ -2335,7 +2335,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=253.00;page=51"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=253.00;page=51"
   },
   {
     "sku": "LPC07",
@@ -2349,7 +2349,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=221.00;page=51"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=221.00;page=51"
   },
   {
     "sku": "LPC08",
@@ -2363,7 +2363,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=190.00;page=51"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=190.00;page=51"
   },
   {
     "sku": "LPC09",
@@ -2377,7 +2377,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=164.00;page=52"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=164.00;page=52"
   },
   {
     "sku": "LPC10",
@@ -2391,7 +2391,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=164.00;page=52"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=164.00;page=52"
   },
   {
     "sku": "LPC12",
@@ -2405,7 +2405,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=164.00;page=52"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=164.00;page=52"
   },
   {
     "sku": "LPC14",
@@ -2419,7 +2419,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=190.00;page=53"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=190.00;page=53"
   },
   {
     "sku": "LPC15",
@@ -2433,7 +2433,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=152.00;page=53"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=152.00;page=53"
   },
   {
     "sku": "LPC16",
@@ -2447,7 +2447,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=1X2000;boxPrice=278.00;page=53"
+    "customFields": "source=Unverified catalogue;pack=1X2000;boxPrice=278.00;page=53"
   },
   {
     "sku": "LPC17",
@@ -2461,7 +2461,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=1X2000;boxPrice=278.00;page=54"
+    "customFields": "source=Unverified catalogue;pack=1X2000;boxPrice=278.00;page=54"
   },
   {
     "sku": "LPC18",
@@ -2475,7 +2475,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=164.00;page=54"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=164.00;page=54"
   },
   {
     "sku": "LPC19",
@@ -2489,7 +2489,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=164.00;page=54"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=164.00;page=54"
   },
   {
     "sku": "LPC20",
@@ -2503,7 +2503,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=127.00;page=55"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=127.00;page=55"
   },
   {
     "sku": "LPC21",
@@ -2517,7 +2517,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=316.00;page=55"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=316.00;page=55"
   },
   {
     "sku": "MCB01",
@@ -2531,7 +2531,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=315.00;page=63"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=315.00;page=63"
   },
   {
     "sku": "MCB02",
@@ -2545,7 +2545,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=247.00;page=66"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=247.00;page=66"
   },
   {
     "sku": "MCB03",
@@ -2559,7 +2559,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=315.00;page=64"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=315.00;page=64"
   },
   {
     "sku": "MCB04",
@@ -2573,11 +2573,11 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=345.00;page=64"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=345.00;page=64"
   },
   {
     "sku": "MCB05",
-    "name": "(50PCS x 4 PKTS) 200pcs CLEAR / 1X4 MICROWAVE HINGED EP - 1000cc BLACK NA MCB06 MICROWAVE HINGED EP - 750cc 1X4 PKT 4 49.3 197 (50PCS x 4 PKTS) CLEAR / BLACK NA MCB07 MICROWAVE HINGED EP - 500cc 1X4 PKT 4 44.8 179 (50PCS",
+    "name": "(50PCS x 4 PKTS) 200pcs CLEAR / 1X4 MICROWAVE HINGED EP - 1000cc BLACK NA",
     "barcode": "",
     "unit": "pkt",
     "taxCategory": "standard",
@@ -2587,7 +2587,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=237.00;page=65"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=237.00;page=65"
   },
   {
     "sku": "MTC01",
@@ -2601,7 +2601,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=367.00;page=67"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=367.00;page=67"
   },
   {
     "sku": "MTC02",
@@ -2615,7 +2615,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=367.00;page=67"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=367.00;page=67"
   },
   {
     "sku": "NP01",
@@ -2629,7 +2629,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=54.00;page=1"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=54.00;page=1"
   },
   {
     "sku": "NP02",
@@ -2643,7 +2643,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=54.00;page=1"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=54.00;page=1"
   },
   {
     "sku": "NP03",
@@ -2657,7 +2657,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=66.00;page=2"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=66.00;page=2"
   },
   {
     "sku": "NP04",
@@ -2671,7 +2671,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=81.00;page=2"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=81.00;page=2"
   },
   {
     "sku": "NP05",
@@ -2685,7 +2685,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=97.00;page=2"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=97.00;page=2"
   },
   {
     "sku": "NP06",
@@ -2699,7 +2699,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=112.00;page=3"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=112.00;page=3"
   },
   {
     "sku": "NP07",
@@ -2713,7 +2713,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=52.00;page=3"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=52.00;page=3"
   },
   {
     "sku": "NP08",
@@ -2727,7 +2727,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=67.00;page=3"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=67.00;page=3"
   },
   {
     "sku": "NP09",
@@ -2741,7 +2741,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=200.00;page=4"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=200.00;page=4"
   },
   {
     "sku": "NP10",
@@ -2755,7 +2755,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=87.00;page=4"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=87.00;page=4"
   },
   {
     "sku": "NP11",
@@ -2769,7 +2769,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=400.00;page=4"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=400.00;page=4"
   },
   {
     "sku": "PB01",
@@ -2783,7 +2783,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=250.00;page=60"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=250.00;page=60"
   },
   {
     "sku": "PB02",
@@ -2797,7 +2797,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=230.00;page=126"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=230.00;page=126"
   },
   {
     "sku": "PB03",
@@ -2811,7 +2811,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=300.00;page=60"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=300.00;page=60"
   },
   {
     "sku": "PB04",
@@ -2825,7 +2825,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=290.00;page=127"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=290.00;page=127"
   },
   {
     "sku": "PB05",
@@ -2839,7 +2839,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=360.00;page=127"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=360.00;page=127"
   },
   {
     "sku": "PC01",
@@ -2853,7 +2853,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=151.00;page=55"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=151.00;page=55"
   },
   {
     "sku": "PC02",
@@ -2867,7 +2867,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=200.00;page=56"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=200.00;page=56"
   },
   {
     "sku": "PC03",
@@ -2881,7 +2881,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=315.00;page=56"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=315.00;page=56"
   },
   {
     "sku": "PC04",
@@ -2895,7 +2895,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=415.00;page=56"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=415.00;page=56"
   },
   {
     "sku": "PC05",
@@ -2909,7 +2909,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=480.00;page=57"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=480.00;page=57"
   },
   {
     "sku": "PC06",
@@ -2923,7 +2923,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=395.63;page=57"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=395.63;page=57"
   },
   {
     "sku": "PC07",
@@ -2937,7 +2937,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=395.63;page=57"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=395.63;page=57"
   },
   {
     "sku": "PC08",
@@ -2951,7 +2951,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=485.03;page=58"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=485.03;page=58"
   },
   {
     "sku": "PC09",
@@ -2965,7 +2965,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=485.03;page=58"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=485.03;page=58"
   },
   {
     "sku": "PC10",
@@ -2979,11 +2979,11 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=633.07;page=58"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=633.07;page=58"
   },
   {
     "sku": "PC11",
-    "name": "French fries holder 50 pcs 1X1000 16 OZ - 3COLOR 13 PC12 4oz ice cream paper cup 1X1000 PCS 1000 0.2 189.00 (1x1000pcs) without Lid",
+    "name": "French fries holder 50 pcs 1X1000 16 OZ - 3COLOR",
     "barcode": "6033000160201",
     "unit": "pcs",
     "taxCategory": "standard",
@@ -2993,7 +2993,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=417.32;page=59"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=417.32;page=59"
   },
   {
     "sku": "PCB07",
@@ -3007,7 +3007,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=Kg;boxPrice=525.00;page=130"
+    "customFields": "source=Unverified catalogue;pack=Kg;boxPrice=525.00;page=130"
   },
   {
     "sku": "PCB08",
@@ -3021,7 +3021,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=392.00;page=130"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=392.00;page=130"
   },
   {
     "sku": "PCB09",
@@ -3035,7 +3035,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=378.00;page=130"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=378.00;page=130"
   },
   {
     "sku": "PCB10",
@@ -3049,7 +3049,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=343.00;page=131"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=343.00;page=131"
   },
   {
     "sku": "PCB11",
@@ -3063,7 +3063,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=408.00;page=131"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=408.00;page=131"
   },
   {
     "sku": "PCB12",
@@ -3077,11 +3077,11 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=455.00;page=131"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=455.00;page=131"
   },
   {
     "sku": "PCB13",
-    "name": "PAER BAG SQUARE BOTTOM 35x37 1X200 (1BAGX200PCS) PCB14 PAER BAG SQUARE BOTTOM 1X200 PCS 200 2.1 423.00 35x34(1BAGX200PCS) PCB15 PAER BAG SQUARE BOTTOM 1X500 PCS 500 0.8 381.00 21x17(1BAGX500PCS)",
+    "name": "PAPER BAG SQUARE BOTTOM 35x37 1X200 (1BAGX200PCS)",
     "barcode": "",
     "unit": "pcs",
     "taxCategory": "standard",
@@ -3091,7 +3091,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=434.00;page=132"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=434.00;page=132"
   },
   {
     "sku": "PCB16",
@@ -3105,7 +3105,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=489.00;page=133"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=489.00;page=133"
   },
   {
     "sku": "PCB17",
@@ -3119,7 +3119,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=486.00;page=133"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=486.00;page=133"
   },
   {
     "sku": "PCB18",
@@ -3133,7 +3133,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=489.00;page=133"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=489.00;page=133"
   },
   {
     "sku": "PCB19",
@@ -3147,11 +3147,11 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=546.00;page=134"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=546.00;page=134"
   },
   {
     "sku": "PCB20",
-    "name": "WITHOUT HANDLE 15.5X19 1X100 PAER BAG SQUARE BOTTOM (1BAGX1000PCS) PAER BAG SQUARE BOTTOM PCB21 WITHOUT HANDLE 26x34 1X200 PCS 200 1.3 258.00 (1BAGX200PCS)",
+    "name": "PAPER BAG SQUARE BOTTOM WITHOUT HANDLE 15.5X19 1X100 (1BAGX1000PCS)",
     "barcode": "",
     "unit": "pcs",
     "taxCategory": "standard",
@@ -3161,7 +3161,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=579.00;page=134"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=579.00;page=134"
   },
   {
     "sku": "PCB22",
@@ -3175,7 +3175,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=584.00;page=135"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=584.00;page=135"
   },
   {
     "sku": "PCJ01",
@@ -3189,7 +3189,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PC;boxPrice=127.00;page=125"
+    "customFields": "source=Unverified catalogue;pack=PC;boxPrice=127.00;page=125"
   },
   {
     "sku": "PCJ02",
@@ -3203,7 +3203,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=pcs;boxPrice=506.00;page=126"
+    "customFields": "source=Unverified catalogue;pack=pcs;boxPrice=506.00;page=126"
   },
   {
     "sku": "PE04",
@@ -3217,7 +3217,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=200x100;boxPrice=487.16;page=69"
+    "customFields": "source=Unverified catalogue;pack=200x100;boxPrice=487.16;page=69"
   },
   {
     "sku": "PET01",
@@ -3231,7 +3231,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=200x100;boxPrice=281.05;page=68"
+    "customFields": "source=Unverified catalogue;pack=200x100;boxPrice=281.05;page=68"
   },
   {
     "sku": "PET02",
@@ -3245,7 +3245,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=200x100;boxPrice=299.79;page=68"
+    "customFields": "source=Unverified catalogue;pack=200x100;boxPrice=299.79;page=68"
   },
   {
     "sku": "PET03",
@@ -3259,7 +3259,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=200x100;boxPrice=474.67;page=69"
+    "customFields": "source=Unverified catalogue;pack=200x100;boxPrice=474.67;page=69"
   },
   {
     "sku": "PET08",
@@ -3273,7 +3273,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=392.00;page=70"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=392.00;page=70"
   },
   {
     "sku": "PET09",
@@ -3287,7 +3287,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=411.00;page=71"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=411.00;page=71"
   },
   {
     "sku": "PET10",
@@ -3301,7 +3301,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=424.00;page=71"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=424.00;page=71"
   },
   {
     "sku": "PET11",
@@ -3315,7 +3315,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=443.00;page=71"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=443.00;page=71"
   },
   {
     "sku": "PET12",
@@ -3329,7 +3329,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=411.00;page=72"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=411.00;page=72"
   },
   {
     "sku": "PET13",
@@ -3343,7 +3343,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=430.00;page=72"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=430.00;page=72"
   },
   {
     "sku": "PET14",
@@ -3357,7 +3357,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=557.00;page=72"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=557.00;page=72"
   },
   {
     "sku": "PET15",
@@ -3371,7 +3371,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=500.00;page=73"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=500.00;page=73"
   },
   {
     "sku": "PET16",
@@ -3385,7 +3385,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=633.00;page=73"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=633.00;page=73"
   },
   {
     "sku": "PET17",
@@ -3399,7 +3399,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=651.00;page=73"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=651.00;page=73"
   },
   {
     "sku": "PET18",
@@ -3413,7 +3413,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=658.00;page=74"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=658.00;page=74"
   },
   {
     "sku": "PET19",
@@ -3427,7 +3427,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=677.00;page=74"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=677.00;page=74"
   },
   {
     "sku": "PET20",
@@ -3441,7 +3441,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=546.00;page=74"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=546.00;page=74"
   },
   {
     "sku": "PET21",
@@ -3455,7 +3455,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=565.00;page=75"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=565.00;page=75"
   },
   {
     "sku": "PET22",
@@ -3469,7 +3469,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=582.00;page=75"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=582.00;page=75"
   },
   {
     "sku": "PET23",
@@ -3483,7 +3483,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=588.00;page=75"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=588.00;page=75"
   },
   {
     "sku": "PET24",
@@ -3497,7 +3497,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=633.00;page=76"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=633.00;page=76"
   },
   {
     "sku": "PET25",
@@ -3511,7 +3511,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=651.00;page=76"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=651.00;page=76"
   },
   {
     "sku": "PET26",
@@ -3525,7 +3525,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=411.00;page=76"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=411.00;page=76"
   },
   {
     "sku": "PET28",
@@ -3539,7 +3539,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=159.00;page=77"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=159.00;page=77"
   },
   {
     "sku": "PET29",
@@ -3553,7 +3553,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=443.00;page=77"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=443.00;page=77"
   },
   {
     "sku": "PET30",
@@ -3567,7 +3567,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=360.00;page=78"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=360.00;page=78"
   },
   {
     "sku": "PET31",
@@ -3581,7 +3581,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=375.00;page=78"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=375.00;page=78"
   },
   {
     "sku": "PET32",
@@ -3595,7 +3595,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=443.00;page=78"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=443.00;page=78"
   },
   {
     "sku": "PET33",
@@ -3609,7 +3609,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=455.00;page=79"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=455.00;page=79"
   },
   {
     "sku": "PET34",
@@ -3623,7 +3623,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=468.00;page=79"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=468.00;page=79"
   },
   {
     "sku": "PET35",
@@ -3637,7 +3637,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=506.00;page=79"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=506.00;page=79"
   },
   {
     "sku": "PL01",
@@ -3651,7 +3651,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=789.00;page=62"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=789.00;page=62"
   },
   {
     "sku": "PL02",
@@ -3665,7 +3665,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=574.00;page=62"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=574.00;page=62"
   },
   {
     "sku": "PL03",
@@ -3679,7 +3679,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=681.00;page=62"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=681.00;page=62"
   },
   {
     "sku": "PL04",
@@ -3693,7 +3693,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=449.00;page=63"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=449.00;page=63"
   },
   {
     "sku": "PL05",
@@ -3707,7 +3707,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=466.00;page=63"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=466.00;page=63"
   },
   {
     "sku": "PLB01",
@@ -3721,7 +3721,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=205.00;page=135"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=205.00;page=135"
   },
   {
     "sku": "PLB02",
@@ -3735,7 +3735,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=448.00;page=135"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=448.00;page=135"
   },
   {
     "sku": "PLB03",
@@ -3749,7 +3749,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=325.00;page=136"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=325.00;page=136"
   },
   {
     "sku": "PLB04",
@@ -3763,7 +3763,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=385.00;page=136"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=385.00;page=136"
   },
   {
     "sku": "PLB05",
@@ -3777,7 +3777,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=430.00;page=136"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=430.00;page=136"
   },
   {
     "sku": "PLB06",
@@ -3791,7 +3791,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=492.25;page=137"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=492.25;page=137"
   },
   {
     "sku": "PPB01",
@@ -3805,7 +3805,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKTS;boxPrice=310.00;page=115"
+    "customFields": "source=Unverified catalogue;pack=PKTS;boxPrice=310.00;page=115"
   },
   {
     "sku": "PPB02",
@@ -3819,7 +3819,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKTS;boxPrice=340.00;page=116"
+    "customFields": "source=Unverified catalogue;pack=PKTS;boxPrice=340.00;page=116"
   },
   {
     "sku": "PPB03",
@@ -3833,7 +3833,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKTS;boxPrice=370.00;page=116"
+    "customFields": "source=Unverified catalogue;pack=PKTS;boxPrice=370.00;page=116"
   },
   {
     "sku": "PPB04",
@@ -3847,7 +3847,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKTS;boxPrice=460.00;page=116"
+    "customFields": "source=Unverified catalogue;pack=PKTS;boxPrice=460.00;page=116"
   },
   {
     "sku": "PPB05",
@@ -3861,7 +3861,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKTS;boxPrice=615.00;page=117"
+    "customFields": "source=Unverified catalogue;pack=PKTS;boxPrice=615.00;page=117"
   },
   {
     "sku": "PPB06",
@@ -3875,7 +3875,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKTS;boxPrice=660.00;page=117"
+    "customFields": "source=Unverified catalogue;pack=PKTS;boxPrice=660.00;page=117"
   },
   {
     "sku": "PRC01",
@@ -3889,7 +3889,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=247.00;page=47"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=247.00;page=47"
   },
   {
     "sku": "PRC02",
@@ -3903,7 +3903,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=266.00;page=47"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=266.00;page=47"
   },
   {
     "sku": "PRC03",
@@ -3917,7 +3917,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=329.00;page=47"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=329.00;page=47"
   },
   {
     "sku": "PRC04",
@@ -3931,7 +3931,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=316.00;page=48"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=316.00;page=48"
   },
   {
     "sku": "PRC05",
@@ -3945,7 +3945,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=329.00;page=48"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=329.00;page=48"
   },
   {
     "sku": "PRC08",
@@ -3959,11 +3959,11 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=316.00;page=49"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=316.00;page=49"
   },
   {
     "sku": "PT01",
-    "name": "100PCSX20 1X20 25CC ROLL WITH LIDS SHITO CUPS CLEAR 1 Oz 30CC 2 PT02 100PCSX20 1X20 ROLL 20 8.2 164 ROLL WITH LIDS",
+    "name": "SHITO CUPS CLEAR 30CC ROLL WITH LIDS 100PCSX20 1X20",
     "barcode": "603300160942",
     "unit": "roll",
     "taxCategory": "standard",
@@ -3973,7 +3973,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=301.00;page=31"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=301.00;page=31"
   },
   {
     "sku": "PT02",
@@ -3987,7 +3987,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=177.00;page=37"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=177.00;page=37"
   },
   {
     "sku": "PT03",
@@ -4001,7 +4001,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=319.00;page=31"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=319.00;page=31"
   },
   {
     "sku": "PT04",
@@ -4015,7 +4015,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=301.00;page=32"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=301.00;page=32"
   },
   {
     "sku": "PT05",
@@ -4029,7 +4029,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=462.00;page=32"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=462.00;page=32"
   },
   {
     "sku": "PT06",
@@ -4043,7 +4043,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=474.00;page=33"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=474.00;page=33"
   },
   {
     "sku": "PT07",
@@ -4057,7 +4057,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=486.00;page=33"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=486.00;page=33"
   },
   {
     "sku": "PT08",
@@ -4071,7 +4071,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=462.00;page=33"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=462.00;page=33"
   },
   {
     "sku": "PT09",
@@ -4085,7 +4085,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=568.70;page=39"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=568.70;page=39"
   },
   {
     "sku": "PT10",
@@ -4099,7 +4099,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=ROLL;boxPrice=486.00;page=34"
+    "customFields": "source=Unverified catalogue;pack=ROLL;boxPrice=486.00;page=34"
   },
   {
     "sku": "RB01",
@@ -4113,7 +4113,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKTS;boxPrice=630.00;page=125"
+    "customFields": "source=Unverified catalogue;pack=PKTS;boxPrice=630.00;page=125"
   },
   {
     "sku": "SB01",
@@ -4127,7 +4127,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=587.00;page=138"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=587.00;page=138"
   },
   {
     "sku": "SB02",
@@ -4141,7 +4141,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=760.00;page=61"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=760.00;page=61"
   },
   {
     "sku": "SB03",
@@ -4155,7 +4155,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=638.00;page=139"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=638.00;page=139"
   },
   {
     "sku": "SB04",
@@ -4169,7 +4169,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=657.00;page=139"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=657.00;page=139"
   },
   {
     "sku": "SC01",
@@ -4183,7 +4183,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=pcs;boxPrice=982.00;page=124"
+    "customFields": "source=Unverified catalogue;pack=pcs;boxPrice=982.00;page=124"
   },
   {
     "sku": "SF01",
@@ -4197,7 +4197,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=739.00;page=124"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=739.00;page=124"
   },
   {
     "sku": "SF02",
@@ -4211,7 +4211,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PC;boxPrice=739.00;page=125"
+    "customFields": "source=Unverified catalogue;pack=PC;boxPrice=739.00;page=125"
   },
   {
     "sku": "SLC01",
@@ -4225,7 +4225,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=392.00;page=41"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=392.00;page=41"
   },
   {
     "sku": "SLC011",
@@ -4239,7 +4239,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=259.00;page=45"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=259.00;page=45"
   },
   {
     "sku": "SLC02",
@@ -4253,7 +4253,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=455.00;page=41"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=455.00;page=41"
   },
   {
     "sku": "SLC03",
@@ -4267,7 +4267,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=337.00;page=42"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=337.00;page=42"
   },
   {
     "sku": "SLC04",
@@ -4281,7 +4281,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=380.00;page=42"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=380.00;page=42"
   },
   {
     "sku": "SLC05",
@@ -4295,7 +4295,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=506.00;page=42"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=506.00;page=42"
   },
   {
     "sku": "SLC06",
@@ -4309,7 +4309,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=443.00;page=43"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=443.00;page=43"
   },
   {
     "sku": "SLC07",
@@ -4323,7 +4323,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=253.00;page=43"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=253.00;page=43"
   },
   {
     "sku": "SLC08",
@@ -4337,7 +4337,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=259.00;page=44"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=259.00;page=44"
   },
   {
     "sku": "SLC09",
@@ -4351,7 +4351,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=316.00;page=44"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=316.00;page=44"
   },
   {
     "sku": "SLC10",
@@ -4365,7 +4365,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=316.00;page=44"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=316.00;page=44"
   },
   {
     "sku": "SLC12",
@@ -4379,7 +4379,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=292.00;page=45"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=292.00;page=45"
   },
   {
     "sku": "SLC13",
@@ -4393,7 +4393,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=417.00;page=45"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=417.00;page=45"
   },
   {
     "sku": "SLC14",
@@ -4407,7 +4407,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=417.00;page=46"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=417.00;page=46"
   },
   {
     "sku": "SP01",
@@ -4421,7 +4421,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=240.00;page=96"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=240.00;page=96"
   },
   {
     "sku": "SP02",
@@ -4435,7 +4435,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=360.00;page=96"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=360.00;page=96"
   },
   {
     "sku": "SP03",
@@ -4449,7 +4449,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=240.00;page=97"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=240.00;page=97"
   },
   {
     "sku": "SP04",
@@ -4463,7 +4463,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=360.00;page=97"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=360.00;page=97"
   },
   {
     "sku": "SS01",
@@ -4477,7 +4477,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKTS;boxPrice=783.00;page=118"
+    "customFields": "source=Unverified catalogue;pack=PKTS;boxPrice=783.00;page=118"
   },
   {
     "sku": "ST01",
@@ -4491,7 +4491,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKTS;boxPrice=202.40;page=108"
+    "customFields": "source=Unverified catalogue;pack=PKTS;boxPrice=202.40;page=108"
   },
   {
     "sku": "ST02",
@@ -4505,11 +4505,11 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKTS;boxPrice=313.40;page=108"
+    "customFields": "source=Unverified catalogue;pack=PKTS;boxPrice=313.40;page=108"
   },
   {
     "sku": "ST03",
-    "name": "10mm*140mm flexible 50pkt*100pcs STRAW 50pkt*100pcs (unwrapped) 4 15+1 / 50+4 / 100+10 FREE ST04 STRAW 90pkt*100pcs 260*5.7mm 90pkt*55pcs 90 1.6 144 (unwrapped)- picnic",
+    "name": "10mm*140mm flexible STRAW 50pkt*100pcs (unwrapped)",
     "barcode": "6033000160768",
     "unit": "pack",
     "taxCategory": "standard",
@@ -4519,7 +4519,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=N/A;boxPrice=261.00;page=105"
+    "customFields": "source=Unverified catalogue;pack=N/A;boxPrice=261.00;page=105"
   },
   {
     "sku": "ST04",
@@ -4533,7 +4533,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKTS;boxPrice=261.20;page=109"
+    "customFields": "source=Unverified catalogue;pack=PKTS;boxPrice=261.20;page=109"
   },
   {
     "sku": "ST05",
@@ -4547,11 +4547,11 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKTS;boxPrice=195.90;page=109"
+    "customFields": "source=Unverified catalogue;pack=PKTS;boxPrice=195.90;page=109"
   },
   {
     "sku": "ST06",
-    "name": "6mm*230mm flexible 50pkt*100pcs STRAW 50pkt*100pcs (wrapped) STRAW 25pkt*200pcs 7 ST07 6mm*230mm flexible 25pkt*200pcs 25 15.1 378",
+    "name": "6mm*230mm flexible STRAW 50pkt*100pcs (wrapped)",
     "barcode": "6033000161895",
     "unit": "pack",
     "taxCategory": "standard",
@@ -4561,7 +4561,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=N/A;boxPrice=379.00;page=106"
+    "customFields": "source=Unverified catalogue;pack=N/A;boxPrice=379.00;page=106"
   },
   {
     "sku": "ST07",
@@ -4575,7 +4575,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKTS;boxPrice=372.20;page=110"
+    "customFields": "source=Unverified catalogue;pack=PKTS;boxPrice=372.20;page=110"
   },
   {
     "sku": "ST08",
@@ -4589,7 +4589,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=N/A;boxPrice=378.00;page=106"
+    "customFields": "source=Unverified catalogue;pack=N/A;boxPrice=378.00;page=106"
   },
   {
     "sku": "ST09",
@@ -4603,7 +4603,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKTS;boxPrice=259.00;page=111"
+    "customFields": "source=Unverified catalogue;pack=PKTS;boxPrice=259.00;page=111"
   },
   {
     "sku": "ST10",
@@ -4617,7 +4617,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=N/A;boxPrice=447.00;page=107"
+    "customFields": "source=Unverified catalogue;pack=N/A;boxPrice=447.00;page=107"
   },
   {
     "sku": "ST11",
@@ -4631,7 +4631,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=N/A;boxPrice=506.00;page=107"
+    "customFields": "source=Unverified catalogue;pack=N/A;boxPrice=506.00;page=107"
   },
   {
     "sku": "ST12",
@@ -4645,7 +4645,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=N/A;boxPrice=575.00;page=108"
+    "customFields": "source=Unverified catalogue;pack=N/A;boxPrice=575.00;page=108"
   },
   {
     "sku": "ST13",
@@ -4659,7 +4659,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKTS;boxPrice=294.00;page=112"
+    "customFields": "source=Unverified catalogue;pack=PKTS;boxPrice=294.00;page=112"
   },
   {
     "sku": "SWA01",
@@ -4673,7 +4673,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=Pkt;boxPrice=545.00;page=86"
+    "customFields": "source=Unverified catalogue;pack=Pkt;boxPrice=545.00;page=86"
   },
   {
     "sku": "SWA02",
@@ -4687,7 +4687,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=Pkt;boxPrice=460.00;page=86"
+    "customFields": "source=Unverified catalogue;pack=Pkt;boxPrice=460.00;page=86"
   },
   {
     "sku": "TRCP01",
@@ -4701,7 +4701,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=229.00;page=20"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=229.00;page=20"
   },
   {
     "sku": "TRCP02",
@@ -4715,7 +4715,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=344.00;page=20"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=344.00;page=20"
   },
   {
     "sku": "TRCP03",
@@ -4729,7 +4729,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=367.00;page=21"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=367.00;page=21"
   },
   {
     "sku": "TRE01",
@@ -4743,7 +4743,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=1x6;boxPrice=58.30;page=11"
+    "customFields": "source=Unverified catalogue;pack=1x6;boxPrice=58.30;page=11"
   },
   {
     "sku": "TRE02",
@@ -4757,7 +4757,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=bag;boxPrice=125.00;page=11"
+    "customFields": "source=Unverified catalogue;pack=bag;boxPrice=125.00;page=11"
   },
   {
     "sku": "TRE04",
@@ -4771,7 +4771,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=bag;boxPrice=150.00;page=12"
+    "customFields": "source=Unverified catalogue;pack=bag;boxPrice=150.00;page=12"
   },
   {
     "sku": "TRE05",
@@ -4785,7 +4785,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=bag;boxPrice=53.00;page=12"
+    "customFields": "source=Unverified catalogue;pack=bag;boxPrice=53.00;page=12"
   },
   {
     "sku": "TRE06",
@@ -4799,7 +4799,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=bag;boxPrice=100.00;page=12"
+    "customFields": "source=Unverified catalogue;pack=bag;boxPrice=100.00;page=12"
   },
   {
     "sku": "TRE07",
@@ -4813,7 +4813,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=bag;boxPrice=88.00;page=13"
+    "customFields": "source=Unverified catalogue;pack=bag;boxPrice=88.00;page=13"
   },
   {
     "sku": "TRE1",
@@ -4827,7 +4827,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=bag;boxPrice=92.00;page=18"
+    "customFields": "source=Unverified catalogue;pack=bag;boxPrice=92.00;page=18"
   },
   {
     "sku": "TRE2",
@@ -4841,7 +4841,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=bag;boxPrice=168.00;page=18"
+    "customFields": "source=Unverified catalogue;pack=bag;boxPrice=168.00;page=18"
   },
   {
     "sku": "TRE3",
@@ -4855,7 +4855,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=bag;boxPrice=160.00;page=19"
+    "customFields": "source=Unverified catalogue;pack=bag;boxPrice=160.00;page=19"
   },
   {
     "sku": "TRF02",
@@ -4869,7 +4869,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=112.00;page=13"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=112.00;page=13"
   },
   {
     "sku": "TRF03",
@@ -4883,7 +4883,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=1x6;boxPrice=76.00;page=14"
+    "customFields": "source=Unverified catalogue;pack=1x6;boxPrice=76.00;page=14"
   },
   {
     "sku": "TRF04",
@@ -4897,7 +4897,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=bag;boxPrice=190.00;page=14"
+    "customFields": "source=Unverified catalogue;pack=bag;boxPrice=190.00;page=14"
   },
   {
     "sku": "TRF05",
@@ -4911,7 +4911,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=bag;boxPrice=205.00;page=14"
+    "customFields": "source=Unverified catalogue;pack=bag;boxPrice=205.00;page=14"
   },
   {
     "sku": "TRF07",
@@ -4925,7 +4925,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=bag;boxPrice=244.00;page=15"
+    "customFields": "source=Unverified catalogue;pack=bag;boxPrice=244.00;page=15"
   },
   {
     "sku": "TRF08",
@@ -4939,7 +4939,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=bag;boxPrice=219.00;page=15"
+    "customFields": "source=Unverified catalogue;pack=bag;boxPrice=219.00;page=15"
   },
   {
     "sku": "TRF09",
@@ -4953,7 +4953,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=bag;boxPrice=190.00;page=15"
+    "customFields": "source=Unverified catalogue;pack=bag;boxPrice=190.00;page=15"
   },
   {
     "sku": "TRF10",
@@ -4967,7 +4967,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=bag;boxPrice=187.00;page=16"
+    "customFields": "source=Unverified catalogue;pack=bag;boxPrice=187.00;page=16"
   },
   {
     "sku": "TRF11",
@@ -4981,7 +4981,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=bag;boxPrice=56.00;page=16"
+    "customFields": "source=Unverified catalogue;pack=bag;boxPrice=56.00;page=16"
   },
   {
     "sku": "TRF12",
@@ -4995,7 +4995,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=bag;boxPrice=74.00;page=16"
+    "customFields": "source=Unverified catalogue;pack=bag;boxPrice=74.00;page=16"
   },
   {
     "sku": "TRF13",
@@ -5009,7 +5009,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=bag;boxPrice=128.00;page=17"
+    "customFields": "source=Unverified catalogue;pack=bag;boxPrice=128.00;page=17"
   },
   {
     "sku": "TRF14",
@@ -5023,7 +5023,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=bag;boxPrice=175.00;page=17"
+    "customFields": "source=Unverified catalogue;pack=bag;boxPrice=175.00;page=17"
   },
   {
     "sku": "TRJ02",
@@ -5037,7 +5037,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=220.00;page=19"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=220.00;page=19"
   },
   {
     "sku": "TRJ03",
@@ -5051,7 +5051,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=459.00;page=20"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=459.00;page=20"
   },
   {
     "sku": "TRR01",
@@ -5065,7 +5065,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=bag;boxPrice=173.00;page=17"
+    "customFields": "source=Unverified catalogue;pack=bag;boxPrice=173.00;page=17"
   },
   {
     "sku": "WPB01",
@@ -5079,7 +5079,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=Kg;boxPrice=600.00;page=127"
+    "customFields": "source=Unverified catalogue;pack=Kg;boxPrice=600.00;page=127"
   },
   {
     "sku": "WPB02",
@@ -5093,7 +5093,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=Kg;boxPrice=600.00;page=128"
+    "customFields": "source=Unverified catalogue;pack=Kg;boxPrice=600.00;page=128"
   },
   {
     "sku": "WPB03",
@@ -5107,7 +5107,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=Kg;boxPrice=600.00;page=128"
+    "customFields": "source=Unverified catalogue;pack=Kg;boxPrice=600.00;page=128"
   },
   {
     "sku": "WPB04",
@@ -5121,7 +5121,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=Kg;boxPrice=600.00;page=128"
+    "customFields": "source=Unverified catalogue;pack=Kg;boxPrice=600.00;page=128"
   },
   {
     "sku": "WPB05",
@@ -5135,7 +5135,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=Kg;boxPrice=600.00;page=129"
+    "customFields": "source=Unverified catalogue;pack=Kg;boxPrice=600.00;page=129"
   },
   {
     "sku": "WPB06",
@@ -5149,7 +5149,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=Kg;boxPrice=600.00;page=129"
+    "customFields": "source=Unverified catalogue;pack=Kg;boxPrice=600.00;page=129"
   },
   {
     "sku": "WS01",
@@ -5163,7 +5163,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PCS;boxPrice=289.00;page=150"
+    "customFields": "source=Unverified catalogue;pack=PCS;boxPrice=289.00;page=150"
   },
   {
     "sku": "WSP01",
@@ -5177,7 +5177,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=Kg;boxPrice=600.00;page=140"
+    "customFields": "source=Unverified catalogue;pack=Kg;boxPrice=600.00;page=140"
   },
   {
     "sku": "WSP02",
@@ -5191,7 +5191,7 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=Kg;boxPrice=600.00;page=140"
+    "customFields": "source=Unverified catalogue;pack=Kg;boxPrice=600.00;page=140"
   },
   {
     "sku": "ZB02",
@@ -5205,6 +5205,6 @@
     "trackStock": true,
     "resellable": true,
     "location": "Main",
-    "customFields": "source=Everpack price list 17 Oct 2026;pack=PKT;boxPrice=367.00;page=83"
+    "customFields": "source=Unverified catalogue;pack=PKT;boxPrice=367.00;page=83"
   }
 ]

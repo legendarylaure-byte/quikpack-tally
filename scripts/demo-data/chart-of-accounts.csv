@@ -1,0 +1,23 @@
+Code,Name,Type,Group,Opening balance (GHS),Description
+1000,Cash,asset,Current assets,8000.00,Petty cash and cash on hand
+1100,Bank,asset,Current assets,12000.00,Main operating bank account
+1200,Accounts receivable,asset,Current assets,0.00,Customer balances
+1300,Inventory,asset,Current assets,3200.00,Stock on hand
+1400,Prepaid expenses,asset,Current assets,0.00,
+2000,Accounts payable,liability,Current liabilities,0.00,Supplier balances
+2100,VAT payable,liability,Current liabilities,0.00,
+2200,NHIL payable,liability,Current liabilities,0.00,
+2300,GETFund payable,liability,Current liabilities,0.00,
+2400,Accrued expenses,liability,Current liabilities,0.00,
+3000,Capital,equity,Equity,20000.00,
+3100,Retained earnings,equity,Equity,0.00,
+4000,Sales income,income,Revenue,0.00,
+4100,Sales returns,income,Revenue,0.00,
+5000,Purchases,expense,Cost of sales,0.00,
+5100,Cost of goods sold,expense,Cost of sales,0.00,
+6000,Operating expenses,expense,Operating,0.00,
+6100,Rent expense,expense,Operating,0.00,
+6200,Salaries and wages,expense,Operating,0.00,
+6300,Transport and fuel,expense,Operating,0.00,
+7000,Finance income,income,Other income,0.00,
+8000,Finance cost,expense,Other expenses,0.00,

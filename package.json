@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "tsx --test src/**/*.test.ts",
     "bootstrap:admin": "tsx scripts/bootstrap-admin.ts",
-    "seed:demo": "tsx scripts/seed-demo.ts"
+    "seed:demo": "tsx scripts/seed-demo.ts",
+    "seed:demo:accounting": "tsx scripts/seed-demo-accounting.ts"
   },
   "dependencies": {
     "firebase": "^11.10.0",

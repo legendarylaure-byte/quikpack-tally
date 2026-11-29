@@ -1,0 +1,7 @@
+Name,Type,Contact person,Email,Phone,Address,Billing address,Shipping address,TIN,Currency,Credit limit,Payment terms days
+Accra Retail Hub,customer,Ama Mensah,ama@accraretail.example,+233 24 411 0021,"12 Liberation Road, Accra","12 Liberation Road, P.O. Box 1420, Accra","Warehouse 4, Tema Industrial Area",C0011223344,GHS,50000.00,14
+Kumasi Hotel Supply,customer,Kofi Owusu,purchase@kumasihotel.example,+233 32 208 4410,"Prempeh II Street, Kumasi","Prempeh II Street, P.O. Box 318, Kumasi","Prempeh II Street, Kumasi",C0022334455,GHS,80000.00,30
+Tema Foods Ltd,customer,Efua Boateng,accounts@temafoods.example,+233 22 207 1188,"Community 8, Tema","Community 8, Tema","Community 8, Tema",C0033445566,GHS,30000.00,7
+Accra Beach Hotel,customer,Nana Adjei,finance@accrabeach.example,+233 30 275 6120,"Cantonments, Accra","Cantonments, Accra","Cantonments, Accra",C0044556677,USD,60000.00,14
+Cleanline Imports,supplier,John Halm,sales@cleanline.example,+233 20 155 9090,"Tema Industrial Area, Tema","Tema Industrial Area, Tema","Tema Industrial Area, Tema",C0055667788,GHS,NaN,14
+Catalogue Suppliers,supplier,Grace Asante,supply@catalogue.example,+233 59 281 0728,"Makola Market, Accra","Makola Market, Accra","Makola Market, Accra",C0066778899,GHS,NaN,21

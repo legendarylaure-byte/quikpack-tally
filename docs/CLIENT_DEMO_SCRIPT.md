@@ -7,7 +7,7 @@ You are the **guide**, not the accountant. Show where things are recorded; send 
 
 ## Before you start (15 minutes)
 
-- [ ] Get the **current preview URL** from the handover chat — it changes on every branch push.
+- [ ] Get the **current preview URL** from `docs/HANDOVER.md` — it changes on every branch push. Vercel SSO is temporarily off, so the link opens the app login directly.
 - [ ] Open it, sign in with a demo account, and click through steps 1–9 once yourself.
 - [ ] Keep a few screenshots and one saved invoice PDF ready in case the preview or network fails.
 - [ ] Use the demo environment only. Demo users are dev-only; never present production.
@@ -50,6 +50,7 @@ Then work through the go-live checklist on the handout together.
 
 ## If technology fails
 
+- **Vercel login page appears instead of our sign-in page** — Vercel protection was switched back on; ask the developer to turn it off for the demo.
 - **Preview blank / slow** — refresh once, then switch to the saved screenshots.
 - **Login fails** — recheck the demo credentials in the handover chat. Do not try production.
 - **Data looks wrong** — "That's sample seed data, not your real numbers. We'll load yours during onboarding."
