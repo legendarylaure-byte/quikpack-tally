@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { COMPANY, SUPPORT } from "@/lib/constants";
+import { MARKETING_ASSETS } from "@/lib/marketing";
 import type { FeatureKey } from "@/lib/permissions";
 import { useAuth } from "./auth-provider";
+import { UiIcon, type UiIconName } from "./ui/icon";
 
 interface AppShellProps {
   title: string;
@@ -17,26 +19,29 @@ interface AppShellProps {
 interface NavLink {
   href: string;
   label: string;
+  icon: UiIconName;
   feature?: FeatureKey;
   admin?: true;
 }
 
 const LINKS: NavLink[] = [
-  { href: "/dashboard", label: "Dashboard" },
-  { href: "/masters", label: "Masters", feature: "masters" },
-  { href: "/vouchers", label: "Vouchers", feature: "vouchers" },
-  { href: "/inventory", label: "Inventory", feature: "inventory" },
-  { href: "/invoices", label: "Invoices", feature: "invoicing" },
-  { href: "/reports", label: "Reports", feature: "reports" },
-  { href: "/audit", label: "Audit", feature: "reports" },
-  { href: "/settings", label: "Settings", feature: "settings" },
-  { href: "/subscription", label: "Plan", feature: "settings" },
-  { href: "/admin/users", label: "Users", admin: true },
+  { href: "/dashboard", label: "Dashboard", icon: "dashboard" },
+  { href: "/masters", label: "Masters", icon: "box", feature: "masters" },
+  { href: "/vouchers", label: "Vouchers", icon: "receipt", feature: "vouchers" },
+  { href: "/inventory", label: "Inventory", icon: "box", feature: "inventory" },
+  { href: "/invoices", label: "Invoices", icon: "invoice", feature: "invoicing" },
+  { href: "/reports", label: "Reports", icon: "chart", feature: "reports" },
+  { href: "/audit", label: "Activity log", icon: "shield", feature: "audit" },
+  { href: "/guide", label: "Guide", icon: "support" },
+  { href: "/settings", label: "Settings", icon: "settings", feature: "settings" },
+  { href: "/subscription", label: "Plan", icon: "spark", feature: "settings" },
+  { href: "/admin/users", label: "Users", icon: "users", admin: true },
 ];
 
 export function AppShell({ title, subtitle, children, actions }: AppShellProps) {
   const { isAdmin, can, role } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
   const [commandOpen, setCommandOpen] = useState(false);
   const [query, setQuery] = useState("");
 
@@ -77,12 +82,17 @@ export function AppShell({ title, subtitle, children, actions }: AppShellProps) 
 
   return (
     <div className="flex min-h-screen flex-col bg-surface">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-[60] focus:rounded-xl focus:bg-brand-700 focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-white"
+      >
+        Skip to content
+      </a>
       <header className="app-header">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-4">
           <Link href="/dashboard" className="flex items-center gap-3">
-            <span className="brand-gradient flex size-9 items-center justify-center rounded-lg font-black text-white">
-              q
-            </span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={MARKETING_ASSETS.logo} alt="" className="size-9 rounded-lg object-contain" />
             <div>
               <p className="text-base leading-none font-extrabold text-navy">
                 quikpack
@@ -93,30 +103,42 @@ export function AppShell({ title, subtitle, children, actions }: AppShellProps) 
             </div>
           </Link>
 
-          <nav aria-label="Main navigation" className="flex flex-wrap items-center gap-1">
-            {visibleLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                title={`Open ${link.label}`}
-                className="rounded-full px-3 py-1.5 text-xs font-semibold text-navy transition hover:bg-brand/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-              >
-                {link.label}
-              </Link>
-            ))}
+          <nav aria-label="Main navigation" className="flex max-w-full items-center gap-1 overflow-x-auto">
+            {visibleLinks.map((link) => {
+              const active =
+                pathname === link.href || pathname.startsWith(`${link.href}/`);
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  title={`Open ${link.label}`}
+                  aria-current={active ? "page" : undefined}
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                    active
+                      ? "bg-brand/12 text-brand-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]"
+                      : "text-navy hover:bg-brand/10"
+                  }`}
+                >
+                  <UiIcon name={link.icon} className="size-3.5" />
+                  {link.label}
+                </Link>
+              );
+            })}
             <button
               type="button"
               onClick={() => setCommandOpen(true)}
               title="Search pages (Ctrl/Cmd + K)"
-              className="rounded-full border border-navy/15 px-3 py-1.5 text-xs font-semibold text-navy transition hover:border-brand"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-navy/15 px-3 py-1.5 text-xs font-semibold text-navy transition hover:border-brand hover:bg-brand/5"
             >
+              <UiIcon name="search" className="size-3.5" />
               Search
             </button>
             <a
               href={SUPPORT.whatsappUrl}
               title="Contact support on WhatsApp"
-              className="rounded-full border border-navy/15 px-3 py-1.5 text-xs font-semibold text-navy transition hover:border-brand"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-navy/15 px-3 py-1.5 text-xs font-semibold text-navy transition hover:border-brand hover:bg-brand/5"
             >
+              <UiIcon name="support" className="size-3.5" />
               Support
             </a>
             {actions}
@@ -124,10 +146,16 @@ export function AppShell({ title, subtitle, children, actions }: AppShellProps) 
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-10">
-        <h1 className="text-3xl font-black tracking-tight text-navy">{title}</h1>
-        <p className="mt-2 text-sm text-navy/65">{subtitle}</p>
-        <div className="mt-8">{children}</div>
+      <main id="main-content" className="mx-auto w-full max-w-6xl flex-1 scroll-mt-24 px-6 py-10">
+        <div key={pathname} className="ui-enter">
+          <span className="ui-eyebrow">
+            <UiIcon name="spark" className="size-3.5" />
+            Workspace
+          </span>
+          <h1 className="ui-title mt-2 text-3xl font-extrabold">{title}</h1>
+          <p className="mt-2 text-sm text-muted">{subtitle}</p>
+          <div className="mt-8">{children}</div>
+        </div>
       </main>
 
       <footer className="border-t border-navy/10">
@@ -155,10 +183,10 @@ export function AppShell({ title, subtitle, children, actions }: AppShellProps) 
         <Link
           href={quickCreate.href}
           title={`Go to ${quickCreate.label}`}
-          className="no-print brand-gradient fixed right-5 bottom-5 z-30 flex size-14 items-center justify-center rounded-full text-3xl font-light text-white shadow-lg"
+          className="no-print brand-gradient fixed right-5 bottom-5 z-30 flex size-14 items-center justify-center rounded-full text-white shadow-[0_16px_36px_rgba(6,49,38,0.3)] transition hover:-translate-y-0.5"
           aria-label={`Quick create in ${quickCreate.label}`}
         >
-          +
+          <UiIcon name="plus" className="size-6" />
         </Link>
       ) : null}
 
@@ -175,17 +203,20 @@ export function AppShell({ title, subtitle, children, actions }: AppShellProps) 
             className="glass-panel w-full max-w-lg p-4"
             onClick={(event) => event.stopPropagation()}
           >
-            <input
-              autoFocus
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search pages…"
-              aria-label="Search pages"
-              className="w-full rounded-xl border border-navy/15 px-4 py-3 text-sm text-navy outline-none focus:border-brand"
-            />
+            <div className="flex items-center gap-3 rounded-xl border border-navy/15 bg-white/70 px-4">
+              <UiIcon name="search" className="size-4 text-brand-600" />
+              <input
+                autoFocus
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search pages…"
+                aria-label="Search pages"
+                className="w-full bg-transparent py-3 text-sm text-navy outline-none placeholder:text-muted"
+              />
+            </div>
             <div className="mt-3 max-h-80 overflow-y-auto">
               {filteredLinks.length === 0 ? (
-                <p className="p-3 text-sm text-navy/55">No matching pages.</p>
+                <p className="p-3 text-sm text-muted">No matching pages.</p>
               ) : (
                 filteredLinks.map((link) => (
                   <button
@@ -196,14 +227,16 @@ export function AppShell({ title, subtitle, children, actions }: AppShellProps) 
                       setQuery("");
                       router.push(link.href);
                     }}
-                    className="block w-full rounded-xl px-4 py-3 text-left text-sm font-semibold text-navy hover:bg-brand/10"
+                    className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-semibold text-navy transition hover:bg-brand/10"
                   >
+                    <UiIcon name={link.icon} className="size-4 text-brand-600" />
                     {link.label}
+                    <UiIcon name="arrow-right" className="ms-auto size-3.5 text-muted" />
                   </button>
                 ))
               )}
             </div>
-            <p className="mt-2 px-1 text-xs text-navy/45">Press Esc to close</p>
+            <p className="mt-2 px-1 text-xs text-muted">Press Esc to close</p>
           </div>
         </div>
       ) : null}

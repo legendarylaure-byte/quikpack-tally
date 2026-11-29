@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { apiFetch } from "@/lib/api-client";
 import { getErrorMessage } from "@/lib/errors";
 import { moneyInput, parseMoney } from "@/lib/money";
@@ -18,7 +18,7 @@ export interface FieldDef {
 export interface ColumnDef {
   key: string;
   label: string;
-  format?: (value: unknown, row: Record<string, unknown>) => string;
+  format?: (value: unknown, row: Record<string, unknown>) => ReactNode;
 }
 
 interface Row extends Record<string, unknown> {
@@ -26,7 +26,7 @@ interface Row extends Record<string, unknown> {
 }
 
 const inputClass =
-  "mt-1 w-full rounded-xl border border-navy/15 bg-white px-4 py-2.5 text-sm text-navy outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20";
+  "ui-input mt-1 w-full rounded-xl px-4 py-2.5 text-sm";
 
 function displayValue(value: unknown): string {
   if (value === null || value === undefined || value === "") {

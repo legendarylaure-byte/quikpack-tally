@@ -11,7 +11,9 @@ import {
   type ReactNode,
 } from "react";
 import { getAuthClient, getDb, isFirebaseConfigured } from "@/lib/firebase";
+import { demoClientMembership } from "@/lib/demo-members";
 import {
+  hasAdminAccess,
   MAIN_COMPANY_ID,
   toMembership,
   type FeatureKey,
@@ -99,7 +101,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                   ...current,
                   membership: snapshot.exists()
                     ? toMembership(snapshot.data())
-                    : null,
+                    : (demoClientMembership(nextUser.email) ?? null),
                   status: "ready",
                 }
               : current,
@@ -111,7 +113,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
           setState((current) =>
             current.user?.uid === nextUser.uid
-              ? { ...current, membership: null, status: "ready" }
+              ? {
+                  ...current,
+                  membership: demoClientMembership(nextUser.email) ?? null,
+                  status: "ready",
+                }
               : current,
           );
         },
@@ -126,13 +132,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<AuthValue>(() => {
-    const isAdmin = state.claims.admin === true;
+    const claimAdmin = state.claims.admin === true;
+    const role: Role | null = claimAdmin ? "admin" : (state.membership?.role ?? null);
+    const isAdmin = hasAdminAccess({ admin: claimAdmin, role });
     return {
       user: state.user,
       loading: state.status !== "ready",
       configured: isFirebaseConfigured,
       isAdmin,
-      role: isAdmin ? "admin" : (state.membership?.role ?? null),
+      role,
       can: (feature: FeatureKey) =>
         isAdmin || state.membership?.permissions[feature] === true,
       membership: state.membership,

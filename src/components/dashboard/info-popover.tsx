@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import type { DashboardTip } from "@/lib/dashboard-copy";
 
 interface InfoPopoverProps {
@@ -11,8 +11,35 @@ interface InfoPopoverProps {
 
 export function InfoPopover({ tipKey, tips, label }: InfoPopoverProps) {
   const [open, setOpen] = useState(false);
+  const [placement, setPlacement] = useState<"bottom" | "top">("bottom");
+  const [shift, setShift] = useState(0);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLSpanElement>(null);
   const id = useId();
   const tip = tips[tipKey];
+
+  useEffect(() => {
+    if (!open || !buttonRef.current || !panelRef.current) {
+      return;
+    }
+    const button = buttonRef.current.getBoundingClientRect();
+    const panel = panelRef.current.getBoundingClientRect();
+    const margin = 16;
+    const below = window.innerHeight - button.bottom - margin;
+    const above = button.top - margin;
+
+    setPlacement(panel.height > below && above > below ? "top" : "bottom");
+    if (window.matchMedia("(max-width: 640px)").matches) {
+      setShift(0);
+    } else if (panel.left < margin) {
+      setShift(margin - panel.left);
+    } else if (panel.right > window.innerWidth - margin) {
+      setShift(window.innerWidth - margin - panel.right);
+    } else {
+      setShift(0);
+    }
+  }, [open]);
+
   if (!tip) {
     return null;
   }
@@ -30,6 +57,7 @@ export function InfoPopover({ tipKey, tips, label }: InfoPopoverProps) {
       onMouseLeave={() => setOpen(false)}
     >
       <button
+        ref={buttonRef}
         type="button"
         className="mk-info-button"
         aria-expanded={open}
@@ -43,7 +71,14 @@ export function InfoPopover({ tipKey, tips, label }: InfoPopoverProps) {
         i
       </button>
       {open ? (
-        <span className="mk-tip-panel" role="tooltip" id={id}>
+        <span
+          ref={panelRef}
+          className="mk-tip-panel"
+          data-placement={placement}
+          style={shift ? { right: `${-shift}px` } : undefined}
+          role="tooltip"
+          id={id}
+        >
           <span className="mk-tip-panel__head">
             <strong>{tip.title}</strong>
           </span>

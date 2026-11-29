@@ -1,8 +1,15 @@
 import type { Metadata } from "next";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import type { ReactNode } from "react";
 import { AuthProvider } from "@/components/auth-provider";
 import { PwaRegister } from "@/components/pwa-register";
 import "./globals.css";
+
+const brandFont = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-brand",
+});
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
@@ -30,7 +37,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en-GH" className="h-full antialiased">
+    <html lang="en-GH" className={`${brandFont.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <PwaRegister />
         <AuthProvider>{children}</AuthProvider>
