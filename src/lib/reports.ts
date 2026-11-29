@@ -15,7 +15,12 @@ function num(value: unknown, fallback = 0): number {
 }
 
 function isActive<T extends { status?: string; reversedBy?: string }>(record: T): boolean {
-  return record.status !== "reversed" && record.status !== "void" && !record.reversedBy;
+  return (
+    record.status !== "draft" &&
+    record.status !== "reversed" &&
+    record.status !== "void" &&
+    !record.reversedBy
+  );
 }
 
 export interface TrialBalanceRow {
@@ -24,23 +29,49 @@ export interface TrialBalanceRow {
   creditMinor: number;
 }
 
-export function trialBalance(vouchers: Voucher[]): TrialBalanceRow[] {
+export function trialBalance(
+  vouchers: Voucher[],
+  accounts: Account[] = [],
+): TrialBalanceRow[] {
   const rows = new Map<string, TrialBalanceRow>();
+  const rowFor = (accountId: string) => {
+    const row = rows.get(accountId) ?? {
+      accountId,
+      debitMinor: 0,
+      creditMinor: 0,
+    };
+    rows.set(accountId, row);
+    return row;
+  };
+
   for (const voucher of vouchers.filter(isActive)) {
     for (const line of voucher.lines ?? []) {
       if (!line.accountId) {
         continue;
       }
-      const row = rows.get(line.accountId) ?? {
-        accountId: line.accountId,
-        debitMinor: 0,
-        creditMinor: 0,
-      };
+      const row = rowFor(line.accountId);
       row.debitMinor += num(line.debitMinor);
       row.creditMinor += num(line.creditMinor);
-      rows.set(line.accountId, row);
     }
   }
+
+  for (const account of accounts) {
+    const accountId = account.id ?? "";
+    if (!accountId) {
+      continue;
+    }
+    const opening = num(account.openingBalanceMinor);
+    if (!opening) {
+      continue;
+    }
+    const row = rowFor(accountId);
+    if (account.type === "asset" || account.type === "expense") {
+      row.debitMinor += opening;
+    } else {
+      row.creditMinor += opening;
+    }
+  }
+
   return Array.from(rows.values()).sort((a, b) =>
     a.accountId.localeCompare(b.accountId),
   );
@@ -58,7 +89,7 @@ export function accountBalances(
   accounts: Account[],
 ): AccountBalance[] {
   const totals = new Map<string, { debitMinor: number; creditMinor: number }>();
-  for (const row of trialBalance(vouchers)) {
+  for (const row of trialBalance(vouchers, accounts)) {
     totals.set(row.accountId, {
       debitMinor: row.debitMinor,
       creditMinor: row.creditMinor,
@@ -79,7 +110,7 @@ export function accountBalances(
       account,
       debitMinor: totalsForAccount.debitMinor,
       creditMinor: totalsForAccount.creditMinor,
-      balanceMinor: num(account.openingBalanceMinor) + movement,
+      balanceMinor: movement,
     };
   });
 }
@@ -284,10 +315,13 @@ export function arApAging(
 
   const rows = new Map<string, AgingRow>();
   for (const invoice of invoices.filter(isActive)) {
-    const outstanding =
-      num(invoice.totalMinor) -
-      num(invoice.amountPaidMinor) -
-      (paidByInvoice.get(invoice.id ?? "") ?? 0);
+    // Payment records and invoice.amountPaidMinor can describe the same money;
+    // take the larger value so legacy invoices stay correct without double-counting.
+    const recordedPaid = Math.max(
+      num(invoice.amountPaidMinor),
+      paidByInvoice.get(invoice.id ?? "") ?? 0,
+    );
+    const outstanding = num(invoice.totalMinor) - recordedPaid;
     if (outstanding <= 0) {
       continue;
     }
@@ -482,14 +516,20 @@ export interface DayBookRow {
 export function dayBook(vouchers: Voucher[], invoices: Invoice[]): DayBookRow[] {
   const rows: DayBookRow[] = [];
   for (const voucher of vouchers.filter(isActive)) {
+    const lineTotal = (voucher.lines ?? []).reduce(
+      (sum, line) => sum + num(line.debitMinor),
+      0,
+    );
+    const baseTotal = num(voucher.baseAmountGhsMinor) || lineTotal;
+    const factor = lineTotal > 0 ? baseTotal / lineTotal : 1;
     for (const line of voucher.lines ?? []) {
       rows.push({
         date: voucher.date,
         number: voucher.number,
         source: voucher.type,
         description: line.description || voucher.narration,
-        debitMinor: num(line.debitMinor),
-        creditMinor: num(line.creditMinor),
+        debitMinor: Math.round(num(line.debitMinor) * factor),
+        creditMinor: Math.round(num(line.creditMinor) * factor),
       });
     }
   }
@@ -499,7 +539,7 @@ export function dayBook(vouchers: Voucher[], invoices: Invoice[]): DayBookRow[] 
       number: invoice.number,
       source: "invoice",
       description: invoice.billTo || invoice.partyId,
-      debitMinor: num(invoice.totalMinor),
+      debitMinor: num(invoice.baseAmountGhsMinor) || num(invoice.totalMinor),
       creditMinor: 0,
     });
   }

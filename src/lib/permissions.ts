@@ -22,6 +22,7 @@ export const FEATURES = [
   { key: "invoicing", label: "Invoicing" },
   { key: "reports", label: "Reports" },
   { key: "settings", label: "Settings" },
+  { key: "audit", label: "Activity log" },
 ] as const;
 export type FeatureKey = (typeof FEATURES)[number]["key"];
 export type Permissions = Record<FeatureKey, boolean>;
@@ -37,6 +38,13 @@ export function isUserStatus(value: unknown): value is UserStatus {
   );
 }
 
+export function hasAdminAccess(value: {
+  admin?: boolean;
+  role?: Role | null;
+}): boolean {
+  return value.admin === true || value.role === "admin";
+}
+
 export function defaultPermissions(role: Role): Permissions {
   const permissions: Permissions = {
     dashboard: true,
@@ -46,6 +54,7 @@ export function defaultPermissions(role: Role): Permissions {
     invoicing: true,
     reports: true,
     settings: true,
+    audit: false,
   };
 
   if (role === "viewer" || role === "auditor") {

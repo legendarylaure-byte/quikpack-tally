@@ -30,7 +30,7 @@ export function getDashboardFixtures(): DashboardData {
       { id: "p1", name: "Accra Retail Hub", type: "customer" },
       { id: "p2", name: "Kumasi Hotel Supply", type: "customer" },
       { id: "p3", name: "Tema Foods Ltd", type: "customer" },
-      { id: "s1", name: "Everpack Suppliers", type: "supplier" },
+      { id: "s1", name: "Catalogue Suppliers", type: "supplier" },
       { id: "s2", name: "Cleanline Imports", type: "supplier" },
     ],
     items: [

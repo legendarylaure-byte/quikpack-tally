@@ -3,6 +3,7 @@ import { calculateGhanaTaxWithRates, type TaxRates } from "./tax";
 
 export interface InvoiceLineInput {
   itemId?: string;
+  sku?: string;
   description: string;
   quantity: number;
   unitPriceMinor: number;
@@ -58,7 +59,8 @@ export function computeInvoice(
     );
 
     lines.push({
-      itemId: input.itemId,
+      ...(input.itemId ? { itemId: input.itemId } : {}),
+      ...(input.sku ? { sku: input.sku } : {}),
       description: input.description,
       quantity: input.quantity,
       unitPriceMinor: input.unitPriceMinor,

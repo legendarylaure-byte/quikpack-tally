@@ -377,9 +377,15 @@ export function buildDashboardBrief({ role, can, data, now = new Date() }: Build
   );
   const missingEvidence = activeVouchers.filter((voucher) => !voucher.attachmentUrl).length;
   const auditToday = auditLogs.filter((log) => String(log.at ?? "").slice(0, 10) === today);
-  const riskyAudit = auditLogs.filter((log) =>
-    ["delete", "export", "reversal"].includes(String(log.action ?? "").toLowerCase()),
-  );
+  const riskyAudit = auditLogs.filter((log) => {
+    const action = String(log.action ?? "");
+    return (
+      ["delete", "void", "reversal", "export"].some((part) => action.includes(part)) ||
+      action.startsWith("auth.sign_in_failed") ||
+      action.startsWith("auth.mfa_failed") ||
+      action === "user.update"
+    );
+  });
   const pendingUsers = users.filter((user) => user.status && user.status !== "approved");
   const branch = settings.branches?.[0] || "Main";
 
@@ -441,7 +447,7 @@ export function buildDashboardBrief({ role, can, data, now = new Date() }: Build
     }
     if (riskyAudit.length > 0) {
       attentionList.push(
-        attention("audit-risk", "attention", `${plural(riskyAudit.length, "audit event")} to review`, "Delete, export and reversal actions change or reveal important information.", "exceptions", plural(riskyAudit.length, "event"), "/audit", "Open audit"),
+        attention("audit-risk", "attention", `${plural(riskyAudit.length, "activity event")} to review`, "Delete, void, export and access failures change or reveal important information.", "exceptions", plural(riskyAudit.length, "event"), "/audit", "Open log"),
       );
     }
 
@@ -454,7 +460,7 @@ export function buildDashboardBrief({ role, can, data, now = new Date() }: Build
           { label: "Accountant", value: `Net profit ${formatMoney(pnl.netProfitMinor)}`, note: `${plural(awaitingPayment.length, "invoice")} waiting for payment` },
           { label: "Cashier", value: `${plural(todayInvoices.length, "invoice")} today`, note: `${formatMoney(salesTodayMinor)} billed` },
           { label: "Viewer", value: `${plural(stock.length, "stock row")}`, note: `${plural(lowStock.length, "low-stock item")}` },
-          { label: "Auditor", value: `${plural(auditToday.length, "audit event")} today`, note: `${plural(riskyAudit.length, "exception")} to review` },
+          { label: "Activity", value: `${plural(auditToday.length, "activity event")} today`, note: `${plural(riskyAudit.length, "exception")} to review` },
         ],
       },
       {
@@ -473,7 +479,7 @@ export function buildDashboardBrief({ role, can, data, now = new Date() }: Build
       { role: "accountant", title: "Accountant", value: formatMoney(pnl.netProfitMinor), note: `${plural(awaitingPayment.length, "invoice")} waiting`, tone: toneForAmount(pnl.netProfitMinor), href: "/reports", tipKey: "netProfit" },
       { role: "cashier", title: "Cashier", value: `${todayInvoices.length} invoices`, note: `${formatMoney(salesTodayMinor)} billed`, tone: "info", href: "/invoices", tipKey: "salesToday" },
       { role: "viewer", title: "Viewer", value: `${lowStock.length} stock alerts`, note: `${plural(stock.length, "stock row")} on file`, tone: lowStock.length > 0 ? "attention" : "healthy", href: "/inventory", tipKey: "reorder" },
-      { role: "auditor", title: "Auditor", value: `${riskyAudit.length} exceptions`, note: `${plural(auditToday.length, "event")} today`, tone: riskyAudit.length > 0 ? "attention" : "healthy", href: "/audit", tipKey: "exceptions" },
+      { role: "auditor", title: "Activity", value: `${riskyAudit.length} exceptions`, note: `${plural(auditToday.length, "event")} today`, tone: riskyAudit.length > 0 ? "attention" : "healthy", href: "/audit", tipKey: "exceptions" },
     );
 
     const cashPeak = Math.max(cashInMinor, cashOutMinor, Math.abs(netCashMinor), 1);
@@ -508,7 +514,7 @@ export function buildDashboardBrief({ role, can, data, now = new Date() }: Build
 
     actions.push(
       { label: "Manage users", href: "/admin/users", primary: true, feature: "settings" },
-      { label: "Open audit", href: "/audit", feature: "reports" },
+      { label: "Open activity log", href: "/audit", feature: "audit" },
       { label: "View reports", href: "/reports", feature: "reports" },
       { label: "Check stock", href: "/inventory", feature: "inventory" },
     );

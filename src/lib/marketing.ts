@@ -76,7 +76,7 @@ export const PRODUCT_CATEGORIES: ProductCategory[] = [
     name: "HORECA Range",
     eyebrow: "For hotels, restaurants, cafés and caterers",
     title: "Built for busy counters, kitchens and takeaway service.",
-    body: "Practical disposables that keep service moving — from table napkins and paper towels to takeaway containers and carry bags. Catalogue examples are drawn from the 17 October 2026 Everpack price list; availability and pricing are confirmed on enquiry.",
+    body: "Practical disposables that keep service moving — from table napkins and paper towels to takeaway containers and carry bags. Catalogue examples show product types only; availability and pricing are confirmed on enquiry.",
     visual: MARKETING_ASSETS.catalogueFineCups,
     items: [
       { name: "Evergreen napkins — 29×29 cm, 80 sheets", detail: "15 packs per box. Catalogue NP01." },
@@ -91,7 +91,7 @@ export const PRODUCT_CATEGORIES: ProductCategory[] = [
     name: "Household Range",
     eyebrow: "For everyday Ghanaian homes",
     title: "Everyday essentials, stocked without stress.",
-    body: "Tissue, napkins, kitchen rolls and household consumables that make daily life cleaner and easier. Catalogue details below come from the 17 October 2026 Everpack price list and are confirmed on enquiry.",
+    body: "Tissue, napkins, kitchen rolls and household consumables that make daily life cleaner and easier. Catalogue details below are for guidance only; availability and pricing are confirmed on enquiry.",
     visual: MARKETING_ASSETS.catalogueFacialTissue,
     items: [
       { name: "Akwaba & Prime facial tissue", detail: "76-sheet and 150-sheet formats, 36 packs per carton. Catalogue FT01–FT06." },
@@ -119,7 +119,7 @@ export const PRODUCT_CATEGORIES: ProductCategory[] = [
     name: "Eco / Sustainability Solutions",
     eyebrow: "Practical choices for lower waste",
     title: "Better material choices where it matters.",
-    body: "We focus on responsible sourcing, practical packaging choices and reliable supply so customers can reduce waste without disrupting service. Catalogue examples are drawn from the 17 October 2026 Everpack price list.",
+    body: "We focus on responsible sourcing, practical packaging choices and reliable supply so customers can reduce waste without disrupting service. Catalogue examples reflect the products we supply.",
     visual: MARKETING_ASSETS.cataloguePaperBags,
     items: [
       { name: "Kraft square-bottom paper bags", detail: "20×28 cm to 35×37 cm, 200–1,000 pieces per bag. Catalogue PCB range." },
@@ -553,7 +553,7 @@ export const MARKETING_PAGES: Record<string, MarketingPageContent> = {
         eyebrow: "Website information",
         title: "Product details are not a price offer.",
         body: [
-          "Catalogue examples and product details are taken from the 17 October 2026 Everpack price list. Prices and availability are confirmed on enquiry and are not published on this website.",
+          "Catalogue examples and product details are for guidance only. Prices and availability are confirmed on enquiry and are not published on this website.",
           "We aim to keep information accurate, but product images, pack sizes and descriptions may change after catalogue or supplier updates.",
         ],
         layout: "list",

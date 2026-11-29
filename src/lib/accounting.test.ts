@@ -99,8 +99,9 @@ test("trial balance, P&L and balance sheet reconcile", () => {
     },
   ];
 
-  const tb = trialBalance(vouchers);
-  assert.equal(tb.find((row) => row.accountId === "cash")?.debitMinor, 50_000);
+  const tb = trialBalance(vouchers, accounts);
+  assert.equal(tb.find((row) => row.accountId === "cash")?.debitMinor, 150_000);
+  assert.equal(tb.find((row) => row.accountId === "capital")?.creditMinor, 100_000);
   const pnl = profitAndLoss(vouchers, accounts);
   assert.equal(pnl.netProfitMinor, 50_000);
   const bs = balanceSheet(vouchers, accounts);
@@ -129,6 +130,56 @@ test("VAT summary nets output against input tax", () => {
   const summary = vatSummary([invoice], [voucher]);
   assert.equal(summary.netVatMinor, 10_000);
   assert.equal(summary.taxableSalesMinor, 100_000);
+});
+
+test("draft invoices stay out of VAT and aging reports", () => {
+  const draft = {
+    id: "draft1",
+    partyId: "p1",
+    dueDate: "2025-10-01",
+    totalMinor: 100_000,
+    amountPaidMinor: 0,
+    vatMinor: 15_000,
+    status: "draft",
+    lines: [],
+  } as unknown as Invoice;
+  assert.equal(vatSummary([draft], []).outputVatMinor, 0);
+  const aging = arApAging(
+    [{ id: "p1", name: "Customer", type: "customer", currency: "GHS" }],
+    [draft],
+    [],
+    [],
+    "2026-01-01",
+  );
+  assert.equal(aging.customers.length, 0);
+});
+
+test("AR aging does not subtract the same payment twice", () => {
+  const payment: Payment = {
+    id: "pay1",
+    invoiceId: "inv1",
+    date: "2026-01-01",
+    amountMinor: 40_000,
+    currency: "GHS",
+    method: "cash",
+  };
+  const invoice = {
+    id: "inv1",
+    partyId: "p1",
+    dueDate: "2026-01-01",
+    totalMinor: 100_000,
+    amountPaidMinor: 40_000,
+    status: "sent",
+    lines: [],
+  } as unknown as Invoice;
+  const result = arApAging(
+    [{ id: "p1", name: "Customer", type: "customer", currency: "GHS" }],
+    [invoice],
+    [payment],
+    [],
+    "2026-01-01",
+  );
+  assert.equal(result.customers[0].buckets.totalMinor, 60_000);
 });
 
 test("AR aging buckets an overdue invoice", () => {
@@ -169,6 +220,7 @@ test("ledger and day book report posted activity", () => {
     date: "2026-01-05",
     narration: "Sale",
     status: "posted",
+    baseAmountGhsMinor: 40_000,
     lines: [
       { accountId: "cash", debitMinor: 50_000, creditMinor: 0 },
       { accountId: "sales", debitMinor: 0, creditMinor: 50_000 },
@@ -180,13 +232,18 @@ test("ledger and day book report posted activity", () => {
     date: "2026-01-06",
     status: "sent",
     partyId: "p1",
+    currency: "USD",
+    exchangeRate: 0.09,
+    baseAmountGhsMinor: 90_000,
     totalMinor: 100_000,
   } as Invoice;
   const ledger = accountLedger([voucher], accounts, "cash");
   assert.equal(ledger[0].balanceMinor, 50_000);
   const book = dayBook([voucher], [invoice]);
   assert.equal(book.length, 3);
+  assert.equal(book[0].debitMinor, 40_000);
   assert.equal(book[2].source, "invoice");
+  assert.equal(book[2].debitMinor, 90_000);
 });
 
 test("money helpers round through minor units", () => {

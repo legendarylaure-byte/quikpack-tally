@@ -1,23 +1,15 @@
 import { NextResponse } from "next/server";
-import { getAdminAuth } from "./firebase-admin";
+import { requireMember, type MemberAuth } from "./api-member";
 
-export type AdminAuthResult = { uid: string } | NextResponse;
+export type AdminAuthResult = MemberAuth | NextResponse;
 
 export async function requireAdmin(request: Request): Promise<AdminAuthResult> {
-  const header = request.headers.get("authorization") ?? "";
-  const token = header.startsWith("Bearer ") ? header.slice(7) : "";
-
-  if (!token) {
-    return NextResponse.json({ error: "Sign in is required." }, { status: 401 });
+  const member = await requireMember(request);
+  if (member instanceof NextResponse) {
+    return member;
   }
-
-  try {
-    const decoded = await getAdminAuth().verifyIdToken(token);
-    if (decoded.admin !== true) {
-      return NextResponse.json({ error: "Admin access is required." }, { status: 403 });
-    }
-    return { uid: decoded.uid };
-  } catch {
-    return NextResponse.json({ error: "Invalid or expired session." }, { status: 401 });
+  if (!member.admin) {
+    return NextResponse.json({ error: "Admin access is required." }, { status: 403 });
   }
+  return member;
 }

@@ -49,17 +49,39 @@ test("prepares party rows with defaults", () => {
 
   assert.deepEqual(row, {
     name: "Ama Serwaa",
+    nameKey: "ama serwaa",
     type: "supplier",
     contactPerson: "Kofi",
     email: "",
     phone: "0240000000",
     address: "",
+    billingAddress: "",
+    shippingAddress: "",
     tin: "C001",
     currency: "USD",
     creditLimitMinor: 100000,
     paymentTermsDays: 30,
     customFields: "",
   });
+});
+
+test("prepares party addresses with billing and shipping fallbacks", () => {
+  const [first, second] = prepareMasterImportRows("parties", [
+    {
+      name: "Kofi Mensah",
+      address: "12 Accra Road",
+      shippingaddress: "Warehouse 4",
+    },
+    {
+      name: "Ama Serwaa",
+      billingaddress: "8 Kumasi Road",
+    },
+  ]);
+
+  assert.equal(first.billingAddress, "12 Accra Road");
+  assert.equal(first.shippingAddress, "Warehouse 4");
+  assert.equal(second.billingAddress, "8 Kumasi Road");
+  assert.equal(second.shippingAddress, "8 Kumasi Road");
 });
 
 test("rejects invalid master rows", () => {

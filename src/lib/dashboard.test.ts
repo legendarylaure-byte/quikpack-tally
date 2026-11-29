@@ -19,13 +19,14 @@ test("admin dashboard includes all role summaries and all features", () => {
     data: getDashboardFixtures(),
   });
 
-  assert.equal(brief.can.length, 7);
+  assert.equal(brief.can.length, 8);
   assert.equal(brief.cannot.length, 0);
   assert.ok(brief.blocks.some((block) => block.key === "role-summaries"));
   assert.equal(brief.snapshots.length, 4);
   assert.ok(brief.charts.some((chart) => chart.key === "sales-week"));
   assert.ok(brief.charts.some((chart) => chart.key === "cash-split"));
   assert.ok(brief.actions.some((action) => action.href === "/admin/users"));
+  assert.ok(brief.actions.some((action) => action.href === "/audit"));
 });
 
 test("low stock alert uses plain language and points to inventory", () => {

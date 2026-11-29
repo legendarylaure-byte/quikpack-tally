@@ -26,11 +26,14 @@ export interface Account {
 export interface Party {
   id?: string;
   name: string;
+  nameKey?: string;
   type: "customer" | "supplier" | "both";
   contactPerson?: string;
   email?: string;
   phone?: string;
   address?: string;
+  billingAddress?: string;
+  shippingAddress?: string;
   tin?: string;
   currency: Currency;
   creditLimitMinor?: number;
@@ -66,6 +69,7 @@ export interface CatalogueItem {
   boxPriceMinor?: number;
   sellingPriceMinor: number;
   source: string;
+  priceConfirmed?: boolean;
   resellable: boolean;
 }
 
@@ -73,6 +77,15 @@ export interface VoucherLine {
   accountId: string;
   debitMinor: number;
   creditMinor: number;
+  description?: string;
+}
+
+export interface VoucherItemLine {
+  itemId: string;
+  location: string;
+  direction: "in" | "out";
+  quantity: number;
+  unitCostMinor: number;
   description?: string;
 }
 
@@ -87,6 +100,7 @@ export interface Voucher {
   exchangeRate: number;
   baseAmountGhsMinor: number;
   lines: VoucherLine[];
+  itemLines?: VoucherItemLine[];
   totalDebitMinor: number;
   totalCreditMinor: number;
   status: "posted" | "reversed";
@@ -113,6 +127,7 @@ export interface Payment {
 
 export interface InvoiceLine {
   itemId?: string;
+  sku?: string;
   description: string;
   quantity: number;
   unitPriceMinor: number;
@@ -144,6 +159,10 @@ export interface Invoice {
   totalMinor: number;
   amountPaidMinor: number;
   status: "draft" | "sent" | "paid" | "void";
+  waybillNumber?: string;
+  waybillApprovedBy?: string;
+  waybillApprovedAt?: string;
+  waybillGeneratedAt?: string;
   branch?: string;
   notes?: string;
   clientBranding?: {

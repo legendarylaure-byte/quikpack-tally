@@ -128,13 +128,19 @@ export function prepareMasterImportRows(
     if (!name) {
       throw new Error(`Row ${line} needs a name.`);
     }
+    const address = value(row, "address");
+    const billingAddress = value(row, "billingaddress", "billto") || address;
+    const shippingAddress = value(row, "shippingaddress", "shipto") || billingAddress;
     return {
       name,
+      nameKey: name.toLowerCase(),
       type: partyType(value(row, "type", "partytype"), line),
       contactPerson: value(row, "contactperson", "contact"),
       email: value(row, "email"),
       phone: value(row, "phone", "mobile"),
-      address: value(row, "address"),
+      address,
+      billingAddress,
+      shippingAddress,
       tin: value(row, "tin", "taxid"),
       currency: currency(value(row, "currency"), line),
       creditLimitMinor: money(
