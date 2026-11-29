@@ -1,22 +1,8 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import * as admin from "firebase-admin";
+import { getDemoRecords } from "../src/lib/demo-fallback";
 import { defaultPermissions, type Role } from "../src/lib/permissions";
-
-interface DemoItem {
-  sku: string;
-  name: string;
-  barcode: string;
-  unit: string;
-  taxCategory: string;
-  salePriceMinor: number;
-  purchasePriceMinor: number;
-  reorderLevel: number;
-  trackStock: boolean;
-  resellable: boolean;
-  location: string;
-  customFields: string;
-}
 
 const COMPANY_ID = "quikpack-main";
 const DEMO_USERS: Array<{ email: string; role: Role; fullName: string }> = [
@@ -111,9 +97,7 @@ async function seedUsers(): Promise<string> {
 async function seedItems(
   adminUid: string,
 ): Promise<Array<{ id: string; purchasePriceMinor: number }>> {
-  const items = JSON.parse(
-    readFileSync(resolve(process.cwd(), "scripts/demo-items.json"), "utf8"),
-  ) as DemoItem[];
+  const rows = getDemoRecords().items ?? [];
   const itemsCol = db.collection("items").doc(COMPANY_ID).collection("items");
   const seeded: Array<{ id: string; purchasePriceMinor: number }> = [];
 
@@ -127,14 +111,14 @@ async function seedItems(
     }
   };
 
-  for (const item of items) {
-    const existing = await itemsCol.where("sku", "==", item.sku).limit(1).get();
-    const ref = existing.empty ? itemsCol.doc() : existing.docs[0].ref;
-    seeded.push({ id: ref.id, purchasePriceMinor: item.purchasePriceMinor });
+  for (const row of rows) {
+    const { id, ...fields } = row;
+    const ref = itemsCol.doc(id);
+    seeded.push({ id: ref.id, purchasePriceMinor: Number(fields.purchasePriceMinor ?? 0) });
     batch.set(
       ref,
       {
-        ...item,
+        ...fields,
         companyId: COMPANY_ID,
         createdBy: adminUid,
         updatedBy: adminUid,
@@ -208,10 +192,34 @@ async function seedStock(
   return 24;
 }
 
+async function seedActivity(): Promise<number> {
+  const rows = getDemoRecords().auditLogs ?? [];
+  const activityCol = db.collection("auditLogs").doc(COMPANY_ID).collection("auditLogs");
+  const batch = db.batch();
+  for (const row of rows) {
+    const { id, ...fields } = row;
+    batch.set(
+      activityCol.doc(id),
+      {
+        ...fields,
+        companyId: COMPANY_ID,
+        createdBy: "demo-seed",
+        updatedBy: "demo-seed",
+        createdAt: now,
+        updatedAt: now,
+      },
+      { merge: true },
+    );
+  }
+  await batch.commit();
+  return rows.length;
+}
+
 async function main() {
   const adminUid = await seedUsers();
   const seeded = await seedItems(adminUid);
   const stockRows = await seedStock(adminUid, seeded);
+  const activityRows = await seedActivity();
   console.log(
     JSON.stringify(
       {
@@ -219,6 +227,7 @@ async function main() {
         companyId: COMPANY_ID,
         itemsUpserted: seeded.length,
         stockRowsUpserted: stockRows,
+        activityRowsUpserted: activityRows,
         users: DEMO_USERS.map(({ email, role }) => ({ email, role })),
         password: "set from DEMO_PASSWORD",
       },

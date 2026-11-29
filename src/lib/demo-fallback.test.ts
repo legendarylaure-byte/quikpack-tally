@@ -11,3 +11,15 @@ test("demo fallback remembers records created while Firestore reads are blocked"
     ),
   );
 });
+
+test("demo fallback includes data dated today for the dashboard", () => {
+  const today = new Date().toISOString().slice(0, 10);
+  assert.ok(
+    fallbackRecords("invoices").some((invoice) => invoice.date === today),
+    "an invoice is dated today",
+  );
+  assert.ok(
+    fallbackRecords("auditLogs").some((log) => String(log.at).slice(0, 10) === today),
+    "an activity event is dated today",
+  );
+});

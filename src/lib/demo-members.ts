@@ -1,3 +1,4 @@
+import { DEMO_MODE } from "./demo-mode";
 import { defaultPermissions, type Role } from "./permissions";
 
 // Local dev logins, mirrored in scripts/seed-demo.ts. Never used in production builds.
@@ -12,7 +13,7 @@ const DEMO_MEMBERSHIPS: Record<string, Role> = {
 export function demoMembershipForEmail(
   email: unknown,
 ): { role: Role; permissions: ReturnType<typeof defaultPermissions> } | null {
-  if (typeof email !== "string" || process.env.NODE_ENV !== "development") {
+  if (typeof email !== "string" || !DEMO_MODE) {
     return null;
   }
   const role = DEMO_MEMBERSHIPS[email.toLowerCase()];

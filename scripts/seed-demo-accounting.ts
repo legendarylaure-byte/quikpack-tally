@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import * as admin from "firebase-admin";
+import { getDemoRecords } from "../src/lib/demo-fallback";
 
 const COMPANY_ID = "quikpack-main";
 const SEED_UID = "demo-seed";
@@ -26,17 +27,16 @@ type SeedGroup = {
 };
 
 async function main() {
-  const data = JSON.parse(
-    readFileSync(resolve(process.cwd(), "scripts/demo-accounting-data.json"), "utf8"),
-  ) as Record<string, Array<Record<string, unknown> & { id: string }>>;
+  const records = getDemoRecords();
+  const list = (name: keyof typeof records) => records[name] ?? [];
 
   const groups: SeedGroup[] = [
-    { collectionName: "settings", records: [data.settings as unknown as Record<string, unknown> & { id: string }] },
-    { collectionName: "accounts", records: data.accounts },
-    { collectionName: "parties", records: data.parties },
-    { collectionName: "vouchers", records: data.vouchers },
-    { collectionName: "invoices", records: data.invoices },
-    { collectionName: "payments", records: data.payments },
+    { collectionName: "settings", records: list("settings") },
+    { collectionName: "accounts", records: list("accounts") },
+    { collectionName: "parties", records: list("parties") },
+    { collectionName: "vouchers", records: list("vouchers") },
+    { collectionName: "invoices", records: list("invoices") },
+    { collectionName: "payments", records: list("payments") },
   ];
 
   let written = 0;

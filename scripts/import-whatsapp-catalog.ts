@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import * as admin from "firebase-admin";
 
 const DEV_PROJECT_ID = "quikpack-tally-dev-787fd";
 const IMPORT_UID = "whatsapp-catalog-import";
@@ -50,7 +51,7 @@ function parseEnvValue(raw: string): unknown {
 async function main() {
   const serviceAccount = parseEnvValue(
     readEnv("FIREBASE_SERVICE_ACCOUNT_JSON"),
-  ) as { project_id?: string };
+  ) as admin.ServiceAccount & { project_id?: string };
   const configuredProject = parseEnvValue(readEnv("NEXT_PUBLIC_FIREBASE_PROJECT_ID"));
 
   if (
@@ -61,15 +62,21 @@ async function main() {
     throw new Error(`Refusing to import outside ${DEV_PROJECT_ID}.`);
   }
 
-  process.env.FIREBASE_SERVICE_ACCOUNT_JSON = JSON.stringify(serviceAccount);
+  if (admin.apps.length === 0) {
+    admin.initializeApp({
+      credential: admin.credential.cert(serviceAccount),
+      projectId: DEV_PROJECT_ID,
+    });
+  }
 
-  const { createDoc, queryDocs, updateDoc } = await import("../src/lib/data");
+  const db = admin.firestore();
   const catalog = JSON.parse(
     readFileSync(resolve(process.cwd(), "scripts/whatsapp-catalog.json"), "utf8"),
   ) as { items: CatalogItem[] };
 
-  let imported = 0;
-  let updated = 0;
+  const catalogueCol = db.collection("catalogue");
+  const batch = db.batch();
+  const now = admin.firestore.FieldValue.serverTimestamp();
   const seen = new Set<string>();
 
   for (const item of catalog.items) {
@@ -78,36 +85,29 @@ async function main() {
     }
     seen.add(item.sku);
 
-    const existing = await queryDocs("catalogue", "sku", item.sku);
-    const current = existing[0];
-    const confirmed = current?.priceConfirmed === true;
-    const data = {
-      sku: item.sku,
-      title: item.title,
-      description: item.title,
-      pack: item.description,
-      category: item.category,
-      image: item.image,
-      source: "WhatsApp catalogue",
-      resellable: true,
-      sellingPriceMinor: confirmed ? Number(current.sellingPriceMinor ?? 0) : 0,
-      distributorPriceMinor: confirmed ? Number(current.distributorPriceMinor ?? 0) : 0,
-      boxPriceMinor: confirmed ? Number(current.boxPriceMinor ?? 0) : 0,
-      priceConfirmed: confirmed,
-    };
-
-    if (current?.id) {
-      await updateDoc("catalogue", current.id, data, IMPORT_UID);
-      updated += 1;
-    } else {
-      await createDoc("catalogue", data, IMPORT_UID);
-      imported += 1;
-    }
+    // Static fields only: never overwrite priceConfirmed or accountant-approved prices.
+    batch.set(
+      catalogueCol.doc(`catalogue-${item.sku}`),
+      {
+        sku: item.sku,
+        title: item.title,
+        description: item.title,
+        pack: item.description,
+        category: item.category,
+        image: item.image,
+        source: "WhatsApp catalogue",
+        resellable: true,
+        createdBy: IMPORT_UID,
+        updatedBy: IMPORT_UID,
+        createdAt: now,
+        updatedAt: now,
+      },
+      { merge: true },
+    );
   }
 
-  console.log(
-    JSON.stringify({ project: DEV_PROJECT_ID, imported, updated, total: seen.size }),
-  );
+  await batch.commit();
+  console.log(JSON.stringify({ project: DEV_PROJECT_ID, written: seen.size, pricesUpdated: 0 }));
 }
 
 main().catch((error) => {
