@@ -1,11 +1,17 @@
 import { NextResponse } from "next/server";
 import { isIsoDate, readBody } from "@/lib/api-body";
-import { requireMember } from "@/lib/api-member";
+import { activityActor, requireMember } from "@/lib/api-member";
 import { CURRENCIES } from "@/lib/constants";
-import { createDoc, listDocs } from "@/lib/data";
-import type { TaxCategory } from "@/lib/domain";
+import { createDoc, getDoc, listDocs } from "@/lib/data";
+import type { Currency, TaxCategory } from "@/lib/domain";
+import { resolveStoredExchangeRate } from "@/lib/exchange-rate";
 import { getErrorMessage } from "@/lib/errors";
 import { computeInvoice, type InvoiceLineInput } from "@/lib/invoice";
+import {
+  invoicePartyFallback,
+  isInvoiceCustomerParty,
+  resolveInvoiceBranding,
+} from "@/lib/invoice-party";
 import { convertToGhs } from "@/lib/money";
 import { nextNumber } from "@/lib/numbering";
 import { resolveTaxRates, type TaxRate } from "@/lib/tax";
@@ -47,13 +53,15 @@ export async function POST(request: Request) {
   if (!isIsoDate(body.date) || !isIsoDate(body.dueDate)) {
     return NextResponse.json({ error: "Enter valid invoice and due dates." }, { status: 400 });
   }
-  const currency = String(body.currency ?? "GHS");
+  const currency = String(body.currency ?? "GHS") as Currency;
   if (!(CURRENCIES as readonly string[]).includes(currency)) {
     return NextResponse.json({ error: "Choose a valid currency." }, { status: 400 });
   }
-  const exchangeRate = Number(body.exchangeRate ?? 1);
-  if (!Number.isFinite(exchangeRate) || exchangeRate <= 0) {
-    return NextResponse.json({ error: "Enter a valid exchange rate." }, { status: 400 });
+  let exchangeRate: number;
+  try {
+    exchangeRate = resolveStoredExchangeRate(currency, body.exchangeRate);
+  } catch (error) {
+    return NextResponse.json({ error: getErrorMessage(error) }, { status: 400 });
   }
   if (!Array.isArray(body.lines) || body.lines.length === 0) {
     return NextResponse.json({ error: "Add at least one invoice line." }, { status: 400 });
@@ -74,6 +82,7 @@ export async function POST(request: Request) {
     }
     lineInputs.push({
       itemId: raw.itemId ? String(raw.itemId) : undefined,
+      sku: raw.sku ? String(raw.sku).slice(0, 50) : undefined,
       description,
       quantity: Number(raw.quantity ?? 0),
       unitPriceMinor: Number(raw.unitPriceMinor ?? 0),
@@ -91,31 +100,29 @@ export async function POST(request: Request) {
   }
 
   try {
+    const partyRecord = await getDoc("parties", partyId);
+    if (!partyRecord || !isInvoiceCustomerParty(partyRecord)) {
+      return NextResponse.json(
+        { error: "Choose an active customer." },
+        { status: 400 },
+      );
+    }
+    const fallback = invoicePartyFallback(partyRecord);
     const settings = await listDocs("settings");
     const company = settings.find((doc) => doc.key === "company");
     const prefix = String(company?.invoicePrefix ?? "INV");
     const number = await nextNumber("invoices", prefix, body.date as string);
     const baseAmountGhsMinor = convertToGhs(totals.totalMinor, exchangeRate);
 
-    const brandingRaw = body.clientBranding;
-    let clientBranding: Record<string, unknown> | undefined;
-    if (brandingRaw && typeof brandingRaw === "object" && !Array.isArray(brandingRaw)) {
-      const brand = brandingRaw as Record<string, unknown>;
-      if (!String(brand.name ?? "").trim()) {
-        return NextResponse.json(
-          { error: "Client branding needs a name." },
-          { status: 400 },
-        );
-      }
-      clientBranding = {
-        name: String(brand.name),
-        address: String(brand.address ?? ""),
-        tin: String(brand.tin ?? ""),
-        email: String(brand.email ?? ""),
-        phone: String(brand.phone ?? ""),
-        logoUrl: String(brand.logoUrl ?? ""),
-      };
+    const branding = resolveInvoiceBranding(
+      body.clientBranding,
+      fallback?.clientBranding ?? null,
+    );
+    if (branding.error) {
+      return NextResponse.json({ error: branding.error }, { status: 400 });
     }
+    const clientBranding = branding.branding;
+    const billTo = String(body.billTo ?? "").trim() || fallback?.billTo || partyId;
 
     const id = await createDoc(
       "invoices",
@@ -124,8 +131,8 @@ export async function POST(request: Request) {
         date: body.date,
         dueDate: body.dueDate,
         partyId,
-        billTo: String(body.billTo ?? ""),
-        shipTo: String(body.shipTo ?? ""),
+        billTo,
+        shipTo: String(body.shipTo ?? "").trim() || fallback?.shipTo || "",
         currency,
         exchangeRate,
         baseAmountGhsMinor,
@@ -142,7 +149,21 @@ export async function POST(request: Request) {
         notes: String(body.notes ?? ""),
         ...(clientBranding ? { clientBranding } : {}),
       },
-      member.uid,
+      activityActor(member),
+      undefined,
+      {
+        activity: {
+          action: "invoice.create",
+          number,
+          summary: `Created draft invoice ${number} for ${billTo}`,
+          meta: {
+            currency,
+            totalMinor: totals.totalMinor,
+            lines: totals.lines.length,
+            status: "draft",
+          },
+        },
+      },
     );
     return NextResponse.json({ id, number }, { status: 201 });
   } catch (error) {

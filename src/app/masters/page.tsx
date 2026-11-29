@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Image from "next/image";
 import { AppShell } from "@/components/app-shell";
 import { AuthGuard } from "@/components/auth-guard";
 import { useAuth } from "@/components/auth-provider";
@@ -64,7 +65,9 @@ const partyFields: FieldDef[] = [
   { key: "contactPerson", label: "Contact person", type: "text" },
   { key: "email", label: "Email", type: "text" },
   { key: "phone", label: "Phone", type: "text" },
-  { key: "address", label: "Address", type: "textarea" },
+  { key: "address", label: "Address", type: "textarea", hint: "Default when billing/shipping are blank" },
+  { key: "billingAddress", label: "Billing address", type: "textarea" },
+  { key: "shippingAddress", label: "Shipping address", type: "textarea" },
   { key: "tin", label: "TIN", type: "text" },
   { key: "currency", label: "Currency", type: "select", options: currencyOptions },
   { key: "creditLimitMinor", label: "Credit limit", type: "money" },
@@ -82,6 +85,9 @@ const partyColumns: ColumnDef[] = [
   { key: "type", label: "Type" },
   { key: "contactPerson", label: "Contact" },
   { key: "phone", label: "Phone" },
+  { key: "address", label: "Address (fallback)" },
+  { key: "billingAddress", label: "Billing address" },
+  { key: "shippingAddress", label: "Shipping address" },
   { key: "tin", label: "TIN" },
   { key: "currency", label: "Currency" },
 ];
@@ -138,7 +144,10 @@ const catalogueFields: FieldDef[] = [
   { key: "distributorPriceMinor", label: "Distributor price", type: "money" },
   { key: "boxPriceMinor", label: "Box price", type: "money" },
   { key: "sellingPriceMinor", label: "Selling price", type: "money" },
+  { key: "priceConfirmed", label: "Price confirmed by accountant", type: "checkbox" },
   { key: "source", label: "Source", type: "text" },
+  { key: "category", label: "Category", type: "text" },
+  { key: "image", label: "Image path", type: "text" },
   { key: "resellable", label: "Resellable", type: "checkbox" },
 ];
 
@@ -149,14 +158,35 @@ const catalogueColumns: ColumnDef[] = [
   {
     key: "sellingPriceMinor",
     label: "Selling",
-    format: (value) => formatMoney(Number(value ?? 0)),
+    format: (value, row) =>
+      row.priceConfirmed === true
+        ? formatMoney(Number(value ?? 0))
+        : "Unverified",
+  },
+  { key: "category", label: "Category" },
+  {
+    key: "image",
+    label: "Image",
+    format: (value) =>
+      value ? (
+        <Image
+          src={String(value)}
+          alt=""
+          width={48}
+          height={48}
+          loading="lazy"
+          className="rounded-lg object-contain"
+        />
+      ) : (
+        "—"
+      ),
   },
   { key: "source", label: "Source" },
 ];
 
 const exchangeFields: FieldDef[] = [
   { key: "currency", label: "Currency", type: "select", required: true, options: currencyOptions },
-  { key: "rate", label: "Rate (units per GHS)", type: "number", required: true, hint: "e.g. 0.018 for USD" },
+  { key: "rate", label: "Rate (units per GHS)", type: "number", required: true, hint: "e.g. 0.084 for USD when 1 USD ≈ 11.9 GHS" },
   { key: "date", label: "Effective date", type: "date", required: true },
   { key: "source", label: "Source", type: "text" },
 ];
@@ -194,12 +224,12 @@ function CatalogueImport({ onImported }: { onImported: () => void }) {
     setMessage("");
     try {
       const token = await user.getIdToken();
-      const result = await apiFetch<{ imported: number }>(
+      const result = await apiFetch<{ imported: number; updated: number }>(
         token,
         "/api/catalogue/import",
         { method: "POST", body: JSON.stringify({ csv }) },
       );
-      setMessage(`Imported ${result.imported} items.`);
+      setMessage(`Imported ${result.imported} new items, updated ${result.updated}. Prices stay hidden until confirmed.`);
       setCsv("");
       onImported();
     } catch (error) {
@@ -211,10 +241,10 @@ function CatalogueImport({ onImported }: { onImported: () => void }) {
 
   return (
     <section className="glass-panel rounded-2xl p-6">
-      <h2 className="text-lg font-bold text-navy">Import Everpack catalogue</h2>
+      <h2 className="text-lg font-bold text-navy">Import catalogue</h2>
       <p className="mt-1 text-sm text-navy/65">
-        Paste CSV with headers <code>sku,description,sellingPrice,pack</code>. Existing items are
-        not repriced.
+        Paste CSV with headers <code>sku,description,sellingPrice,pack</code>. Existing SKUs are updated.
+        Prices stay unverified until an accountant confirms them.
       </p>
       <form onSubmit={importCsv} className="mt-4">
         <textarea
@@ -332,7 +362,7 @@ function MastersContent() {
   return (
     <AppShell
       title="Masters"
-      subtitle="Chart of accounts, parties, items and the Everpack catalogue."
+      subtitle="Chart of accounts, parties, items and the current catalogue."
       actions={<SignOutButton />}
     >
       <div className="mb-6 flex flex-wrap gap-2" role="tablist">
@@ -372,8 +402,8 @@ function MastersContent() {
               <MasterCsvImport
                 collection="parties"
                 title="parties"
-                headers="name,type,contactPerson,phone,email,tin,currency"
-                placeholder={`name,type,contactPerson,phone,email,tin,currency\nAma Serwaa,customer,,0240000000,ama@example.com,,GHS`}
+                headers="name,type,contactPerson,phone,email,tin,currency,billingAddress,shippingAddress"
+                placeholder={`name,type,contactPerson,phone,email,tin,currency,billingAddress,shippingAddress\nAma Serwaa,customer,,0240000000,ama@example.com,,GHS,12 Accra Road,12 Accra Road`}
                 onImported={() => setPartiesVersion((value) => value + 1)}
               />
             ) : null}
@@ -426,11 +456,11 @@ function MastersContent() {
             <ResourceManager
               key={`catalogue-${catalogueVersion}`}
               collection="catalogue"
-              title="Everpack catalogue"
-              description="Source prices stay in GHS; display is controlled by company settings."
+              title="Catalogue"
+              description="Imported prices stay unverified until an accountant confirms them."
               fields={catalogueFields}
               columns={catalogueColumns}
-              defaults={{ source: "Everpack", resellable: true }}
+              defaults={{ source: "WhatsApp catalogue", priceConfirmed: false, resellable: true }}
               canWrite={canWriteMasters}
             />
           </>
@@ -448,7 +478,7 @@ function MastersContent() {
                 { key: "date", label: "Date" },
                 { key: "source", label: "Source" },
               ]}
-              defaults={{ currency: "USD", rate: 1, source: "Manual" }}
+              defaults={{ currency: "GHS", rate: 1, source: "Manual" }}
               canWrite={canWriteSettings}
             />
             <ResourceManager

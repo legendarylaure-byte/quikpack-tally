@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
+import { logActivityAsync } from "@/lib/activity";
 import { readBody } from "@/lib/api-body";
-import { requireMember } from "@/lib/api-member";
+import { activityActor, requireMember } from "@/lib/api-member";
 import { parseCsvObjects } from "@/lib/csv";
 import { createDoc, queryDocs, updateDoc } from "@/lib/data";
 import { getErrorMessage } from "@/lib/errors";
@@ -49,19 +50,27 @@ export async function POST(request: Request) {
   }
 
   try {
+    const actor = activityActor(member);
     const key = collection === "items" ? "sku" : "name";
     let created = 0;
     let updated = 0;
     for (const doc of prepared) {
       const existing = await queryDocs(collection, key, String(doc[key]));
       if (existing.length > 0) {
-        await updateDoc(collection, existing[0].id, doc, member.uid);
+        await updateDoc(collection, existing[0].id, doc, actor, { activity: false });
         updated += 1;
       } else {
-        await createDoc(collection, doc, member.uid);
+        await createDoc(collection, doc, actor, undefined, { activity: false });
         created += 1;
       }
     }
+    await logActivityAsync(actor, {
+      action: "masters.import",
+      collection,
+      number: collection,
+      summary: `Imported ${prepared.length} ${collection} rows · ${created} created, ${updated} updated`,
+      meta: { collection, rows: prepared.length, created, updated },
+    });
     return NextResponse.json(
       { imported: prepared.length, created, updated },
       { status: 201 },

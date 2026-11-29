@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { readBody } from "@/lib/api-body";
-import { requireMember } from "@/lib/api-member";
+import { activityActor, requireMember } from "@/lib/api-member";
 import { getDoc, updateDoc } from "@/lib/data";
+import type { Invoice } from "@/lib/domain";
 import { getErrorMessage } from "@/lib/errors";
+import { prepareInvoicePatch } from "@/lib/invoice-status";
 
 type Context = { params: Promise<{ id: string }> };
-
-const EDITABLE = new Set(["status", "amountPaidMinor", "notes"]);
 
 export async function GET(request: Request, context: Context) {
   const member = await requireMember(request, "invoicing");
@@ -38,32 +38,39 @@ export async function PATCH(request: Request, context: Context) {
   if (body instanceof NextResponse) {
     return body;
   }
-  const patch: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(body)) {
-    if (EDITABLE.has(key)) {
-      patch[key] = value;
-    }
-  }
-  if (patch.status !== undefined && !["draft", "sent", "paid", "void"].includes(String(patch.status))) {
-    return NextResponse.json({ error: "Invalid invoice status." }, { status: 400 });
-  }
-  if (patch.amountPaidMinor !== undefined) {
-    const amount = Number(patch.amountPaidMinor);
-    if (!Number.isInteger(amount) || amount < 0) {
-      return NextResponse.json({ error: "Invalid paid amount." }, { status: 400 });
-    }
-    patch.amountPaidMinor = amount;
-  }
-  if (Object.keys(patch).length === 0) {
-    return NextResponse.json({ error: "Nothing to update." }, { status: 400 });
-  }
-
   const { id } = await context.params;
   try {
-    const updated = await updateDoc("invoices", id, patch, member.uid);
-    if (!updated) {
+    const item = await getDoc("invoices", id);
+    if (!item) {
       return NextResponse.json({ error: "Invoice not found." }, { status: 404 });
     }
+    const prepared = prepareInvoicePatch(
+      item as unknown as Invoice,
+      body as Record<string, unknown>,
+    );
+    if (prepared.error || !prepared.patch) {
+      return NextResponse.json(
+        { error: prepared.error ?? "Nothing to update." },
+        { status: 400 },
+      );
+    }
+    const nextStatus = String(prepared.patch.status ?? "");
+    const action =
+      nextStatus === "sent" ? "invoice.post" : nextStatus === "void" ? "invoice.void" : "invoice.update";
+    const number = String(item.number ?? id);
+    await updateDoc("invoices", id, prepared.patch, activityActor(member), {
+      activity: {
+        action,
+        number,
+        summary:
+          action === "invoice.post"
+            ? `Posted invoice ${number}`
+            : action === "invoice.void"
+              ? `Voided invoice ${number}`
+              : `Updated invoice ${number}`,
+        meta: { status: nextStatus || "updated" },
+      },
+    });
     return NextResponse.json({ ok: true });
   } catch (error) {
     return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
@@ -90,7 +97,21 @@ export async function DELETE(request: Request, context: Context) {
         { status: 409 },
       );
     }
-    const updated = await updateDoc("invoices", id, { status: "void" }, member.uid);
+    const number = String(item.number ?? id);
+    const updated = await updateDoc(
+      "invoices",
+      id,
+      { status: "void" },
+      activityActor(member),
+      {
+        activity: {
+          action: "invoice.void",
+          number,
+          summary: `Voided invoice ${number}`,
+          meta: { status: "void" },
+        },
+      },
+    );
     if (!updated) {
       return NextResponse.json({ error: "Invoice not found." }, { status: 404 });
     }

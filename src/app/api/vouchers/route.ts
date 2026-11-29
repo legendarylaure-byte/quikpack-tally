@@ -1,12 +1,16 @@
 import { NextResponse } from "next/server";
 import { isIsoDate, readBody } from "@/lib/api-body";
-import { requireMember } from "@/lib/api-member";
-import { createDoc, listDocs } from "@/lib/data";
-import type { VoucherLine, VoucherType } from "@/lib/domain";
+import { activityActor, requireMember } from "@/lib/api-member";
+import { listDocs } from "@/lib/data";
+import type { Currency, VoucherLine, VoucherType } from "@/lib/domain";
 import { getErrorMessage } from "@/lib/errors";
+import { resolveStoredExchangeRate } from "@/lib/exchange-rate";
 import { CURRENCIES } from "@/lib/constants";
 import { convertToGhs } from "@/lib/money";
 import { nextNumber } from "@/lib/numbering";
+import { StockPostingError } from "@/lib/stock-posting";
+import { prepareVoucherItemLines } from "@/lib/voucher-items";
+import { writeVoucherWithStock } from "@/lib/voucher-posting";
 
 export const VOUCHER_TYPES: VoucherType[] = [
   "payment",
@@ -73,13 +77,15 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
-  const currency = String(body.currency ?? "GHS");
+  const currency = String(body.currency ?? "GHS") as Currency;
   if (!(CURRENCIES as readonly string[]).includes(currency)) {
     return NextResponse.json({ error: "Choose a valid currency." }, { status: 400 });
   }
-  const exchangeRate = Number(body.exchangeRate ?? 1);
-  if (!Number.isFinite(exchangeRate) || exchangeRate <= 0) {
-    return NextResponse.json({ error: "Enter a valid exchange rate." }, { status: 400 });
+  let exchangeRate: number;
+  try {
+    exchangeRate = resolveStoredExchangeRate(currency, body.exchangeRate);
+  } catch (error) {
+    return NextResponse.json({ error: getErrorMessage(error) }, { status: 400 });
   }
 
   const lines: VoucherLine[] = [];
@@ -125,8 +131,36 @@ export async function POST(request: Request) {
     );
   }
 
+  const taxFields = ["vatMinor", "nhilMinor", "getfundMinor"] as const;
+  const tax: Record<(typeof taxFields)[number], number> = {
+    vatMinor: 0,
+    nhilMinor: 0,
+    getfundMinor: 0,
+  };
+  for (const field of taxFields) {
+    const amount = Number(body[field] ?? 0);
+    if (!Number.isInteger(amount) || amount < 0) {
+      return NextResponse.json({ error: `Enter a valid ${field.replace("Minor", "")}.` }, { status: 400 });
+    }
+    tax[field] = amount;
+  }
+
+  let itemLines;
   try {
-    const number = await nextNumber("vouchers", PREFIX[type], body.date as string);
+    itemLines = prepareVoucherItemLines(body.itemLines, type);
+  } catch (error) {
+    return NextResponse.json({ error: getErrorMessage(error) }, { status: 400 });
+  }
+
+  try {
+    const settings = await listDocs("settings");
+    const company = settings.find((doc) => doc.key === "company");
+    const configuredPrefix = String(company?.voucherPrefix ?? "").trim();
+    const number = await nextNumber(
+      "vouchers",
+      configuredPrefix || PREFIX[type],
+      body.date as string,
+    );
     let baseAmountGhsMinor: number;
     try {
       baseAmountGhsMinor = convertToGhs(totalDebitMinor, exchangeRate);
@@ -134,31 +168,32 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: getErrorMessage(error) }, { status: 400 });
     }
 
-    const id = await createDoc(
-      "vouchers",
+    // Voucher and any stock movements commit together; ledger lines stay explicit.
+    const { id } = await writeVoucherWithStock(
       {
         number,
         type,
-        date: body.date,
+        date: String(body.date),
         partyId: String(body.partyId ?? ""),
         narration: String(body.narration ?? ""),
         currency,
         exchangeRate,
         baseAmountGhsMinor,
         lines,
+        ...(itemLines.length ? { itemLines } : {}),
         totalDebitMinor,
         totalCreditMinor,
         status: "posted",
         branch: String(body.branch ?? "Main").slice(0, 100),
         attachmentUrl: String(body.attachmentUrl ?? ""),
-        vatMinor: Number(body.vatMinor ?? 0),
-        nhilMinor: Number(body.nhilMinor ?? 0),
-        getfundMinor: Number(body.getfundMinor ?? 0),
+        ...tax,
       },
-      member.uid,
+      itemLines,
+      activityActor(member),
     );
     return NextResponse.json({ id, number }, { status: 201 });
   } catch (error) {
-    return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
+    const status = error instanceof StockPostingError ? error.status : 500;
+    return NextResponse.json({ error: getErrorMessage(error) }, { status });
   }
 }

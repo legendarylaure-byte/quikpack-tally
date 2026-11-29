@@ -64,7 +64,7 @@ function defaultDraft(): SettingsDraft {
 }
 
 const inputClass =
-  "mt-1 w-full rounded-xl border border-navy/15 bg-white px-3 py-2.5 text-sm text-navy outline-none focus:border-brand focus:ring-2 focus:ring-brand/20";
+  "ui-input mt-1 w-full rounded-xl px-3 py-2.5 text-sm";
 
 function MfaPanel() {
   const { user } = useAuth();

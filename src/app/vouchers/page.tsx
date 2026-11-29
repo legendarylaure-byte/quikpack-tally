@@ -1,17 +1,32 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { AppShell } from "@/components/app-shell";
 import { AuthGuard } from "@/components/auth-guard";
 import { useAuth } from "@/components/auth-provider";
 import { FeatureGuard } from "@/components/feature-guard";
 import { SignOutButton } from "@/components/sign-out-button";
+import { TableAction } from "@/components/table-action";
+import { UiIcon } from "@/components/ui/icon";
 import { apiFetch, todayIso } from "@/lib/api-client";
 import { CURRENCIES } from "@/lib/constants";
 import type { Currency, VoucherType } from "@/lib/domain";
 import { getErrorMessage } from "@/lib/errors";
 import { formatMoney, moneyInput, parseMoney } from "@/lib/money";
+import type { InventoryItemOption } from "@/lib/inventory-options";
 import type { VoucherAccountOption, VoucherPartyOption } from "@/lib/voucher-options";
+
+const TYPE_LABELS: Record<VoucherType, string> = {
+  payment: "Payment",
+  receipt: "Receipt",
+  contra: "Contra",
+  journal: "Journal",
+  sales: "Sales (items out)",
+  purchase: "Purchase (items in)",
+  expense: "Expense",
+  creditNote: "Credit note",
+  debitNote: "Debit note",
+};
 
 const TYPES: VoucherType[] = [
   "payment",
@@ -32,6 +47,14 @@ interface LineDraft {
   description: string;
 }
 
+interface ItemLineDraft {
+  itemId: string;
+  location: string;
+  quantity: string;
+  unitCost: string;
+  description: string;
+}
+
 interface Draft {
   type: VoucherType;
   date: string;
@@ -41,6 +64,7 @@ interface Draft {
   currency: Currency;
   exchangeRate: string;
   lines: LineDraft[];
+  itemLines: ItemLineDraft[];
   vat: string;
   nhil: string;
   getfund: string;
@@ -60,6 +84,7 @@ function emptyDraft(): Draft {
       { accountId: "", debit: "", credit: "", description: "" },
       { accountId: "", debit: "", credit: "", description: "" },
     ],
+    itemLines: [],
     vat: "0",
     nhil: "0",
     getfund: "0",
@@ -68,7 +93,7 @@ function emptyDraft(): Draft {
 }
 
 const inputClass =
-  "mt-1 w-full rounded-xl border border-navy/15 bg-white px-3 py-2.5 text-sm text-navy outline-none focus:border-brand focus:ring-2 focus:ring-brand/20";
+  "ui-input mt-1 w-full rounded-xl px-3 py-2.5 text-sm";
 
 function VouchersContent() {
   const { user, can } = useAuth();
@@ -76,7 +101,11 @@ function VouchersContent() {
   const [vouchers, setVouchers] = useState<Array<Record<string, unknown> & { id: string }>>([]);
   const [accounts, setAccounts] = useState<VoucherAccountOption[]>([]);
   const [parties, setParties] = useState<VoucherPartyOption[]>([]);
+  const [items, setItems] = useState<InventoryItemOption[]>([]);
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [rateLoading, setRateLoading] = useState(false);
+  const [rateInfo, setRateInfo] = useState("Base currency: 1 GHS = 1 GHS.");
+  const rateRequest = useRef(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -97,6 +126,11 @@ function VouchersContent() {
       setVouchers(voucherData.items);
       setAccounts(options.accounts);
       setParties(options.parties);
+      const inventory = await apiFetch<{ items: InventoryItemOption[] }>(
+        token,
+        "/api/inventory/options",
+      ).catch(() => ({ items: [] as InventoryItemOption[] }));
+      setItems(inventory.items);
     } catch (loadError) {
       setError(getErrorMessage(loadError));
     }
@@ -119,6 +153,9 @@ function VouchersContent() {
     return { debit, credit };
   }, [draft]);
 
+  const stockDirection =
+    draft?.type === "purchase" ? "in" : draft?.type === "sales" ? "out" : null;
+
   function setLine(index: number, patch: Partial<LineDraft>) {
     setDraft((current) => {
       if (!current) {
@@ -130,10 +167,91 @@ function VouchersContent() {
     });
   }
 
+  function setItemLine(index: number, patch: Partial<ItemLineDraft>) {
+    setDraft((current) => {
+      if (!current) {
+        return current;
+      }
+      const itemLines = [...current.itemLines];
+      itemLines[index] = { ...itemLines[index], ...patch };
+      return { ...current, itemLines };
+    });
+  }
+
+  function resetRate() {
+    rateRequest.current += 1;
+    setRateLoading(false);
+    setRateInfo("Base currency: 1 GHS = 1 GHS.");
+  }
+
+  async function loadExchangeRate(currency: Currency) {
+    if (!user || currency === "GHS") {
+      return;
+    }
+    const request = ++rateRequest.current;
+    setRateLoading(true);
+    setRateInfo("Fetching live global rate…");
+    try {
+      const token = await user.getIdToken();
+      const rate = await apiFetch<{
+        rate: number;
+        providerRate: number;
+        source: string;
+        updatedAt: string;
+      }>(token, `/api/exchange-rate?currency=${currency}`);
+      if (request !== rateRequest.current) {
+        return;
+      }
+      setDraft((current) =>
+        current && current.currency === currency && !current.exchangeRate
+          ? { ...current, exchangeRate: String(Number(rate.rate.toFixed(8))) }
+          : current,
+      );
+      setRateInfo(
+        `1 ${currency} = ${rate.providerRate} GHS · using 1 GHS = ${rate.rate.toFixed(8)} ${currency} · ${rate.source} · ${rate.updatedAt}`,
+      );
+    } catch (rateError) {
+      if (request === rateRequest.current) {
+        setRateInfo(getErrorMessage(rateError));
+      }
+    } finally {
+      if (request === rateRequest.current) {
+        setRateLoading(false);
+      }
+    }
+  }
+
+  function changeCurrency(currency: Currency) {
+    rateRequest.current += 1;
+    setRateLoading(false);
+    setDraft((current) =>
+      current
+        ? {
+            ...current,
+            currency,
+            exchangeRate: currency === "GHS" ? "1" : "",
+          }
+        : current,
+    );
+    if (currency === "GHS") {
+      setRateInfo("Base currency: 1 GHS = 1 GHS.");
+    } else {
+      setRateInfo("");
+      void loadExchangeRate(currency);
+    }
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!draft || !user) {
       return;
+    }
+    if (draft.currency !== "GHS") {
+      const rate = Number(draft.exchangeRate);
+      if (!Number.isFinite(rate) || rate <= 0) {
+        setError("Enter a valid exchange rate.");
+        return;
+      }
     }
     setBusy(true);
     setError("");
@@ -149,7 +267,7 @@ function VouchersContent() {
           branch: draft.branch,
           narration: draft.narration,
           currency: draft.currency,
-          exchangeRate: Number(draft.exchangeRate),
+          exchangeRate: draft.currency === "GHS" ? 1 : Number(draft.exchangeRate),
           attachmentUrl: draft.attachmentUrl,
           vatMinor: parseMoney(draft.vat),
           nhilMinor: parseMoney(draft.nhil),
@@ -160,9 +278,21 @@ function VouchersContent() {
             creditMinor: line.credit ? parseMoney(line.credit) : 0,
             description: line.description,
           })),
+          ...(draft.itemLines.length
+            ? {
+                itemLines: draft.itemLines.map((line) => ({
+                  itemId: line.itemId,
+                  location: line.location || "Main",
+                  quantity: Number(line.quantity),
+                  unitCostMinor: parseMoney(line.unitCost || "0"),
+                  description: line.description,
+                })),
+              }
+            : {}),
         }),
       });
       setNotice(`Voucher ${result.number} posted.`);
+      resetRate();
       setDraft(null);
       await load();
     } catch (submitError) {
@@ -190,6 +320,34 @@ function VouchersContent() {
     }
   }
 
+  async function downloadPdf(id: string, number: string) {
+    if (!user) {
+      return;
+    }
+    setError("");
+    try {
+      const token = await user.getIdToken();
+      const response = await fetch(`/api/vouchers/${id}/pdf`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error ?? `PDF failed (${response.status}).`);
+      }
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = objectUrl;
+      link.download = `${number}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 0);
+    } catch (pdfError) {
+      setError(getErrorMessage(pdfError));
+    }
+  }
+
   return (
     <AppShell
       title="Vouchers"
@@ -211,6 +369,7 @@ function VouchersContent() {
               <button
                 type="button"
                 onClick={() => {
+                  resetRate();
                   setDraft(emptyDraft());
                   setError("");
                   setNotice("");
@@ -229,13 +388,18 @@ function VouchersContent() {
                   Type
                   <select
                     value={draft.type}
-                    onChange={(event) =>
-                      setDraft({ ...draft, type: event.target.value as VoucherType })
-                    }
+                    onChange={(event) => {
+                      const type = event.target.value as VoucherType;
+                      setDraft({
+                        ...draft,
+                        type,
+                        itemLines: type === "purchase" || type === "sales" ? draft.itemLines : [],
+                      });
+                    }}
                     className={inputClass}
                   >
                     {TYPES.map((type) => (
-                      <option key={type} value={type}>{type}</option>
+                      <option key={type} value={type}>{TYPE_LABELS[type]}</option>
                     ))}
                   </select>
                 </label>
@@ -258,7 +422,7 @@ function VouchersContent() {
                 </label>
                 <label className="text-sm font-semibold text-navy">
                   Currency
-                  <select value={draft.currency} onChange={(event) => setDraft({ ...draft, currency: event.target.value as Currency })} className={inputClass}>
+                  <select value={draft.currency} onChange={(event) => changeCurrency(event.target.value as Currency)} className={inputClass}>
                     {CURRENCIES.map((currency) => (
                       <option key={currency} value={currency}>{currency}</option>
                     ))}
@@ -267,10 +431,36 @@ function VouchersContent() {
               </div>
 
               <div className="grid gap-4 sm:grid-cols-3">
-                <label className="text-sm font-semibold text-navy">
-                  Exchange rate
-                  <input type="number" step="0.0001" value={draft.exchangeRate} onChange={(event) => setDraft({ ...draft, exchangeRate: event.target.value })} className={inputClass} />
-                </label>
+                <div>
+                  <div className="flex items-end gap-2">
+                    <label className="flex-1 text-sm font-semibold text-navy">
+                      Exchange rate ({draft.currency} per 1 GHS)
+                      <input
+                        type="number"
+                        min={draft.currency === "GHS" ? "1" : "0.00000001"}
+                        step="0.00000001"
+                        value={draft.exchangeRate}
+                        disabled={draft.currency === "GHS"}
+                        onChange={(event) => {
+                          setDraft({ ...draft, exchangeRate: event.target.value });
+                          setRateInfo("Manual rate. Refresh to use the live global rate.");
+                        }}
+                        className={`${inputClass} disabled:cursor-not-allowed disabled:bg-navy/5`}
+                      />
+                    </label>
+                    {draft.currency !== "GHS" ? (
+                      <button
+                        type="button"
+                        onClick={() => void loadExchangeRate(draft.currency)}
+                        disabled={rateLoading}
+                        className="shrink-0 rounded-xl border border-brand/25 px-3 py-2.5 text-xs font-bold text-brand disabled:opacity-60"
+                      >
+                        {rateLoading ? "Fetching…" : "Live rate"}
+                      </button>
+                    ) : null}
+                  </div>
+                  <p aria-live="polite" className="mt-1 text-xs text-navy/55">{rateInfo}</p>
+                </div>
                 <label className="text-sm font-semibold text-navy">
                   VAT (GHS)
                   <input type="number" step="0.01" value={draft.vat} onChange={(event) => setDraft({ ...draft, vat: event.target.value })} className={inputClass} />
@@ -316,16 +506,62 @@ function VouchersContent() {
                   </div>
                 ))}
                 <button type="button" onClick={() => setDraft({ ...draft, lines: [...draft.lines, { accountId: "", debit: "", credit: "", description: "" }] })} className="mt-3 text-sm font-bold text-brand hover:underline">
-                  + Add line
+                  + Add ledger line
                 </button>
               </div>
+
+              {stockDirection ? (
+                <div className="rounded-xl border border-brand/20 bg-brand/5 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="text-sm font-bold text-navy">Stock items</p>
+                      <p className="text-xs text-navy/55">
+                        {stockDirection === "in" ? "Purchase vouchers add stock." : "Sales vouchers remove stock."} Ledger accounts stay manual.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDraft({
+                          ...draft,
+                          itemLines: [
+                            ...draft.itemLines,
+                            { itemId: "", location: "Main", quantity: "1", unitCost: "0", description: "" },
+                          ],
+                        })
+                      }
+                      className="rounded-lg border border-brand/25 px-3 py-1.5 text-xs font-bold text-brand hover:bg-brand/10"
+                    >
+                      + Add item
+                    </button>
+                  </div>
+                  {items.length === 0 ? (
+                    <p className="mt-3 text-xs text-navy/50">No items available — add them in Inventory or Masters first.</p>
+                  ) : null}
+                  <div className="mt-3 space-y-2">
+                    {draft.itemLines.map((line, index) => (
+                      <div key={index} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_100px_80px_110px_minmax(0,1fr)_32px] sm:items-start">
+                        <select value={line.itemId} onChange={(event) => setItemLine(index, { itemId: event.target.value })} className={inputClass} required aria-label={`Item line ${index + 1}`}>
+                          <option value="" disabled>Select item…</option>
+                          {items.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                        </select>
+                        <input value={line.location} onChange={(event) => setItemLine(index, { location: event.target.value })} className={inputClass} aria-label={`Item location ${index + 1}`} placeholder="Location" />
+                        <input type="number" min="1" step="1" value={line.quantity} onChange={(event) => setItemLine(index, { quantity: event.target.value })} className={inputClass} aria-label={`Item quantity ${index + 1}`} />
+                        <input type="number" min="0" step="0.01" value={line.unitCost} onChange={(event) => setItemLine(index, { unitCost: event.target.value })} className={inputClass} aria-label={`Item unit cost ${index + 1}`} />
+                        <input value={line.description} onChange={(event) => setItemLine(index, { description: event.target.value })} className={inputClass} aria-label={`Item description ${index + 1}`} placeholder="Note (optional)" />
+                        <button type="button" onClick={() => setDraft({ ...draft, itemLines: draft.itemLines.filter((_, i) => i !== index) })} className="rounded-xl px-2 text-error" aria-label={`Remove item line ${index + 1}`}>×</button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
 
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-navy/5 p-4">
                 <p className={`text-sm font-bold ${totals.debit === totals.credit && totals.debit > 0 ? "text-brand" : "text-error"}`}>
                   Debit {moneyInput(totals.debit)} · Credit {moneyInput(totals.credit)}
                 </p>
                 <div className="flex gap-2">
-                  <button type="button" onClick={() => setDraft(null)} className="rounded-xl border border-navy/15 px-5 py-2.5 text-sm font-bold text-navy">Cancel</button>
+                  <button type="button" onClick={() => { resetRate(); setDraft(null); }} className="rounded-xl border border-navy/15 px-5 py-2.5 text-sm font-bold text-navy">Cancel</button>
                   <button type="submit" disabled={busy || totals.debit !== totals.credit || totals.debit === 0} className="brand-gradient rounded-xl px-6 py-2.5 text-sm font-bold text-white disabled:opacity-60">
                     {busy ? "Posting…" : "Post voucher"}
                   </button>
@@ -340,7 +576,10 @@ function VouchersContent() {
         <h2 className="text-lg font-bold text-navy">Posted vouchers</h2>
         <div className="mt-4 overflow-x-auto">
           {vouchers.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-navy/20 p-6 text-sm text-navy/60">No vouchers yet.</p>
+            <div className="ui-empty">
+              <UiIcon name="receipt" />
+              <span>No vouchers yet. Post a voucher above to start the ledger.</span>
+            </div>
           ) : (
             <table className="w-full min-w-[680px] text-left text-sm">
               <thead>
@@ -368,11 +607,24 @@ function VouchersContent() {
                       </span>
                     </td>
                     <td className="px-3 py-3">
-                      {canWrite && voucher.status !== "reversed" ? (
-                        <button type="button" onClick={() => reverse(voucher.id)} disabled={busy} className="text-xs font-bold text-brand hover:underline disabled:opacity-60">Reverse</button>
-                      ) : (
-                        <span className="text-xs text-navy/40">—</span>
-                      )}
+                      <div className="flex flex-wrap items-start gap-2">
+                        <TableAction
+                          label="Download PDF"
+                          tip="Downloads this voucher with the official logo, legal company details and account lines."
+                          icon="download"
+                          onClick={() => downloadPdf(voucher.id, String(voucher.number))}
+                        />
+                        {canWrite && voucher.status !== "reversed" ? (
+                          <TableAction
+                            label="Reverse"
+                            tip="Creates a balancing reversal voucher and reverses any stock movement."
+                            icon="void"
+                            tone="error"
+                            disabled={busy}
+                            onClick={() => reverse(voucher.id)}
+                          />
+                        ) : null}
+                      </div>
                     </td>
                   </tr>
                 ))}

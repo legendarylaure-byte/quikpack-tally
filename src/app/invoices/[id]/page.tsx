@@ -9,6 +9,7 @@ import { apiFetch } from "@/lib/api-client";
 import { COMPANY, SUPPORT } from "@/lib/constants";
 import type { Currency, Invoice } from "@/lib/domain";
 import { getErrorMessage } from "@/lib/errors";
+import { MARKETING_ASSETS } from "@/lib/marketing";
 import { formatMoney } from "@/lib/money";
 
 function InvoicePreview() {
@@ -92,9 +93,10 @@ function InvoicePreview() {
       <article className="mx-auto max-w-3xl rounded-2xl bg-white p-8 shadow-lg sm:p-12">
         <div className="flex flex-wrap items-start justify-between gap-6 border-b border-brand/30 pb-6">
           <div>
-            <p className="text-lg font-black text-navy">{brand?.name ?? COMPANY.legalName}</p>
-            {brand?.address ? <p className="mt-1 text-sm text-navy/65">{brand.address}</p> : null}
-            {brand?.tin ? <p className="text-sm text-navy/65">TIN: {brand.tin}</p> : null}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={MARKETING_ASSETS.logo} alt="QuikPack" className="mb-3 h-14 w-16 object-contain" />
+            <p className="text-lg font-black text-navy">{COMPANY.legalName}</p>
+            <p className="text-sm text-navy/65">Reg {COMPANY.registrationNumber} · TIN {COMPANY.tin}</p>
           </div>
           <div className="text-right">
             <h1 className="text-3xl font-black tracking-tight text-navy">INVOICE</h1>
@@ -102,13 +104,18 @@ function InvoicePreview() {
             <p className="text-sm text-navy/60">Date: {invoice.date}</p>
             <p className="text-sm text-navy/60">Due: {invoice.dueDate}</p>
             <p className="mt-1 text-xs font-bold uppercase text-brand">{invoice.status}</p>
+            {invoice.waybillNumber ? <p className="text-xs font-bold text-info">{invoice.waybillNumber}</p> : null}
           </div>
         </div>
 
         <div className="mt-6 grid gap-6 sm:grid-cols-2">
           <div>
             <p className="text-xs font-bold uppercase tracking-wide text-navy/50">Bill to</p>
-            <p className="mt-1 text-sm whitespace-pre-line text-navy/80">{invoice.billTo || brand?.name || "—"}</p>
+            <p className="mt-1 text-sm whitespace-pre-line text-navy/80">
+              {[invoice.billTo, brand?.name, brand?.address, brand?.tin ? `TIN: ${brand.tin}` : "", brand?.email, brand?.phone]
+                .filter(Boolean)
+                .join("\n") || "—"}
+            </p>
           </div>
           <div>
             <p className="text-xs font-bold uppercase tracking-wide text-navy/50">Ship to</p>
@@ -128,7 +135,10 @@ function InvoicePreview() {
           <tbody>
             {(invoice.lines ?? []).map((line, index) => (
               <tr key={index} className="border-b border-navy/5">
-                <td className="py-3 text-navy/80">{line.description}<span className="ml-2 text-xs text-navy/40">{line.taxCategory}</span></td>
+                <td className="py-3 text-navy/80">
+                  <span className="block">{line.description}</span>
+                  <span className="text-xs text-navy/45">{[line.sku, line.taxCategory].filter(Boolean).join(" · ")}</span>
+                </td>
                 <td className="py-3 text-navy/70">{line.quantity}</td>
                 <td className="py-3 text-navy/70">{formatMoney(line.unitPriceMinor, currency)}</td>
                 <td className="py-3 text-right text-navy/80">{formatMoney(line.lineTotalMinor, currency)}</td>
@@ -144,6 +154,7 @@ function InvoicePreview() {
           <div className="flex justify-between text-navy/70"><span>GETFund</span><span>{formatMoney(invoice.getfundMinor, currency)}</span></div>
           <div className="flex justify-between border-t border-navy/15 pt-2 text-base font-black text-navy"><span>Total</span><span>{formatMoney(invoice.totalMinor, currency)}</span></div>
           <div className="flex justify-between text-navy/60"><span>Paid</span><span>{formatMoney(invoice.amountPaidMinor, currency)}</span></div>
+          <div className="flex justify-between font-bold text-navy"><span>Balance due</span><span>{formatMoney(Math.max(0, invoice.totalMinor - invoice.amountPaidMinor), currency)}</span></div>
         </div>
 
         {invoice.notes ? <p className="mt-6 text-sm text-navy/65">Notes: {invoice.notes}</p> : null}

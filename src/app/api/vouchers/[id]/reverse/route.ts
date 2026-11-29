@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
-import { requireMember } from "@/lib/api-member";
-import { createDoc, getDoc, updateDoc } from "@/lib/data";
+import { activityActor, requireMember } from "@/lib/api-member";
+import { getDoc } from "@/lib/data";
 import type { Voucher, VoucherLine } from "@/lib/domain";
 import { getErrorMessage } from "@/lib/errors";
 import { nextNumber } from "@/lib/numbering";
+import { StockPostingError } from "@/lib/stock-posting";
+import { writeVoucherWithStock } from "@/lib/voucher-posting";
 
 type Context = { params: Promise<{ id: string }> };
 
@@ -34,35 +36,36 @@ export async function POST(request: Request, context: Context) {
       description: `Reversal: ${line.description ?? ""}`.trim(),
     }));
     const number = await nextNumber("vouchers", "RV", String(original.date));
-    const reversalId = await createDoc(
-      "vouchers",
+    const itemLines = (original.itemLines ?? []).map((line) => ({
+      ...line,
+      direction: line.direction === "in" ? ("out" as const) : ("in" as const),
+    }));
+    const reversalDate = new Date().toISOString().slice(0, 10);
+    const { id: reversalId } = await writeVoucherWithStock(
       {
         number,
         type: "journal",
-        date: new Date().toISOString().slice(0, 10),
+        date: reversalDate,
         partyId: original.partyId ?? "",
         narration: `Reversal of ${original.number}`,
         currency: original.currency,
         exchangeRate: original.exchangeRate,
         baseAmountGhsMinor: original.baseAmountGhsMinor,
         lines,
+        ...(itemLines.length ? { itemLines } : {}),
         totalDebitMinor: original.totalCreditMinor,
         totalCreditMinor: original.totalDebitMinor,
         status: "posted",
         reversalOf: original.id ?? id,
       },
-      member.uid,
-    );
-
-    await updateDoc(
-      "vouchers",
+      itemLines,
+      activityActor(member),
       id,
-      { status: "reversed", reversedBy: reversalId },
-      member.uid,
     );
 
     return NextResponse.json({ id: reversalId, number }, { status: 201 });
   } catch (error) {
-    return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
+    const status = error instanceof StockPostingError ? error.status : 500;
+    return NextResponse.json({ error: getErrorMessage(error) }, { status });
   }
 }

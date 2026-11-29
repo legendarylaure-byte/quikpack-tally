@@ -1,7 +1,9 @@
 import { FieldValue } from "firebase-admin/firestore";
 import { NextResponse } from "next/server";
 import { validateMembershipUpdate } from "@/lib/admin-validation";
+import { logActivityAsync } from "@/lib/activity";
 import { requireAdmin } from "@/lib/api-auth";
+import { activityActor } from "@/lib/api-member";
 import { getErrorMessage } from "@/lib/errors";
 import { getAdminDb } from "@/lib/firebase-admin";
 import { MAIN_COMPANY_ID } from "@/lib/permissions";
@@ -44,6 +46,12 @@ export async function PATCH(
       return NextResponse.json({ error: parsed.error }, { status: 400 });
     }
 
+    const before = existing.data() ?? {};
+    const changed = Object.keys(parsed.value).filter(
+      (key) =>
+        JSON.stringify(before[key]) !==
+        JSON.stringify((parsed.value as Record<string, unknown>)[key]),
+    );
     await membershipRef.update({
       ...parsed.value,
       updatedAt: FieldValue.serverTimestamp(),
@@ -60,6 +68,17 @@ export async function PATCH(
           },
           { merge: true },
         );
+    }
+
+    if (changed.length > 0) {
+      await logActivityAsync(activityActor(auth), {
+        action: "user.update",
+        collection: "users",
+        documentId: uid,
+        number: String(before.email ?? uid),
+        summary: `Updated user ${String(before.email ?? uid)} · ${changed.join(", ")}`,
+        meta: { changed: changed.slice(0, 8).join(","), role: parsed.value.role ?? "" },
+      });
     }
 
     return NextResponse.json({ ok: true });

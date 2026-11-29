@@ -1,8 +1,13 @@
 import { NextResponse } from "next/server";
-import { isIsoDate, readBody } from "@/lib/api-body";
-import { requireMember } from "@/lib/api-member";
-import { createDoc, listDocs, queryDocs, updateDoc } from "@/lib/data";
+import { readBody } from "@/lib/api-body";
+import { activityActor, requireMember } from "@/lib/api-member";
+import { listDocs } from "@/lib/data";
 import { getErrorMessage } from "@/lib/errors";
+import {
+  postStockMovement,
+  StockPostingError,
+  validateStockMovement,
+} from "@/lib/stock-posting";
 
 export async function GET(request: Request) {
   const member = await requireMember(request, "inventory");
@@ -32,96 +37,19 @@ export async function POST(request: Request) {
     return body;
   }
 
-  const itemId = String(body.itemId ?? "");
-  const location = String(body.location ?? "Main");
-  const direction = String(body.direction ?? "");
-  const quantity = Number(body.quantity ?? 0);
-  const unitCostMinor = Number(body.unitCostMinor ?? 0);
-  if (!itemId || !location) {
-    return NextResponse.json({ error: "Choose an item and location." }, { status: 400 });
-  }
-  if (direction !== "in" && direction !== "out") {
-    return NextResponse.json({ error: "Choose a stock direction." }, { status: 400 });
-  }
-  if (!Number.isInteger(quantity) || quantity <= 0) {
-    return NextResponse.json({ error: "Quantity must be a whole number above zero." }, { status: 400 });
-  }
-  if (!Number.isInteger(unitCostMinor) || unitCostMinor < 0) {
-    return NextResponse.json({ error: "Enter a valid unit cost." }, { status: 400 });
-  }
-  if (!isIsoDate(body.date)) {
-    return NextResponse.json({ error: "Enter a valid date." }, { status: 400 });
+  let input;
+  try {
+    input = validateStockMovement(body);
+  } catch (error) {
+    const status = error instanceof StockPostingError ? error.status : 400;
+    return NextResponse.json({ error: getErrorMessage(error) }, { status });
   }
 
   try {
-    const existingStock = (await queryDocs("stock", "itemId", itemId)).filter(
-      (doc) => String(doc.location ?? "Main") === location,
-    );
-    const current = existingStock[0];
-    const currentQuantity = Number(current?.quantity ?? 0);
-    if (direction === "out" && quantity > currentQuantity) {
-      return NextResponse.json(
-        { error: `Only ${currentQuantity} units are available at ${location}.` },
-        { status: 400 },
-      );
-    }
-
-    const newQuantity =
-      direction === "in" ? currentQuantity + quantity : currentQuantity - quantity;
-    const currentCost = Number(current?.unitCostMinor ?? 0);
-    const newCost =
-      direction === "in" && newQuantity > 0
-        ? Math.round((currentQuantity * currentCost + quantity * unitCostMinor) / newQuantity)
-        : currentCost;
-
-    const movementId = await createDoc(
-      "stockMovements",
-      {
-        itemId,
-        location,
-        direction,
-        quantity,
-        unitCostMinor,
-        date: body.date,
-        reference: String(body.reference ?? "Manual adjustment"),
-        reason: String(body.reason ?? ""),
-        branch: String(body.branch ?? "Main").slice(0, 100),
-        batch: String(body.batch ?? "").slice(0, 100),
-        ...(isIsoDate(body.expiryDate) ? { expiryDate: body.expiryDate } : {}),
-      },
-      member.uid,
-    );
-
-    if (current) {
-      await updateDoc(
-        "stock",
-        current.id,
-        {
-          quantity: newQuantity,
-          unitCostMinor: newCost,
-          reorderLevel: Number(current.reorderLevel ?? 0),
-        },
-        member.uid,
-      );
-    } else {
-      await createDoc(
-        "stock",
-        {
-          itemId,
-          location,
-          quantity: newQuantity,
-          unitCostMinor: direction === "in" ? unitCostMinor : 0,
-          reorderLevel: 0,
-          branch: String(body.branch ?? "Main").slice(0, 100),
-          batch: String(body.batch ?? "").slice(0, 100),
-          ...(isIsoDate(body.expiryDate) ? { expiryDate: body.expiryDate } : {}),
-        },
-        member.uid,
-      );
-    }
-
-    return NextResponse.json({ id: movementId, quantity: newQuantity }, { status: 201 });
+    const result = await postStockMovement(input, activityActor(member));
+    return NextResponse.json(result, { status: 201 });
   } catch (error) {
-    return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
+    const status = error instanceof StockPostingError ? error.status : 500;
+    return NextResponse.json({ error: getErrorMessage(error) }, { status });
   }
 }

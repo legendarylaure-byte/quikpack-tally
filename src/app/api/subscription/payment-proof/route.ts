@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { readBody } from "@/lib/api-body";
-import { requireMember } from "@/lib/api-member";
+import { activityActor, requireMember } from "@/lib/api-member";
 import { createDoc } from "@/lib/data";
 import { getErrorMessage } from "@/lib/errors";
 import { parseMoney } from "@/lib/money";
@@ -60,7 +60,16 @@ export async function POST(request: Request) {
         submittedBy: member.uid,
         submittedByEmail: String(body.email ?? "").slice(0, 200),
       },
-      member.uid,
+      activityActor(member),
+      undefined,
+      {
+        activity: {
+          action: "subscription.proof",
+          number: reference,
+          summary: `Submitted payment proof ${reference} for ${plan}`,
+          meta: { plan, cycle, method, amountMinor },
+        },
+      },
     );
     return NextResponse.json({ id }, { status: 201 });
   } catch (error) {

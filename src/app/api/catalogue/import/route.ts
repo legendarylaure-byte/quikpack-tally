@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
+import { logActivityAsync } from "@/lib/activity";
 import { readBody } from "@/lib/api-body";
-import { requireMember } from "@/lib/api-member";
+import { activityActor, requireMember } from "@/lib/api-member";
 import { parseCsvObjects } from "@/lib/csv";
-import { createDoc } from "@/lib/data";
+import { createDoc, queryDocs, updateDoc } from "@/lib/data";
 import { getErrorMessage } from "@/lib/errors";
 import { parseMoney } from "@/lib/money";
 
@@ -71,18 +72,45 @@ export async function POST(request: Request) {
       distributorPriceMinor: safeMoney(row.distributorprice ?? row.distributorpcprice),
       boxPriceMinor: safeMoney(row.boxprice),
       sellingPriceMinor,
-      source: String(row.source ?? "Everpack"),
+      source: String(row.source ?? "WhatsApp catalogue"),
       resellable: String(row.resellable ?? "true").toLowerCase() !== "false",
     });
   }
 
   try {
+    const actor = activityActor(member);
     let imported = 0;
+    let updated = 0;
     for (const item of prepared) {
-      await createDoc("catalogue", item, member.uid);
-      imported += 1;
+      const existing = await queryDocs("catalogue", "sku", item.sku);
+      if (existing.length) {
+        await updateDoc(
+          "catalogue",
+          existing[0].id,
+          { ...item, priceConfirmed: existing[0].priceConfirmed === true },
+          actor,
+          { activity: false },
+        );
+        updated += 1;
+      } else {
+        await createDoc(
+          "catalogue",
+          { ...item, priceConfirmed: false },
+          actor,
+          undefined,
+          { activity: false },
+        );
+        imported += 1;
+      }
     }
-    return NextResponse.json({ imported }, { status: 201 });
+    await logActivityAsync(actor, {
+      action: "catalogue.import",
+      collection: "catalogue",
+      number: "catalogue",
+      summary: `Imported catalogue · ${imported} created, ${updated} updated`,
+      meta: { rows: prepared.length, created: imported, updated },
+    });
+    return NextResponse.json({ imported, updated }, { status: 201 });
   } catch (error) {
     return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }

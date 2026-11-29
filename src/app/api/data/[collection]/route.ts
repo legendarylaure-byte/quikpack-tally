@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 import { readBody } from "@/lib/api-body";
-import { requireMember } from "@/lib/api-member";
-import { COLLECTION_ACCESS, isGenericCollection } from "@/lib/collections";
+import { activityActor, requireMember } from "@/lib/api-member";
+import {
+  canWriteGenericCollection,
+  COLLECTION_ACCESS,
+  isGenericCollection,
+} from "@/lib/collections";
 import { createDoc, listDocs, queryDocs } from "@/lib/data";
 import { getErrorMessage } from "@/lib/errors";
 
@@ -9,7 +13,7 @@ type Context = { params: Promise<{ collection: string }> };
 
 export async function GET(request: Request, context: Context) {
   const { collection } = await context.params;
-  if (!isGenericCollection(collection)) {
+  if (!isGenericCollection(collection) || collection === "auditLogs") {
     return NextResponse.json({ error: "Unknown collection." }, { status: 404 });
   }
 
@@ -30,7 +34,7 @@ export async function GET(request: Request, context: Context) {
 
 export async function POST(request: Request, context: Context) {
   const { collection } = await context.params;
-  if (!isGenericCollection(collection)) {
+  if (!isGenericCollection(collection) || collection === "auditLogs") {
     return NextResponse.json({ error: "Unknown collection." }, { status: 404 });
   }
 
@@ -38,7 +42,7 @@ export async function POST(request: Request, context: Context) {
   if (member instanceof NextResponse) {
     return member;
   }
-  if (!member.admin && !COLLECTION_ACCESS[collection].writeRoles.includes(member.role)) {
+  if (!canWriteGenericCollection(collection, member)) {
     return NextResponse.json({ error: "You cannot change this record." }, { status: 403 });
   }
 
@@ -48,7 +52,7 @@ export async function POST(request: Request, context: Context) {
   }
 
   try {
-    const id = await createDoc(collection, body, member.uid);
+    const id = await createDoc(collection, body, activityActor(member));
     return NextResponse.json({ id }, { status: 201 });
   } catch (error) {
     return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });

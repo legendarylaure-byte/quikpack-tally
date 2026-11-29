@@ -5,6 +5,7 @@ import { AppShell } from "@/components/app-shell";
 import { AdminGuard } from "@/components/auth-guard";
 import { useAuth } from "@/components/auth-provider";
 import { SignOutButton } from "@/components/sign-out-button";
+import { UiIcon } from "@/components/ui/icon";
 import { getErrorMessage } from "@/lib/errors";
 import {
   FEATURES,
@@ -33,7 +34,7 @@ interface Draft {
 }
 
 const inputClass =
-  "mt-1 w-full rounded-xl border border-navy/15 bg-white px-4 py-3 text-sm text-navy outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20";
+  "ui-input mt-1 w-full rounded-xl px-4 py-3 text-sm";
 
 async function apiRequest<T>(token: string, path: string, init?: RequestInit) {
   const response = await fetch(path, {
@@ -264,9 +265,10 @@ function UserManagement() {
         {loading ? (
           <p className="text-sm text-navy/65">Loading users…</p>
         ) : users.length === 0 ? (
-          <p className="glass-panel rounded-2xl p-6 text-sm text-navy/65">
-            No users yet. Add the first one above.
-          </p>
+          <div className="ui-empty">
+            <UiIcon name="users" />
+            <span>No users yet. Add the first one above.</span>
+          </div>
         ) : (
           users.map((managed) => {
             const draft = drafts[managed.uid];

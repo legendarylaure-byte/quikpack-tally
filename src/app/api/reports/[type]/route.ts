@@ -79,7 +79,7 @@ export async function GET(request: Request, context: Context) {
         data = profitAndLoss(vouchers, accounts);
         break;
       case "trial-balance":
-        data = trialBalance(vouchers).map(({ accountId, ...row }) => ({
+        data = trialBalance(vouchers, accounts).map(({ accountId, ...row }) => ({
           ...row,
           account: accounts.find((account) => account.id === accountId)?.name ?? accountId,
         }));

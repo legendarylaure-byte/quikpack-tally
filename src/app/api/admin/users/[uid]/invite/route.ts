@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
+import { logActivityAsync } from "@/lib/activity";
 import { requireAdmin } from "@/lib/api-auth";
+import { activityActor } from "@/lib/api-member";
 import { getErrorMessage } from "@/lib/errors";
 import { getAdminAuth, getAdminDb } from "@/lib/firebase-admin";
 import { MAIN_COMPANY_ID, isRole } from "@/lib/permissions";
@@ -40,6 +42,15 @@ export async function POST(
       fullName: String(data.fullName ?? email),
       role: isRole(data.role) ? data.role : "viewer",
       resetUrl,
+    });
+
+    await logActivityAsync(activityActor(auth), {
+      action: "user.invite",
+      collection: "users",
+      documentId: uid,
+      number: email,
+      summary: `Resent invitation to ${email}`,
+      meta: { role: isRole(data.role) ? data.role : "viewer" },
     });
 
     return NextResponse.json({ ok: true });

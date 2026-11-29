@@ -1,7 +1,11 @@
 import { FieldValue } from "firebase-admin/firestore";
 import { NextResponse } from "next/server";
+import { logActivityAsync } from "@/lib/activity";
+import { activityActor } from "@/lib/api-member";
 import { validateNewUser } from "@/lib/admin-validation";
 import { requireAdmin } from "@/lib/api-auth";
+import { DEMO_FALLBACK } from "@/lib/demo-fallback";
+import { demoUsers } from "@/lib/demo-members";
 import { getErrorMessage } from "@/lib/errors";
 import { getAdminAuth, getAdminDb } from "@/lib/firebase-admin";
 import {
@@ -58,6 +62,10 @@ export async function GET(request: Request) {
 
     return NextResponse.json({ users });
   } catch (error) {
+    if (DEMO_FALLBACK) {
+      console.warn("Using local demo users", error);
+      return NextResponse.json({ users: demoUsers() });
+    }
     return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
 }
@@ -134,6 +142,15 @@ export async function POST(request: Request) {
       inviteSent = false;
       warning = getErrorMessage(emailError);
     }
+
+    await logActivityAsync(activityActor(auth), {
+      action: "user.invite",
+      collection: "users",
+      documentId: user.uid,
+      number: email,
+      summary: `Invited ${email} as ${role}`,
+      meta: { role, status: "approved", inviteSent },
+    });
 
     return NextResponse.json({ uid: user.uid, inviteSent, warning });
   } catch (error) {

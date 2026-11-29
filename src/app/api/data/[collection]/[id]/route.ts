@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server";
 import { readBody } from "@/lib/api-body";
-import { requireMember } from "@/lib/api-member";
-import { COLLECTION_ACCESS, isGenericCollection } from "@/lib/collections";
+import { activityActor, requireMember } from "@/lib/api-member";
+import {
+  canWriteGenericCollection,
+  COLLECTION_ACCESS,
+  isGenericCollection,
+} from "@/lib/collections";
 import { deleteDoc, getDoc, updateDoc } from "@/lib/data";
 import { getErrorMessage } from "@/lib/errors";
 import { canChangePaymentProofStatus } from "@/lib/payment-proofs";
@@ -10,7 +14,7 @@ type Context = { params: Promise<{ collection: string; id: string }> };
 
 export async function GET(request: Request, context: Context) {
   const { collection, id } = await context.params;
-  if (!isGenericCollection(collection)) {
+  if (!isGenericCollection(collection) || collection === "auditLogs") {
     return NextResponse.json({ error: "Unknown collection." }, { status: 404 });
   }
 
@@ -32,7 +36,7 @@ export async function GET(request: Request, context: Context) {
 
 export async function PATCH(request: Request, context: Context) {
   const { collection, id } = await context.params;
-  if (!isGenericCollection(collection)) {
+  if (!isGenericCollection(collection) || collection === "auditLogs") {
     return NextResponse.json({ error: "Unknown collection." }, { status: 404 });
   }
 
@@ -40,7 +44,7 @@ export async function PATCH(request: Request, context: Context) {
   if (member instanceof NextResponse) {
     return member;
   }
-  if (!member.admin && !COLLECTION_ACCESS[collection].writeRoles.includes(member.role)) {
+  if (!canWriteGenericCollection(collection, member)) {
     return NextResponse.json({ error: "You cannot change this record." }, { status: 403 });
   }
 
@@ -63,7 +67,7 @@ export async function PATCH(request: Request, context: Context) {
   }
 
   try {
-    const updated = await updateDoc(collection, id, body, member.uid);
+    const updated = await updateDoc(collection, id, body, activityActor(member));
     if (!updated) {
       return NextResponse.json({ error: "Record not found." }, { status: 404 });
     }
@@ -75,7 +79,7 @@ export async function PATCH(request: Request, context: Context) {
 
 export async function DELETE(request: Request, context: Context) {
   const { collection, id } = await context.params;
-  if (!isGenericCollection(collection)) {
+  if (!isGenericCollection(collection) || collection === "auditLogs") {
     return NextResponse.json({ error: "Unknown collection." }, { status: 404 });
   }
 
@@ -83,12 +87,12 @@ export async function DELETE(request: Request, context: Context) {
   if (member instanceof NextResponse) {
     return member;
   }
-  if (!member.admin && !COLLECTION_ACCESS[collection].writeRoles.includes(member.role)) {
+  if (!canWriteGenericCollection(collection, member)) {
     return NextResponse.json({ error: "You cannot delete this record." }, { status: 403 });
   }
 
   try {
-    const removed = await deleteDoc(collection, id, member.uid);
+    const removed = await deleteDoc(collection, id, activityActor(member));
     if (!removed) {
       return NextResponse.json({ error: "Record not found." }, { status: 404 });
     }

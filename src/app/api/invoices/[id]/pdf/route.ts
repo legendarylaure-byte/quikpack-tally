@@ -1,14 +1,21 @@
 import { jsPDF } from "jspdf";
 import { NextResponse } from "next/server";
-import { requireMember } from "@/lib/api-member";
-import { COMPANY, SUPPORT } from "@/lib/constants";
+import { logActivityAsync } from "@/lib/activity";
+import { activityActor, requireMember } from "@/lib/api-member";
 import { getDoc, listDocs } from "@/lib/data";
 import type { Invoice } from "@/lib/domain";
 import { getErrorMessage } from "@/lib/errors";
 import { fromMinor } from "@/lib/money";
+import {
+  resolvePdfCompany,
+  stampPdfFooter,
+  stampPdfHeader,
+} from "@/lib/pdf-branding";
+import { buildInvoicePdfColumns } from "@/lib/pdf-layout";
 import { resolveTaxRates, type TaxRate } from "@/lib/tax";
 
 type Context = { params: Promise<{ id: string }> };
+const MARGIN = 14;
 
 function money(minor: number): string {
   return fromMinor(minor).toFixed(2);
@@ -22,107 +29,124 @@ export async function GET(request: Request, context: Context) {
 
   const { id } = await context.params;
   try {
-    const item = await getDoc("invoices", id);
-    if (!item) {
+    const stored = await getDoc("invoices", id);
+    if (!stored) {
       return NextResponse.json({ error: "Invoice not found." }, { status: 404 });
     }
-    const invoice = item as unknown as Invoice;
-    const taxRateDocs = await listDocs("taxRates");
-    const rates = resolveTaxRates(taxRateDocs as unknown as TaxRate[], invoice.date);
+    const invoice = stored as unknown as Invoice;
+    const [taxRateDocs, settings] = await Promise.all([
+      listDocs("taxRates"),
+      listDocs("settings"),
+    ]);
+    const rates = resolveTaxRates(
+      taxRateDocs as unknown as TaxRate[],
+      invoice.date,
+    );
+    const company = resolvePdfCompany(
+      settings.find((doc) => doc.key === "company") as Record<string, unknown> | undefined,
+    );
     const pct = (rate: number) => `${Math.round(rate * 1000) / 10}%`;
     const brand = invoice.clientBranding;
 
     const doc = new jsPDF({ unit: "mm", format: "a4" });
     const width = doc.internal.pageSize.getWidth();
-    const margin = 16;
-    let y = 18;
+    let y = stampPdfHeader(doc, company, "INVOICE", invoice.number, MARGIN);
 
-    doc.setFillColor(125, 189, 23);
-    doc.rect(margin, y - 8, 10, 10, "F");
-    doc.setTextColor(47, 29, 88);
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(13);
-    doc.text(brand?.name ? String(brand.name) : COMPANY.legalName, margin + 14, y);
     doc.setFont("helvetica", "normal");
-    doc.setFontSize(8);
-    if (brand?.address) {
-      doc.text(String(brand.address), margin + 14, y + 4);
-    }
-    const brandTin = brand?.tin ? String(brand.tin) : "";
-    if (brandTin) {
-      doc.text(`TIN: ${brandTin}`, margin + 14, y + 8);
-    }
-
-    doc.setTextColor(47, 29, 88);
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(20);
-    doc.text("INVOICE", width - margin, y + 2, { align: "right" });
     doc.setFontSize(9);
-    doc.setFont("helvetica", "normal");
-    doc.text(`No: ${invoice.number}`, width - margin, y + 8, { align: "right" });
-    doc.text(`Date: ${invoice.date}`, width - margin, y + 13, { align: "right" });
-    doc.text(`Due: ${invoice.dueDate}`, width - margin, y + 18, { align: "right" });
+    doc.setTextColor(47, 29, 88);
+    doc.text(`Date: ${invoice.date}`, MARGIN, y);
+    doc.text(`Due: ${invoice.dueDate}`, MARGIN + 60, y);
+    doc.text(`Status: ${invoice.status}`, MARGIN + 124, y);
+    if (invoice.waybillNumber) {
+      doc.text(`Waybill: ${invoice.waybillNumber}`, MARGIN, y + 5);
+    }
+    y += invoice.waybillNumber ? 13 : 8;
 
-    y += 26;
-    doc.setDrawColor(125, 189, 23);
-    doc.line(margin, y, width - margin, y);
-    y += 8;
+    const billLines = [
+      invoice.billTo,
+      brand?.name,
+      brand?.address,
+      brand?.tin ? `TIN: ${brand.tin}` : "",
+      brand?.email,
+      brand?.phone,
+    ].filter(Boolean) as string[];
+    const shipLines = [invoice.shipTo].filter(Boolean) as string[];
 
     doc.setFontSize(8);
     doc.setTextColor(90, 90, 100);
-    doc.text("BILL TO", margin, y);
+    doc.text("BILL TO", MARGIN, y);
     doc.text("SHIP TO", width / 2, y);
     doc.setTextColor(47, 29, 88);
     doc.setFontSize(10);
-    doc.text(invoice.billTo || String(brand?.name ?? "-"), margin, y + 6);
-    doc.text(invoice.shipTo || "-", width / 2, y + 6);
-    y += 14;
+    doc.text(
+      doc.splitTextToSize(billLines.join("\n") || "-", 82) as string[],
+      MARGIN,
+      y + 6,
+    );
+    doc.text(
+      doc.splitTextToSize(shipLines.join("\n") || "-", 82) as string[],
+      width / 2,
+      y + 6,
+    );
+    y += Math.max(18, billLines.length * 4 + 10);
 
-    const columns = [
-      { label: "Description", x: margin, width: 88 },
-      { label: "Qty", x: margin + 90, width: 14 },
-      { label: `Unit (${invoice.currency})`, x: margin + 106, width: 24 },
-      { label: "Tax", x: margin + 132, width: 20 },
-      { label: `Amount (${invoice.currency})`, x: width - margin, width: 30 },
-    ];
-
+    const columns = buildInvoicePdfColumns(width, invoice.currency, MARGIN);
+    const descriptionColumn = columns[0];
     doc.setFillColor(245, 245, 245);
-    doc.rect(margin, y, width - margin * 2, 8, "F");
+    doc.rect(MARGIN, y, width - MARGIN * 2, 8, "F");
     doc.setFont("helvetica", "bold");
     doc.setFontSize(8);
     for (const column of columns) {
-      const align = column.label.startsWith("Amount") ? "right" : "left";
-      doc.text(column.label, column.x + (align === "right" ? column.width : 0), y + 5, {
-        align: align as "left" | "right",
-        maxWidth: column.width,
-      });
+      const align = column.key === "amount" ? "right" : "left";
+      doc.text(
+        column.label,
+        align === "right" ? column.x + column.width : column.x,
+        y + 5,
+        { align, maxWidth: column.width - 1 },
+      );
     }
     y += 8;
 
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
     for (const line of invoice.lines ?? []) {
-      if (y > 250) {
+      const description = line.sku
+        ? `[${line.sku}] ${line.description}`
+        : line.description;
+      const descriptionLines = doc.splitTextToSize(
+        description,
+        descriptionColumn.width - 3,
+      ) as string[];
+      const rowHeight = Math.max(10, descriptionLines.length * 4 + 5);
+      if (y + rowHeight > 235) {
         doc.addPage();
         y = 20;
       }
-      doc.text(line.description, margin, y + 5, { maxWidth: 86 });
-      const qty = String(line.quantity);
-      doc.text(qty, margin + 90, y + 5);
-      doc.text(money(line.unitPriceMinor), margin + 106, y + 5);
-      const taxLabel =
-        line.taxCategory === "standard"
-          ? "STD"
-          : line.taxCategory === "zeroRated"
-            ? "0%"
-            : "EXEMPT";
-      doc.text(taxLabel, margin + 132, y + 5);
-      doc.text(money(line.lineTotalMinor), width - margin, y + 5, {
-        align: "right",
-      });
+      doc.text(descriptionLines, descriptionColumn.x, y + 5);
+      for (const column of columns.slice(1)) {
+        const value =
+          column.key === "quantity"
+            ? String(line.quantity)
+            : column.key === "unitPrice"
+              ? money(line.unitPriceMinor)
+              : column.key === "tax"
+                ? line.taxCategory === "standard"
+                  ? "STD"
+                  : line.taxCategory === "zeroRated"
+                    ? "0%"
+                    : "EXEMPT"
+                : money(line.lineTotalMinor);
+        doc.text(
+          value,
+          column.key === "amount" ? column.x + column.width : column.x,
+          y + 5,
+          { align: column.key === "amount" ? "right" : "left", maxWidth: column.width - 1 },
+        );
+      }
       doc.setDrawColor(230, 230, 230);
-      doc.line(margin, y + 8, width - margin, y + 8);
-      y += 10;
+      doc.line(MARGIN, y + rowHeight - 2, width - MARGIN, y + rowHeight - 2);
+      y += rowHeight;
     }
 
     y += 4;
@@ -133,12 +157,21 @@ export async function GET(request: Request, context: Context) {
       [`GETFund (${pct(rates.getfundRate)})`, invoice.getfundMinor, false],
       ["Total tax", invoice.totalTaxMinor, false],
       ["TOTAL", invoice.totalMinor, true],
+      ["Paid", invoice.amountPaidMinor, false],
+      ["Balance due", Math.max(0, invoice.totalMinor - invoice.amountPaidMinor), false],
     ];
+    const amountColumn = columns[columns.length - 1];
     for (const [label, value, bold] of totals) {
       doc.setFont("helvetica", bold ? "bold" : "normal");
       doc.setFontSize(bold ? 12 : 9);
-      doc.text(label, width - margin - 40, y + 5, { align: "right" });
-      doc.text(money(value), width - margin, y + 5, { align: "right" });
+      doc.text(label, amountColumn.x, y + 5, {
+        align: "right",
+        maxWidth: amountColumn.width + 32,
+      });
+      doc.text(money(value), amountColumn.x + amountColumn.width, y + 5, {
+        align: "right",
+        maxWidth: amountColumn.width,
+      });
       y += bold ? 9 : 6;
     }
 
@@ -146,25 +179,22 @@ export async function GET(request: Request, context: Context) {
       y += 4;
       doc.setFont("helvetica", "normal");
       doc.setFontSize(8);
-      doc.text(`Notes: ${invoice.notes}`, margin, y, { maxWidth: width - margin * 2 });
+      doc.text(
+        doc.splitTextToSize(`Notes: ${invoice.notes}`, width - MARGIN * 2) as string[],
+        MARGIN,
+        y,
+      );
     }
 
-    const pageHeight = doc.internal.pageSize.getHeight();
-    doc.setDrawColor(125, 189, 23);
-    doc.line(margin, pageHeight - 18, width - margin, pageHeight - 18);
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(8);
-    doc.setTextColor(90, 90, 100);
-    doc.text("Powered by quikpack", margin, pageHeight - 12);
-    doc.text(
-      `${COMPANY.legalName} | Reg ${COMPANY.registrationNumber} | TIN ${COMPANY.tin}`,
-      margin,
-      pageHeight - 7,
-    );
-    doc.text(`Support: ${SUPPORT.whatsappNumber}`, width - margin, pageHeight - 7, {
-      align: "right",
+    stampPdfFooter(doc, company, `${invoice.number}${invoice.waybillNumber ? ` · ${invoice.waybillNumber}` : ""}`, MARGIN);
+    await logActivityAsync(activityActor(member), {
+      action: "invoice.pdf",
+      collection: "invoices",
+      documentId: id,
+      number: invoice.number,
+      summary: `Downloaded invoice PDF ${invoice.number}`,
+      meta: { status: invoice.status, currency: invoice.currency },
     });
-
     const arrayBuffer = doc.output("arraybuffer");
     return new NextResponse(new Uint8Array(arrayBuffer), {
       headers: {

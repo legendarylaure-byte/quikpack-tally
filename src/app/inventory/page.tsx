@@ -6,6 +6,7 @@ import { AuthGuard } from "@/components/auth-guard";
 import { useAuth } from "@/components/auth-provider";
 import { FeatureGuard } from "@/components/feature-guard";
 import { SignOutButton } from "@/components/sign-out-button";
+import { UiIcon } from "@/components/ui/icon";
 import { apiFetch, todayIso } from "@/lib/api-client";
 import { getErrorMessage } from "@/lib/errors";
 import { formatMoney, moneyInput, parseMoney } from "@/lib/money";
@@ -13,7 +14,7 @@ import { formatMoney, moneyInput, parseMoney } from "@/lib/money";
 type Row = Record<string, unknown> & { id: string };
 
 const inputClass =
-  "mt-1 w-full rounded-xl border border-navy/15 bg-white px-3 py-2.5 text-sm text-navy outline-none focus:border-brand focus:ring-2 focus:ring-brand/20";
+  "ui-input mt-1 w-full rounded-xl px-3 py-2.5 text-sm";
 
 function InventoryContent() {
   const { user, can } = useAuth();
@@ -198,7 +199,10 @@ function InventoryContent() {
         <h2 className="text-lg font-bold text-navy">Stock on hand</h2>
         <div className="mt-4 overflow-x-auto">
           {stock.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-navy/20 p-6 text-sm text-navy/60">No stock recorded yet. Add a stock-in movement to begin.</p>
+            <div className="ui-empty">
+              <UiIcon name="box" />
+              <span>No stock recorded yet. Add a stock-in movement to begin.</span>
+            </div>
           ) : (
             <table className="w-full min-w-[560px] text-left text-sm">
               <thead>
@@ -239,7 +243,10 @@ function InventoryContent() {
         <h2 className="text-lg font-bold text-navy">Movement ledger</h2>
         <div className="mt-4 overflow-x-auto">
           {movements.length === 0 ? (
-            <p className="text-sm text-navy/60">No movements yet.</p>
+            <div className="ui-empty">
+              <UiIcon name="chart" />
+              <span>No movements yet.</span>
+            </div>
           ) : (
             <table className="w-full min-w-[560px] text-left text-sm">
               <thead>
