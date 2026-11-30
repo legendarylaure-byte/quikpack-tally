@@ -47,9 +47,15 @@ export async function GET(request: Request, context: Context) {
       (accounts.find((entry) => entry.id === accountId) as Account | undefined)?.name ??
       accountId;
 
+    const documentTitle =
+      voucher.type === "debitNote"
+        ? "DEBIT NOTE"
+        : voucher.type === "creditNote"
+          ? "CREDIT NOTE"
+          : "VOUCHER";
     const doc = new jsPDF({ unit: "mm", format: "a4" });
     const width = doc.internal.pageSize.getWidth();
-    let y = stampPdfHeader(doc, company, "VOUCHER", voucher.number, MARGIN);
+    let y = stampPdfHeader(doc, company, documentTitle, voucher.number, MARGIN);
 
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
@@ -59,6 +65,9 @@ export async function GET(request: Request, context: Context) {
     doc.text(`Status: ${voucher.status}`, MARGIN + 124, y);
     doc.text(`Party: ${party?.name ?? "-"}`, MARGIN, y + 5);
     doc.text(`Currency: ${voucher.currency}`, MARGIN + 60, y + 5);
+    if (voucher.sourceDocumentNumber) {
+      doc.text(`Against: ${voucher.sourceDocumentNumber}`, MARGIN + 124, y + 5);
+    }
     if (voucher.narration) {
       doc.text(
         doc.splitTextToSize(`Narration: ${voucher.narration}`, width - MARGIN * 2) as string[],
@@ -106,6 +115,25 @@ export async function GET(request: Request, context: Context) {
       align: "right",
     });
     y += 16;
+
+    if (voucher.returnLines?.length) {
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(9);
+      doc.text("RETURN LINES (SOURCE PRICES)", MARGIN, y);
+      y += 6;
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8);
+      for (const line of voucher.returnLines) {
+        doc.text(
+          `${line.description} · Qty ${line.quantity} × ${money(line.unitPriceMinor)} = ${money(line.totalMinor)}`,
+          MARGIN,
+          y,
+          { maxWidth: width - MARGIN * 2 },
+        );
+        y += 5;
+      }
+      y += 4;
+    }
 
     if (voucher.itemLines?.length) {
       doc.setFont("helvetica", "bold");

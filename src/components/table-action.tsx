@@ -2,7 +2,13 @@
 
 import { useId, type ReactNode } from "react";
 
-export type TableActionIcon = "download" | "waybill" | "payment" | "void" | "file";
+export type TableActionIcon =
+  | "download"
+  | "waybill"
+  | "payment"
+  | "void"
+  | "file"
+  | "return";
 
 const ICONS: Record<TableActionIcon, ReactNode> = {
   download: (
@@ -37,6 +43,12 @@ const ICONS: Record<TableActionIcon, ReactNode> = {
       <path d="M6 3h8l4 4v14H6z" />
       <path d="M14 3v4h4" />
       <path d="M9 12h6M9 16h6" />
+    </>
+  ),
+  return: (
+    <>
+      <path d="M9 14 4 9l5-5" />
+      <path d="M4 9h10a6 6 0 0 1 0 12h-2" />
     </>
   ),
 };

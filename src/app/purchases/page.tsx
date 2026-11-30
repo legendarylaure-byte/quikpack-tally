@@ -16,6 +16,7 @@ import { formatMoney, moneyInput, parseMoney as moneyToMinor } from "@/lib/money
 import { getErrorMessage } from "@/lib/errors";
 import type { PurchaseRow } from "@/lib/purchase";
 import { calculatePurchase, filterPurchaseRows } from "@/lib/purchase";
+import type { ReturnableLine } from "@/lib/returns";
 import type { TaxCategory, TaxRate } from "@/lib/domain";
 
 interface Option {
@@ -60,6 +61,15 @@ interface PayState {
   id: string;
   number: string;
   balanceMinor: number;
+}
+
+interface ReturnState {
+  id: string;
+  number: string;
+  date: string;
+  narration: string;
+  lines: ReturnableLine[];
+  quantities: string[];
 }
 
 const inputClass = "ui-input mt-1 w-full rounded-xl px-3 py-2.5 text-sm";
@@ -122,6 +132,7 @@ function PurchasesContent() {
   const [payAccountId, setPayAccountId] = useState("");
   const [payState, setPayState] = useState<PayState | null>(null);
   const [payAmount, setPayAmount] = useState("");
+  const [returnState, setReturnState] = useState<ReturnState | null>(null);
   const [quickAdd, setQuickAdd] = useState<QuickAddState | null>(null);
   const [quickAddBusy, setQuickAddBusy] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -308,15 +319,52 @@ function PurchasesContent() {
         description: `Amount owed to ${selectedSupplier.name}`,
       },
     ];
-    const itemLines = lines
-      .filter((line) => line.itemId && Number(line.quantity) > 0)
-      .map((line) => ({
+    const pricedLines = lines
+      .map((line, lineIndex) => ({ line, lineIndex }))
+      .filter(({ line }) => line.itemId && Number(line.quantity) > 0)
+      .map(({ line, lineIndex }) => ({
+        lineIndex,
         itemId: line.itemId,
-        location: "Main",
         quantity: Number(line.quantity),
         unitCostMinor: moneyToMinor(line.unitCost || "0"),
-        description: line.description,
+        taxCategory: line.taxCategory,
       }));
+    const grossMinor = pricedLines.reduce(
+      (sum, line) => sum + line.quantity * line.unitCostMinor,
+      0,
+    );
+    const allocate = (total: number) => {
+      let allocated = 0;
+      return pricedLines.map((line, index) => {
+        const share =
+          index === pricedLines.length - 1
+            ? total - allocated
+            : Math.round((total * line.quantity * line.unitCostMinor) / (grossMinor || 1));
+        allocated += share;
+        return share;
+      });
+    };
+    const taxableShares = allocate(calculated.subtotalMinor);
+    const vatShares = allocate(calculated.vatMinor);
+    const nhilShares = allocate(calculated.nhilMinor);
+    const getfundShares = allocate(calculated.getfundMinor);
+    const itemLines = pricedLines.map((line, index) => ({
+      itemId: line.itemId,
+      location: "Main",
+      quantity: line.quantity,
+      unitCostMinor: line.unitCostMinor,
+      description: lines[line.lineIndex]?.description ?? "",
+      taxCategory: line.taxCategory,
+      taxableMinor: taxableShares[index],
+      vatMinor: vatShares[index],
+      nhilMinor: nhilShares[index],
+      getfundMinor: getfundShares[index],
+      lineTotalMinor:
+        taxableShares[index] +
+        vatShares[index] +
+        nhilShares[index] +
+        getfundShares[index],
+    }));
 
     setBusy(true);
     setError("");
@@ -449,6 +497,79 @@ function PurchasesContent() {
       await load();
     } catch (payError) {
       setError(getErrorMessage(payError));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function openReturn(row: PurchaseRow) {
+    if (!user) {
+      return;
+    }
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const token = await user.getIdToken();
+      const result = await apiFetch<{
+        id: string;
+        number: string;
+        lines: ReturnableLine[];
+      }>(token, `/api/purchases/${row.id}/return`);
+      setPayState(null);
+      setReturnState({
+        id: result.id,
+        number: result.number,
+        date: todayIso(),
+        narration: "",
+        lines: result.lines,
+        quantities: result.lines.map((line) => String(line.remainingQuantity)),
+      });
+    } catch (returnError) {
+      setError(getErrorMessage(returnError));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitReturn(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!user || !returnState) {
+      return;
+    }
+    const lines = returnState.lines
+      .map((line, index) => ({
+        sourceLineIndex: line.sourceLineIndex,
+        quantity: Number(returnState.quantities[index] ?? 0),
+      }))
+      .filter((line) => line.quantity > 0);
+    if (lines.length === 0) {
+      setError("Enter a return quantity for at least one item.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      const token = await user.getIdToken();
+      const result = await apiFetch<{ number: string; returnedMinor: number }>(
+        token,
+        `/api/purchases/${returnState.id}/return`,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            date: returnState.date,
+            narration: returnState.narration,
+            lines,
+          }),
+        },
+      );
+      setNotice(
+        `Debit note ${result.number} posted. Supplier payable reduced by ${formatMoney(result.returnedMinor)}.`,
+      );
+      setReturnState(null);
+      await load();
+    } catch (returnError) {
+      setError(getErrorMessage(returnError));
     } finally {
       setBusy(false);
     }
@@ -715,6 +836,102 @@ function PurchasesContent() {
             </Link>
           </div>
 
+          {returnState ? (
+            <form onSubmit={submitReturn} className="mt-5 rounded-xl border border-info/30 bg-info/5 p-4">
+              <p className="text-sm font-bold text-navy">
+                Return items from {returnState.number} · prices locked from the purchase
+              </p>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <label className="text-sm font-semibold text-navy">
+                  Return date
+                  <input
+                    type="date"
+                    value={returnState.date}
+                    onChange={(event) => setReturnState({ ...returnState, date: event.target.value })}
+                    className={inputClass}
+                    required
+                  />
+                </label>
+                <label className="text-sm font-semibold text-navy">
+                  Narration (optional)
+                  <input
+                    value={returnState.narration}
+                    onChange={(event) => setReturnState({ ...returnState, narration: event.target.value })}
+                    className={inputClass}
+                  />
+                </label>
+              </div>
+              <div className="mt-4 overflow-x-auto">
+                <table className="w-full min-w-[620px] text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-navy/10 uppercase text-navy/50">
+                      <th className="px-2 py-2">Item</th>
+                      <th className="px-2 py-2 text-right">Available</th>
+                      <th className="px-2 py-2 text-right">Source price</th>
+                      <th className="px-2 py-2 text-right">Return qty</th>
+                      <th className="px-2 py-2 text-right">Return value</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {returnState.lines.map((line, index) => {
+                      const quantity = Number(returnState.quantities[index] ?? 0);
+                      return (
+                        <tr key={line.sourceLineIndex} className="border-b border-navy/5">
+                          <td className="px-2 py-2 font-semibold text-navy">{line.description}</td>
+                          <td className="px-2 py-2 text-right text-navy/70">{line.remainingQuantity}</td>
+                          <td className="px-2 py-2 text-right text-navy/70">
+                            {formatMoney(line.unitPriceMinor)}
+                          </td>
+                          <td className="px-2 py-2 text-right">
+                            <input
+                              type="number"
+                              min="0"
+                              max={line.remainingQuantity}
+                              step="1"
+                              value={returnState.quantities[index] ?? ""}
+                              onChange={(event) =>
+                                setReturnState((current) =>
+                                  current
+                                    ? {
+                                        ...current,
+                                        quantities: current.quantities.map((value, i) =>
+                                          i === index ? event.target.value : value,
+                                        ),
+                                      }
+                                    : current,
+                                )
+                              }
+                              className="ui-input w-24 rounded-lg px-2 py-1.5 text-right text-xs"
+                            />
+                          </td>
+                          <td className="px-2 py-2 text-right font-bold text-navy">
+                            {formatMoney(Math.round((line.totalMinor * quantity) / (line.quantity || 1)))}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <button
+                  type="submit"
+                  disabled={busy || !canWrite}
+                  className="brand-gradient rounded-xl px-5 py-2.5 text-sm font-bold text-white disabled:opacity-60"
+                >
+                  {busy ? "Posting…" : "Post debit note"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setReturnState(null)}
+                  className="rounded-xl border border-navy/15 px-5 py-2.5 text-sm font-bold text-navy"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          ) : null}
+
           {payState ? (
             <form onSubmit={submitPay} className="mt-5 rounded-xl border border-brand/30 bg-brand/5 p-4">
               <p className="text-sm font-bold text-navy">
@@ -805,7 +1022,7 @@ function PurchasesContent() {
                 </span>
               </div>
             ) : (
-              <table className="w-full min-w-[1050px] text-left text-sm">
+              <table className="w-full min-w-[1150px] text-left text-sm">
                 <thead>
                   <tr className="border-b border-navy/10 text-xs uppercase text-navy/50">
                     <th className="px-3 py-2">Number</th>
@@ -814,6 +1031,7 @@ function PurchasesContent() {
                     <th className="px-3 py-2">Reference</th>
                     <th className="px-3 py-2">Currency</th>
                     <th className="px-3 py-2 text-right">Total</th>
+                    <th className="px-3 py-2 text-right">Returned</th>
                     <th className="px-3 py-2 text-right">Paid</th>
                     <th className="px-3 py-2 text-right">Balance</th>
                     <th className="px-3 py-2">Status</th>
@@ -829,6 +1047,7 @@ function PurchasesContent() {
                       <td className="px-3 py-3 text-navy/70">{row.reference || "—"}</td>
                       <td className="px-3 py-3 text-navy/70">{row.currency}</td>
                       <td className="px-3 py-3 text-right text-navy/70">{formatMoney(row.totalMinor, row.currency)}</td>
+                      <td className="px-3 py-3 text-right text-navy/70">{formatMoney(row.returnedMinor, row.currency)}</td>
                       <td className="px-3 py-3 text-right text-navy/70">{formatMoney(row.paidMinor, row.currency)}</td>
                       <td className="px-3 py-3 text-right font-bold text-navy">{formatMoney(row.balanceMinor, row.currency)}</td>
                       <td className="px-3 py-3">
@@ -844,6 +1063,16 @@ function PurchasesContent() {
                             icon="file"
                             onClick={() => void downloadPurchase(row)}
                           />
+                          {canWrite && row.status !== "Fully returned" ? (
+                            <TableAction
+                              label="Return items"
+                              tip="Posts a debit note linked to this purchase. Quantities are checked against items already returned and prices are copied from the original purchase."
+                              icon="return"
+                              tone="info"
+                              disabled={busy}
+                              onClick={() => void openReturn(row)}
+                            />
+                          ) : null}
                           {canWrite && row.balanceMinor > 0 ? (
                             <TableAction
                               label="Pay"

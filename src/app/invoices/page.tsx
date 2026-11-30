@@ -19,6 +19,7 @@ import { computeInvoice } from "@/lib/invoice";
 import { addDaysToIso, autofillFromParty } from "@/lib/party-autofill";
 import type { InvoicePartyOption } from "@/lib/invoice-options";
 import { formatMoney, moneyInput, parseMoney } from "@/lib/money";
+import type { ReturnableLine } from "@/lib/returns";
 import { resolveTaxRates } from "@/lib/tax";
 
 type Row = Record<string, unknown> & { id: string };
@@ -30,6 +31,15 @@ interface LineDraft {
   quantity: string;
   unitPrice: string;
   taxCategory: TaxCategory;
+}
+
+interface ReturnState {
+  id: string;
+  number: string;
+  date: string;
+  narration: string;
+  lines: ReturnableLine[];
+  quantities: string[];
 }
 
 function emptyDraft() {
@@ -123,6 +133,7 @@ function InvoicesContent() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [paymentMethods, setPaymentMethods] = useState<Record<string, "cash" | "bank">>({});
+  const [returnState, setReturnState] = useState<ReturnState | null>(null);
 
   const load = useCallback(async () => {
     if (!user) {
@@ -592,6 +603,78 @@ function InvoicesContent() {
     }
   }
 
+  async function openReturn(invoice: Row) {
+    if (!user) {
+      return;
+    }
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const token = await user.getIdToken();
+      const result = await apiFetch<{
+        id: string;
+        number: string;
+        lines: ReturnableLine[];
+      }>(token, `/api/invoices/${invoice.id}/return`);
+      setReturnState({
+        id: result.id,
+        number: result.number,
+        date: todayIso(),
+        narration: "",
+        lines: result.lines,
+        quantities: result.lines.map((line) => String(line.remainingQuantity)),
+      });
+    } catch (returnError) {
+      setError(getErrorMessage(returnError));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitReturn(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!user || !returnState) {
+      return;
+    }
+    const lines = returnState.lines
+      .map((line, index) => ({
+        sourceLineIndex: line.sourceLineIndex,
+        quantity: Number(returnState.quantities[index] ?? 0),
+      }))
+      .filter((line) => line.quantity > 0);
+    if (lines.length === 0) {
+      setError("Enter a return quantity for at least one item.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      const token = await user.getIdToken();
+      const result = await apiFetch<{
+        number: string;
+        returnedMinor: number;
+        creditedMinor: number;
+      }>(token, `/api/invoices/${returnState.id}/return`, {
+        method: "POST",
+        body: JSON.stringify({
+          date: returnState.date,
+          narration: returnState.narration,
+          lines,
+        }),
+      });
+      setNotice(
+        `Credit note ${result.number} posted. Customer balance reduced by ${formatMoney(result.returnedMinor)}; stock returned to Main.`,
+      );
+      setReturnState(null);
+      await load();
+    } catch (returnError) {
+      setError(getErrorMessage(returnError));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <AppShell
       title="Invoices"
@@ -978,6 +1061,104 @@ function InvoicesContent() {
 
       <section className="glass-panel mt-6 rounded-2xl p-6">
         <h2 className="text-lg font-bold text-navy">Invoices</h2>
+        {returnState ? (
+          <form onSubmit={submitReturn} className="mt-5 rounded-xl border border-info/30 bg-info/5 p-4">
+            <p className="text-sm font-bold text-navy">
+              Return items from {returnState.number} · prices locked from the invoice
+            </p>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <label className="text-sm font-semibold text-navy">
+                Return date
+                <input
+                  type="date"
+                  value={returnState.date}
+                  onChange={(event) => setReturnState({ ...returnState, date: event.target.value })}
+                  className={inputClass}
+                  required
+                />
+              </label>
+              <label className="text-sm font-semibold text-navy">
+                Narration (optional)
+                <input
+                  value={returnState.narration}
+                  onChange={(event) => setReturnState({ ...returnState, narration: event.target.value })}
+                  className={inputClass}
+                />
+              </label>
+            </div>
+            <div className="mt-4 overflow-x-auto">
+              <table className="w-full min-w-[620px] text-left text-xs">
+                <thead>
+                  <tr className="border-b border-navy/10 uppercase text-navy/50">
+                    <th className="px-2 py-2">Item</th>
+                    <th className="px-2 py-2 text-right">Available</th>
+                    <th className="px-2 py-2 text-right">Source price</th>
+                    <th className="px-2 py-2 text-right">Return qty</th>
+                    <th className="px-2 py-2 text-right">Credit value</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {returnState.lines.map((line, index) => {
+                    const quantity = Number(returnState.quantities[index] ?? 0);
+                    return (
+                      <tr key={line.sourceLineIndex} className="border-b border-navy/5">
+                        <td className="px-2 py-2 font-semibold text-navy">{line.description}</td>
+                        <td className="px-2 py-2 text-right text-navy/70">{line.remainingQuantity}</td>
+                        <td className="px-2 py-2 text-right text-navy/70">
+                          {formatMoney(line.unitPriceMinor, "GHS")}
+                        </td>
+                        <td className="px-2 py-2 text-right">
+                          <input
+                            type="number"
+                            min="0"
+                            max={line.remainingQuantity}
+                            step="1"
+                            value={returnState.quantities[index] ?? ""}
+                            onChange={(event) =>
+                              setReturnState((current) =>
+                                current
+                                  ? {
+                                      ...current,
+                                      quantities: current.quantities.map((value, i) =>
+                                        i === index ? event.target.value : value,
+                                      ),
+                                    }
+                                  : current,
+                              )
+                            }
+                            className="ui-input w-24 rounded-lg px-2 py-1.5 text-right text-xs"
+                          />
+                        </td>
+                        <td className="px-2 py-2 text-right font-bold text-navy">
+                          {formatMoney(
+                            Math.round((line.totalMinor * quantity) / (line.quantity || 1)),
+                            "GHS",
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button
+                type="submit"
+                disabled={busy || !canWrite || !canApproveWaybill}
+                className="brand-gradient rounded-xl px-5 py-2.5 text-sm font-bold text-white disabled:opacity-60"
+              >
+                {busy ? "Posting…" : "Post credit note"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setReturnState(null)}
+                className="rounded-xl border border-navy/15 px-5 py-2.5 text-sm font-bold text-navy"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        ) : null}
         <div className="mt-4 overflow-x-auto">
           {invoices.length === 0 ? (
             <div className="ui-empty">
@@ -998,7 +1179,15 @@ function InvoicesContent() {
                 </tr>
               </thead>
               <tbody>
-                {invoices.map((invoice) => (
+                {invoices.map((invoice) => {
+                  const creditedMinor = Number(invoice.creditedMinor ?? 0);
+                  const outstandingMinor = Math.max(
+                    0,
+                    Number(invoice.totalMinor ?? 0) -
+                      creditedMinor -
+                      Number(invoice.amountPaidMinor ?? 0),
+                  );
+                  return (
                   <tr key={invoice.id} className="border-b border-navy/5 last:border-0">
                     <td className="px-3 py-3 font-bold text-navy">
                       <Link href={`/invoices/${invoice.id}`} className="hover:underline">{String(invoice.number ?? "")}</Link>
@@ -1013,6 +1202,11 @@ function InvoicesContent() {
                       <span className="rounded-full bg-navy/5 px-3 py-1 text-xs font-bold text-navy/60">{String(invoice.status ?? "")}</span>
                       {invoice.waybillNumber ? (
                         <span className="mt-1 block text-[11px] font-semibold text-info">{String(invoice.waybillNumber)}</span>
+                      ) : null}
+                      {creditedMinor > 0 ? (
+                        <span className="mt-1 block text-[11px] font-semibold text-navy/60">
+                          Credit note {formatMoney(creditedMinor, invoice.currency as Currency)} · outstanding {formatMoney(outstandingMinor, invoice.currency as Currency)}
+                        </span>
                       ) : null}
                     </td>
                     <td className="px-3 py-3">
@@ -1039,7 +1233,17 @@ function InvoicesContent() {
                             onClick={() => generateWaybill(invoice.id)}
                           />
                         ) : null}
-                        {canWrite && invoice.status !== "paid" && invoice.status !== "void" ? (
+                        {canWrite && canApproveWaybill && invoice.ledgerPosted === true && invoice.status !== "void" ? (
+                          <TableAction
+                            label="Credit note"
+                            tip="Posts a credit note linked to this invoice. Quantities are checked against items already returned and prices are copied from the original invoice."
+                            icon="return"
+                            tone="info"
+                            disabled={busy}
+                            onClick={() => openReturn(invoice)}
+                          />
+                        ) : null}
+                        {canWrite && invoice.status !== "paid" && invoice.status !== "void" && outstandingMinor > 0 ? (
                           <>
                             <select
                               value={paymentMethods[invoice.id] ?? "cash"}
@@ -1083,7 +1287,8 @@ function InvoicesContent() {
                       </div>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           )}
