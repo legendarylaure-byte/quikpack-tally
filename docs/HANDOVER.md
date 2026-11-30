@@ -4,9 +4,9 @@ Last updated: 2026-11-30 (final local workflow QA)
 
 ## Current state
 
-- Production is still served from `main` at `8a19e52`; production has not received the 2026-11-29/30 changes. Review branch: `feat/activity-guide-dev-review`, pushed to GitHub. The Purchase/Pay supplier, ledger, Day book and sales/receipt voucher work is committed at `4fe0fcb`.
+- Production is still served from `main` at `8a19e52`; production has not received the 2026-11-29/30 changes. Review branch: `feat/activity-guide-dev-review`. The Purchase/Pay supplier, ledger, Day book and sales/receipt voucher work is at `4fe0fcb`; the latest review commits are `6801691` (quota/waybill), `4820b72` (purchase enhancements) and `426e15c` (Cash & Bank book and docs).
 - Production is served from `main`; aliases are `tally.vyomai.cloud` and `quikpack-tally.vercel.app`. The deployment promoted on 2026-11-26 was `dpl_EKhGTUpBeNguJjxgB6CanXRbbyv2`. Later doc-only pushes create a new deployment ID — check Vercel for the active one.
-- Current client-review preview: `https://quikpack-tally-git-feat-activit-cd5a12-shekhar-phuyals-projects.vercel.app`, the stable branch alias for `feat/activity-guide-dev-review`. Exact deployment URL: `https://quikpack-tally-1g1wy3rpt-shekhar-phuyals-projects.vercel.app`. Preview env points to dev Firebase and has `NEXT_PUBLIC_DEMO_MODE=true` so the dashboard is fixture-first and does not depend on the shared dev Firestore read quota. Previous preview: `https://quikpack-tally-5c0v6ad88-shekhar-phuyals-projects.vercel.app`.
+- Current client-review preview: `https://quikpack-tally-git-feat-activit-cd5a12-shekhar-phuyals-projects.vercel.app`, the stable branch alias for `feat/activity-guide-dev-review`. Use the stable alias; each push creates a new exact deployment URL. Preview env points to dev Firebase and has `NEXT_PUBLIC_DEMO_MODE=true` so the dashboard is fixture-first and does not depend on the shared dev Firestore read quota. Previous exact preview URL: `https://quikpack-tally-1g1wy3rpt-shekhar-phuyals-projects.vercel.app`.
 - Preview SSO protection is **off temporarily** for the client demo. The preview link opens the app login directly; original scope was `prod_deployment_urls_and_all_previews`. Every preview URL on this project is reachable without a Vercel login until SSO is re-enabled.
 - Demo users are dev-only. Credentials were shared separately and must not be reused in production.
 - Production Firebase is `quikpack-tally-prod`; dev Firebase is `quikpack-tally-dev-787fd`.
@@ -52,6 +52,20 @@ Last updated: 2026-11-30 (final local workflow QA)
   - Browser console showed only React DevTools/HMR notices, one transient Firestore QUIC error and one `401` from an intentionally expired token probe; no new app errors.
 - After commit `4fe0fcb`, Vercel Preview build `dpl_6EGSPa6uKA6hhqQjRS9efH5yftxX` reached `Ready`. Browser QA on the stable branch alias confirmed login without Vercel SSO, the Purchase nav item, `/purchases` options/post button, Reports Ledger → Everpack with purchase/payment and zero closing balance, and Day book rows. Console output contained only Vercel toolbar CSP notices and marketing-image preload warnings.
 - QA changes above are dev Firebase data only. No production data or deployment was touched. Imported WhatsApp prices remain unconfirmed until accountant approval.
+
+## Purchase enhancements, Cash & Bank book and quota fixes (2026-11-30)
+
+- Posted purchases now use a dedicated `PURCHASE INVOICE` PDF. The PDF carries the company header, supplier, separate VAT/NHIL/GETFund lines, totals and the unpaid balance.
+- Purchase lines can price tax exclusively or inclusively using the effective rates in **Masters → Tax rates**. The preview recalculates immediately when the mode changes.
+- The Purchase page reuses the invoice-style party picker. Typing filters suppliers, and an admin can add a supplier from the picker without leaving the page.
+- **All purchases** mirrors the Invoices table, adds supplier/date filters and total/paid/balance/status columns, links to AP aging and the supplier ledger, and supports partial or full payments from Cash or Bank.
+- Reports gained **Cash & Bank book**, with separate Cash and Bank sections and running balances. `/reports?report=…`, `partyId` and `accountId` deep links open the requested report.
+- Firestore quota mitigation now uses short reads, immediate fallback on `RESOURCE_EXHAUSTED`, short-lived demo caching, cache invalidation on writes, and fewer duplicate reads. In demo mode, writes and number allocation also fall back instead of failing the request.
+- Waybill generation no longer loses the request to a quota timeout. It reuses the invoice already read by the endpoint, writes the waybill number once, and logs the download/approval compactly.
+- Local browser QA on `http://localhost:3000` confirmed: purchase PDF filename `PV-DEMO-1001-purchase-invoice.pdf` and PDF text `PURCHASE INVOICE`, VAT, NHIL, GETFund and Balance; tax preview changing from `34.86 + 6.97 tax = 41.83` to inclusive `29.05 + 5.81 tax = 34.86`; supplier search and admin quick-add; partial payment `PMT-202611-0001` of GH₵ 100.00 leaving GH₵ 3,100.00; supplier/date filters clearing correctly; AP aging and supplier ledger deep links; Cash & Bank book and report deep links.
+- Waybill QA: the original `invoice-demo-1001` request hit dev Firestore quota; after the fixes, browser downloads for `INV-DEMO-1002` returned `200`, filename `WB-2026-INV-DEMO-1002.pdf`, header `x-waybill-number: WB-2026-INV-DEMO-1002`, and a second click reused the same waybill number.
+- Mobile QA at `390×844`: `/purchases` and `/reports?report=cash-book` had no horizontal overflow; current console error count was zero.
+- Temporary QA admin `qa.verify2@quikpack.local` was deleted and `.qa-temp-user.mjs` and `.playwright-mcp/` were removed. A `QA Test Supplier` dev party may still exist because the cleanup query hit the Firestore quota; remove it manually when quota recovers. No production data was touched.
 
 ## Included in the release and demo
 

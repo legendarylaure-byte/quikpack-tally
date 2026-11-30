@@ -8,9 +8,11 @@ Date: ____________________  Client: ____________________
 2. Accounts, parties and items — CSV import available
 3. Stock in, stock movements and low-stock alerts
 4. Purchase, payment and receipt vouchers — reversals, not silent edits
-5. Branded invoice with VAT / NHIL / GETFund lines and PDF download
-6. Trial balance, P&L, balance sheet, VAT, AR/AP and day book
-7. Audit log and full JSON/CSV export
+5. Purchase Invoice PDF, tax-exclusive/tax-inclusive pricing and supplier picker with admin quick-add
+6. All-purchases list with paid/balance/status, supplier/date filters, AP aging and supplier ledger links
+7. Branded invoice with VAT / NHIL / GETFund lines, PDF and waybill download
+8. Trial balance, P&L, balance sheet, VAT, AR/AP, Cash & Bank book and day book
+9. Audit log and full JSON/CSV export
 
 ## What we need from you before go-live
 

@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
 import { AuthGuard } from "@/components/auth-guard";
 import { useAuth } from "@/components/auth-provider";
@@ -19,6 +20,7 @@ const REPORTS = [
   { key: "ar-ap", label: "AR / AP Aging" },
   { key: "stock", label: "Stock Movement" },
   { key: "cashflow", label: "Cashflow (lite)" },
+  { key: "cash-book", label: "Cash & Bank book" },
   { key: "ledger", label: "Ledger" },
   { key: "day-book", label: "Day book — all transactions" },
 ] as const;
@@ -131,9 +133,15 @@ function DataView({ value }: { value: Json }) {
 
 function ReportsContent() {
   const { user } = useAuth();
-  const [type, setType] = useState<string>("day-book");
-  const [accountId, setAccountId] = useState("");
-  const [partyId, setPartyId] = useState("");
+  const searchParams = useSearchParams();
+  const requestedType = searchParams.get("report");
+  const [type, setType] = useState<string>(
+    requestedType && REPORTS.some((item) => item.key === requestedType)
+      ? requestedType
+      : "day-book",
+  );
+  const [accountId, setAccountId] = useState(searchParams.get("accountId") ?? "");
+  const [partyId, setPartyId] = useState(searchParams.get("partyId") ?? "");
   const [accounts, setAccounts] = useState<Option[]>([]);
   const [parties, setParties] = useState<Option[]>([]);
   const [report, setReport] = useState<Json | null>(null);
@@ -309,6 +317,11 @@ function ReportsContent() {
             Every posted voucher and invoice in date order. This is the one report that shows all work.
           </p>
         ) : null}
+        {type === "cash-book" ? (
+          <p className="mt-2 text-sm text-navy/60">
+            Cash and Bank movements with a running balance for each account, including opening balances.
+          </p>
+        ) : null}
         {type === "ledger" && partyId && Array.isArray(report) ? (
           <div className="mt-3 rounded-xl bg-brand/10 p-4 text-sm text-navy/75">
             {(() => {
@@ -343,10 +356,12 @@ function ReportsContent() {
 
 export default function ReportsPage() {
   return (
-    <AuthGuard>
-      <FeatureGuard feature="reports">
-        <ReportsContent />
-      </FeatureGuard>
-    </AuthGuard>
+    <Suspense fallback={<p className="p-8 text-sm text-navy/65">Loading reports…</p>}>
+      <AuthGuard>
+        <FeatureGuard feature="reports">
+          <ReportsContent />
+        </FeatureGuard>
+      </AuthGuard>
+    </Suspense>
   );
 }

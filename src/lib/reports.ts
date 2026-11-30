@@ -464,6 +464,72 @@ export function cashflowLite(vouchers: Voucher[]): {
   };
 }
 
+export interface CashBookRow {
+  account: string;
+  date: string;
+  voucherNumber: string;
+  party: string;
+  source: string;
+  narration: string;
+  cashInMinor: number;
+  cashOutMinor: number;
+  balanceMinor: number;
+}
+
+export function cashBook(
+  vouchers: Voucher[],
+  accounts: Account[],
+  parties: Party[] = [],
+): CashBookRow[] {
+  const cashAccounts = accounts.filter(
+    (account) =>
+      account.code === "1000" ||
+      account.code === "1100" ||
+      /cash|bank/i.test(account.name),
+  );
+  const balances = new Map<string, number>();
+  for (const account of cashAccounts) {
+    balances.set(String(account.id ?? ""), num(account.openingBalanceMinor));
+  }
+  const rows: CashBookRow[] = [];
+  const sorted = vouchers
+    .filter(isActive)
+    .slice()
+    .sort((a, b) => voucherDateOrder(a, b));
+  for (const voucher of sorted) {
+    const party = parties.find((candidate) => candidate.id === voucher.partyId);
+    for (const line of voucher.lines ?? []) {
+      const account = cashAccounts.find((candidate) => candidate.id === line.accountId);
+      if (!account) {
+        continue;
+      }
+      const key = String(account.id ?? "");
+      const cashInMinor = num(line.debitMinor);
+      const cashOutMinor = num(line.creditMinor);
+      const balanceMinor =
+        (balances.get(key) ?? 0) + cashInMinor - cashOutMinor;
+      balances.set(key, balanceMinor);
+      rows.push({
+        account: account.name,
+        date: voucher.date,
+        voucherNumber: voucher.number,
+        party: party?.name ?? String(voucher.partyId ?? ""),
+        source: voucher.type,
+        narration: voucher.narration,
+        cashInMinor,
+        cashOutMinor,
+        balanceMinor,
+      });
+    }
+  }
+  return rows.sort(
+    (a, b) =>
+      a.account.localeCompare(b.account) ||
+      a.date.localeCompare(b.date) ||
+      a.voucherNumber.localeCompare(b.voucherNumber),
+  );
+}
+
 function voucherDateOrder(a: Voucher, b: Voucher): number {
   const byDate = String(a.date).localeCompare(String(b.date));
   if (byDate) {

@@ -2,15 +2,17 @@
 
 Use the **admin** or **accountant** demo login. Cashier cannot see Reports by default, and viewer/auditor cannot post.
 
-1. Open **Purchase**.
-2. Confirm **Everpack** is the supplier, choose an item, enter quantity and unit cost, then select **Post purchase**.
-3. Copy the purchase number from the success message.
-4. In **Pay supplier**, enter the purchase amount and select **Pay Everpack**.
-5. Open **Reports → Ledger**.
-6. Select **Everpack** as the party. Confirm the purchase and the cash payment appear with a running balance of zero after both are posted.
-7. Clear the party filter, then select the **Purchases** account. Confirm the purchase debit matches the purchase amount.
-8. Select the **Cash** account. Confirm the cash payment credit appears.
-9. Open **Day book — all transactions**. Confirm the purchase, the supplier payment and the sales/invoice records are all listed.
-10. Use **Download CSV** on each ledger and the day book. Downloads appear in the Activity log.
+1. Open **Purchase**. Type part of a supplier name to confirm the picker filters as you type. An admin can also choose **＋ New supplier…** and add one from this screen.
+2. Choose an item and quantity. Compare the preview with **Price mode** set to **Tax exclusive** and **Tax inclusive**; VAT, NHIL and GETFund come from **Masters → Tax rates**.
+3. Post the purchase with tax-exclusive prices. Copy the purchase number from the success message.
+4. Open **All purchases**. Filter by the supplier and date, then confirm the row shows the total, paid amount, balance and status.
+5. Click **Purchase PDF** on the posted row. Confirm the PDF title is **PURCHASE INVOICE**, the tax lines are separate, and the balance is shown.
+6. Click **Pay**, enter part of the balance, choose **Cash**, then post. Confirm the row becomes **Partially paid** and the balance drops by that amount.
+7. Use **AP aging** and **Supplier ledger** in Actions. Confirm the unpaid amount is aged and the ledger shows the purchase credit and payment debit with a running balance.
+8. Open **Reports → Cash & Bank book**. Confirm the payment appears in the Cash section and that each section has its own running balance.
+9. Open **Day book — all transactions**. Confirm the purchase voucher, supplier payment, invoice and sales/receipt records are listed. Use **Download CSV** and find the download in the Activity log.
+10. Open **Invoices** and click **Waybill** on an unsent invoice. Confirm the PDF downloads, the invoice becomes sent, and the sales voucher is not posted twice on a second click.
+11. Use **Record full payment** on an invoice, choose **Bank**, and confirm the receipt voucher and paid status.
+12. Open **Activity log**. Confirm the purchase posting, payment, PDF, waybill and CSV export are recorded.
 
 Imported WhatsApp catalogue prices remain unconfirmed until the accountant approves them; they are not used as posted accounting values in this script.

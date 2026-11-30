@@ -16,6 +16,7 @@ import {
   accountLedger,
   arApAging,
   balanceSheet,
+  cashBook,
   cashflowLite,
   dayBook,
   partyLedger,
@@ -35,6 +36,7 @@ const REPORTS = [
   "ar-ap",
   "stock",
   "cashflow",
+  "cash-book",
   "ledger",
   "day-book",
 ] as const;
@@ -101,6 +103,9 @@ export async function GET(request: Request, context: Context) {
         break;
       case "cashflow":
         data = cashflowLite(vouchers);
+        break;
+      case "cash-book":
+        data = cashBook(vouchers, accounts, parties);
         break;
       case "ledger": {
         const partyId = params.get("partyId") ?? "";

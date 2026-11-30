@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { stockMovementReport } from "./reports";
+import { cashBook, stockMovementReport } from "./reports";
 
 test("stock report falls back to the item reorder level", () => {
   const rows = stockMovementReport(
@@ -10,4 +10,49 @@ test("stock report falls back to the item reorder level", () => {
   );
   assert.equal(rows[0].name, "Everpack Carton");
   assert.equal(rows[0].reorderLevel, 5);
+});
+
+test("cash and bank book keeps a running balance per account", () => {
+  const rows = cashBook(
+    [
+      {
+        id: "v1",
+        number: "RV-1",
+        type: "receipt",
+        date: "2026-11-30",
+        narration: "Cash received",
+        currency: "GHS",
+        exchangeRate: 1,
+        baseAmountGhsMinor: 5000,
+        lines: [{ accountId: "cash", debitMinor: 5000, creditMinor: 0 }],
+        totalDebitMinor: 5000,
+        totalCreditMinor: 5000,
+        status: "posted",
+      },
+      {
+        id: "v2",
+        number: "PMT-1",
+        type: "payment",
+        date: "2026-11-30",
+        narration: "Bank paid",
+        currency: "GHS",
+        exchangeRate: 1,
+        baseAmountGhsMinor: 2000,
+        lines: [{ accountId: "bank", debitMinor: 0, creditMinor: 2000 }],
+        totalDebitMinor: 2000,
+        totalCreditMinor: 2000,
+        status: "posted",
+      },
+    ] as never,
+    [
+      { id: "cash", code: "1000", name: "Cash", openingBalanceMinor: 1000 } as never,
+      { id: "bank", code: "1100", name: "Bank", openingBalanceMinor: 8000 } as never,
+    ],
+  );
+  const cash = rows.find((row) => row.account === "Cash");
+  const bank = rows.find((row) => row.account === "Bank");
+  assert.equal(cash?.cashInMinor, 5000);
+  assert.equal(cash?.balanceMinor, 6000);
+  assert.equal(bank?.cashOutMinor, 2000);
+  assert.equal(bank?.balanceMinor, 6000);
 });
