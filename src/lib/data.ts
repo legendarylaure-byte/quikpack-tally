@@ -17,6 +17,7 @@ import {
   isFirestoreQuotaError,
   patchFallbackRecord,
   rememberFallbackRecord,
+  requireFallbackRecord,
   skipFirestoreReads,
 } from "./demo-fallback";
 import { withFirestoreReadTimeout } from "./firestore-read";
@@ -271,12 +272,6 @@ function activityFor(
   };
 }
 
-function fallbackRecordExists(name: DataCollection, id: string): boolean {
-  return fallbackRecords(name).some(
-    (row) => row.id === id && row.deleted !== true,
-  );
-}
-
 export async function createDoc(
   name: DataCollection,
   data: Record<string, unknown>,
@@ -346,9 +341,10 @@ export async function updateDoc(
   const actor = writeActor(uid);
   const activity = activityFor(name, id, uid, "update", options);
   const fallback = () => {
-    if (!DEMO_FALLBACK || !fallbackRecordExists(name, id)) {
+    if (!DEMO_FALLBACK) {
       return false;
     }
+    requireFallbackRecord(name, id);
     patchFallbackRecord(name, id, patch);
     if (activity) {
       void logActivityAsync(activity.actor, activity.event);
@@ -403,9 +399,10 @@ export async function deleteDoc(
   const actor = writeActor(uid);
   const activity = activityFor(name, id, uid, "delete", options);
   const fallback = () => {
-    if (!DEMO_FALLBACK || !fallbackRecordExists(name, id)) {
+    if (!DEMO_FALLBACK) {
       return false;
     }
+    requireFallbackRecord(name, id);
     deleteFallbackRecord(name, id);
     if (activity) {
       void logActivityAsync(activity.actor, activity.event);

@@ -9,9 +9,10 @@ import {
   firestoreQuotaHit,
   isFirestoreQuotaError,
   patchFallbackRecord,
+  requireFallbackRecord,
   skipFirestoreReads,
 } from "@/lib/demo-fallback";
-import { getErrorMessage } from "@/lib/errors";
+import { errorStatus, getErrorMessage } from "@/lib/errors";
 import { getAdminDb } from "@/lib/firebase-admin";
 import { postInvoiceSalesVoucher } from "@/lib/invoice-ledger";
 import { canChangeInvoiceStatus } from "@/lib/invoice-status";
@@ -161,11 +162,12 @@ export async function GET(request: Request, context: Context) {
         updatedAt: now,
         updatedBy: member.uid,
       };
+      const statusPatch: Record<string, unknown> = {};
       if (invoice.status === "draft") {
         if (!canChangeInvoiceStatus(invoice.status, "sent")) {
           throw new Error("This invoice cannot be posted.");
         }
-        patch.status = "sent";
+        statusPatch.status = "sent";
       }
       const activity = {
         action: "invoice.waybill",
@@ -176,7 +178,8 @@ export async function GET(request: Request, context: Context) {
         meta: { invoice: invoice.number, generated: true },
       } as const;
       if (DEMO_FALLBACK && skipFirestoreReads()) {
-        patchFallbackRecord("invoices", id, patch);
+        requireFallbackRecord("invoices", id);
+        patchFallbackRecord("invoices", id, { ...patch, ...statusPatch });
         void logActivityAsync(actor, activity);
       } else {
         const ref = collectionRef("invoices").doc(id);
@@ -190,13 +193,14 @@ export async function GET(request: Request, context: Context) {
             if (current.status === "void") {
               throw new Error("Void invoices cannot have a waybill.");
             }
+            const currentStatusPatch: Record<string, unknown> = {};
             if (current.status === "draft") {
               if (!canChangeInvoiceStatus(current.status, "sent")) {
                 throw new Error("This invoice cannot be posted.");
               }
-              patch.status = "sent";
+              currentStatusPatch.status = "sent";
             }
-            transaction.update(ref, patch);
+            transaction.update(ref, { ...patch, ...currentStatusPatch });
             writeActivity(transaction, actor, activity);
           });
         } catch (error) {
@@ -204,11 +208,12 @@ export async function GET(request: Request, context: Context) {
             throw error;
           }
           firestoreQuotaHit(error);
-          patchFallbackRecord("invoices", id, patch);
+          requireFallbackRecord("invoices", id);
+          patchFallbackRecord("invoices", id, { ...patch, ...statusPatch });
           void logActivityAsync(actor, activity);
         }
       }
-      Object.assign(invoice, patch);
+      Object.assign(invoice, patch, statusPatch);
     }
 
     if (!generated) {
@@ -242,6 +247,9 @@ export async function GET(request: Request, context: Context) {
       },
     });
   } catch (error) {
-    return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
+    return NextResponse.json(
+      { error: getErrorMessage(error) },
+      { status: errorStatus(error) },
+    );
   }
 }

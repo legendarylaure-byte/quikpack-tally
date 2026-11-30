@@ -4,6 +4,7 @@ import itemsData from "../../scripts/demo-items.json";
 import { activityCategory, activityLabel } from "./activity-labels";
 import type { DataCollection } from "./collections";
 import { getDashboardFixtures } from "./dashboard.fixtures";
+import { ServiceUnavailableError } from "./errors";
 import { DEMO_FIXTURE_MODE, DEMO_MODE } from "./demo-mode";
 import { MAIN_COMPANY_ID } from "./permissions";
 
@@ -166,6 +167,18 @@ export function getDemoRecords(): DemoRecords {
 
 export function fallbackRecords(name: DataCollection): Record<string, unknown>[] {
   return getDemoRecords()[name] ?? [];
+}
+
+export function fallbackRecordExists(name: DataCollection, id: string): boolean {
+  return fallbackRecords(name).some(
+    (row) => row.id === id && row.deleted !== true,
+  );
+}
+
+export function requireFallbackRecord(name: DataCollection, id: string): void {
+  if (!fallbackRecordExists(name, id)) {
+    throw new ServiceUnavailableError();
+  }
 }
 
 export function rememberFallbackRecord(

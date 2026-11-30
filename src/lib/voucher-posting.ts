@@ -5,7 +5,13 @@ import {
 } from "firebase-admin/firestore";
 import { writeActivity, type ActivityActor } from "./activity";
 import { collectionRef, invalidateDataCache } from "./data";
-import { DEMO_FALLBACK, rememberFallbackRecord } from "./demo-fallback";
+import {
+  DEMO_FALLBACK,
+  firestoreQuotaHit,
+  isFirestoreQuotaError,
+  rememberFallbackRecord,
+  skipFirestoreReads,
+} from "./demo-fallback";
 import type { Voucher, VoucherItemLine } from "./domain";
 import { getAdminDb } from "./firebase-admin";
 import { MAIN_COMPANY_ID } from "./permissions";
@@ -73,100 +79,114 @@ export async function writeVoucherWithStock(
   itemLines: VoucherItemLine[],
   actor: ActivityActor,
   sourceVoucherId?: string,
+  guard?: (transaction: Transaction) => Promise<void>,
 ) {
   const db = getAdminDb();
   const voucherRef = collectionRef("vouchers").doc();
   const uid = actor.uid;
   const action = sourceVoucherId ? "voucher.reverse" : `voucher.${voucher.type}.post`;
 
-  await db.runTransaction(async (transaction) => {
-    const states = new Map<string, StockState>();
-    for (const line of itemLines) {
-      const key = stockKey(line);
-      let state = states.get(key);
-      if (!state) {
-        state = await loadStock(transaction, line);
-        states.set(key, state);
-      }
-      applyStockLine(state, line);
-    }
+  if (!DEMO_FALLBACK || !skipFirestoreReads()) {
+    try {
+      await db.runTransaction(async (transaction) => {
+        if (guard) {
+          await guard(transaction);
+        }
+        const states = new Map<string, StockState>();
+        for (const line of itemLines) {
+          const key = stockKey(line);
+          let state = states.get(key);
+          if (!state) {
+            state = await loadStock(transaction, line);
+            states.set(key, state);
+          }
+          applyStockLine(state, line);
+        }
 
-    transaction.set(voucherRef, {
-      ...voucher,
-      companyId: MAIN_COMPANY_ID,
-      createdAt: FieldValue.serverTimestamp(),
-      createdBy: uid,
-      updatedAt: FieldValue.serverTimestamp(),
-      updatedBy: uid,
-    });
-    writeActivity(transaction, actor, {
-      action,
-      collection: "vouchers",
-      documentId: voucherRef.id,
-      number: voucher.number,
-      summary: sourceVoucherId
-        ? `Reversed voucher ${sourceVoucherId} with ${voucher.number}`
-        : `Posted ${voucher.type} voucher ${voucher.number}`,
-      meta: {
-        type: voucher.type,
-        totalMinor: voucher.totalDebitMinor,
-        lines: (voucher.lines ?? []).length,
-        stockMovements: itemLines.length,
-      },
-    });
-
-    for (const line of itemLines) {
-      const movementRef = collectionRef("stockMovements").doc();
-      const movement = voucherStockMovement(
-        line,
-        `Voucher ${voucher.number}`,
-        voucher.date,
-      );
-      transaction.set(movementRef, {
-        ...movement,
-        companyId: MAIN_COMPANY_ID,
-        createdAt: FieldValue.serverTimestamp(),
-        createdBy: uid,
-        updatedAt: FieldValue.serverTimestamp(),
-        updatedBy: uid,
-      });
-      const state = states.get(stockKey(line));
-      if (!state) {
-        continue;
-      }
-      transaction.set(
-        state.ref,
-        {
-          ...state.data,
-          itemId: line.itemId,
-          location: line.location,
-          quantity: state.quantity,
-          unitCostMinor: state.unitCostMinor,
-          reorderLevel: state.reorderLevel,
+        transaction.set(voucherRef, {
+          ...voucher,
           companyId: MAIN_COMPANY_ID,
-          ...(state.exists
-            ? {}
-            : {
-                createdAt: FieldValue.serverTimestamp(),
-                createdBy: uid,
-              }),
+          createdAt: FieldValue.serverTimestamp(),
+          createdBy: uid,
           updatedAt: FieldValue.serverTimestamp(),
           updatedBy: uid,
-        },
-        { merge: true },
-      );
-    }
+        });
+        writeActivity(transaction, actor, {
+          action,
+          collection: "vouchers",
+          documentId: voucherRef.id,
+          number: voucher.number,
+          summary: sourceVoucherId
+            ? `Reversed voucher ${sourceVoucherId} with ${voucher.number}`
+            : `Posted ${voucher.type} voucher ${voucher.number}`,
+          meta: {
+            type: voucher.type,
+            totalMinor: voucher.totalDebitMinor,
+            lines: (voucher.lines ?? []).length,
+            stockMovements: itemLines.length,
+          },
+        });
 
-    if (sourceVoucherId) {
-      const sourceRef = collectionRef("vouchers").doc(sourceVoucherId);
-      transaction.update(sourceRef, {
-        status: "reversed",
-        reversedBy: voucherRef.id,
-        updatedAt: FieldValue.serverTimestamp(),
-        updatedBy: uid,
+        for (const line of itemLines) {
+          const movementRef = collectionRef("stockMovements").doc();
+          const movement = voucherStockMovement(
+            line,
+            `Voucher ${voucher.number}`,
+            voucher.date,
+          );
+          transaction.set(movementRef, {
+            ...movement,
+            companyId: MAIN_COMPANY_ID,
+            createdAt: FieldValue.serverTimestamp(),
+            createdBy: uid,
+            updatedAt: FieldValue.serverTimestamp(),
+            updatedBy: uid,
+          });
+          const state = states.get(stockKey(line));
+          if (!state) {
+            continue;
+          }
+          transaction.set(
+            state.ref,
+            {
+              ...state.data,
+              itemId: line.itemId,
+              location: line.location,
+              quantity: state.quantity,
+              unitCostMinor: state.unitCostMinor,
+              reorderLevel: state.reorderLevel,
+              companyId: MAIN_COMPANY_ID,
+              ...(state.exists
+                ? {}
+                : {
+                    createdAt: FieldValue.serverTimestamp(),
+                    createdBy: uid,
+                  }),
+              updatedAt: FieldValue.serverTimestamp(),
+              updatedBy: uid,
+            },
+            { merge: true },
+          );
+        }
+
+        if (sourceVoucherId) {
+          const sourceRef = collectionRef("vouchers").doc(sourceVoucherId);
+          transaction.update(sourceRef, {
+            status: "reversed",
+            reversedBy: voucherRef.id,
+            updatedAt: FieldValue.serverTimestamp(),
+            updatedBy: uid,
+          });
+        }
       });
+    } catch (error) {
+      if (!DEMO_FALLBACK || !isFirestoreQuotaError(error)) {
+        throw error;
+      }
+      // shortcut: quota-blocked demo vouchers live only in memory, upgrade when Firestore is on Blaze.
+      firestoreQuotaHit(error);
     }
-  });
+  }
 
   if (DEMO_FALLBACK) {
     rememberFallbackRecord("vouchers", {

@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fallbackRecords, rememberFallbackRecord } from "./demo-fallback";
+import { ServiceUnavailableError } from "./errors";
+import {
+  fallbackRecords,
+  rememberFallbackRecord,
+  requireFallbackRecord,
+} from "./demo-fallback";
 
 test("demo fallback remembers records created while Firestore reads are blocked", () => {
   const name = `QA Fallback ${Date.now()}`;
@@ -9,6 +14,13 @@ test("demo fallback remembers records created while Firestore reads are blocked"
     fallbackRecords("parties").some(
       (party) => party.id === "party-fallback-test" && party.name === name,
     ),
+  );
+});
+
+test("quota fallback refuses to patch a record it cannot see", () => {
+  assert.throws(
+    () => requireFallbackRecord("parties", "party-missing-qa"),
+    ServiceUnavailableError,
   );
 });
 
