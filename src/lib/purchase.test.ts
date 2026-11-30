@@ -4,6 +4,7 @@ import type { Voucher } from "./domain";
 import {
   calculatePurchase,
   filterPurchaseRows,
+  prepareVoucherPurchaseMeta,
   purchasePaymentTotal,
   purchaseRows,
 } from "./purchase";
@@ -34,6 +35,13 @@ test("tax-inclusive purchase keeps the entered total and backs out tax", () => {
   assert.equal(totals.totalMinor, 10000);
   assert.ok(totals.subtotalMinor < totals.grossMinor);
   assert.equal(totals.subtotalMinor + totals.totalTaxMinor, totals.totalMinor);
+});
+
+test("generic voucher metadata rejects purchase links", () => {
+  assert.throws(
+    () => prepareVoucherPurchaseMeta({ purchaseVoucherId: "pv1" }, "payment"),
+    /Use Pay supplier/,
+  );
 });
 
 test("purchase list derives paid and status from linked payment vouchers", () => {

@@ -33,6 +33,9 @@ export function prepareVoucherPurchaseMeta(
   type: string,
 ): VoucherPurchaseMeta {
   const meta: VoucherPurchaseMeta = {};
+  if (String(body.purchaseVoucherId ?? "").trim()) {
+    throw new Error("Use Pay supplier for purchase payments.");
+  }
   const reference = String(body.supplierInvoiceNumber ?? "").trim().slice(0, 120);
   if (reference) {
     meta.supplierInvoiceNumber = reference;
@@ -46,15 +49,6 @@ export function prepareVoucherPurchaseMeta(
       meta[field] = value;
     }
     meta.priceIncludesTax = body.priceIncludesTax === true;
-  }
-  if (type === "payment") {
-    const purchaseVoucherId = String(body.purchaseVoucherId ?? "").trim();
-    if (purchaseVoucherId) {
-      if (purchaseVoucherId.length > 120) {
-        throw new Error("Invalid purchase link.");
-      }
-      meta.purchaseVoucherId = purchaseVoucherId;
-    }
   }
   return meta;
 }

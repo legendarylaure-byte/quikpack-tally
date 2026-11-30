@@ -1,12 +1,11 @@
 import { NextResponse } from "next/server";
 import { isIsoDate, readBody } from "@/lib/api-body";
 import { activityActor, requireMember } from "@/lib/api-member";
-import { listDocs } from "@/lib/data";
+import { collectionRef, listDocs } from "@/lib/data";
 import type { Account, Voucher } from "@/lib/domain";
-import { getErrorMessage } from "@/lib/errors";
+import { ConflictError, errorStatus, getErrorMessage } from "@/lib/errors";
 import { nextNumber } from "@/lib/numbering";
 import { purchasePaymentTotal } from "@/lib/purchase";
-import { StockPostingError } from "@/lib/stock-posting";
 import { writeVoucherWithStock } from "@/lib/voucher-posting";
 
 type Context = { params: Promise<{ id: string }> };
@@ -133,6 +132,38 @@ export async function POST(request: Request, context: Context) {
       voucher,
       [],
       activityActor(member),
+      undefined,
+      async (transaction) => {
+        const purchaseRef = collectionRef("vouchers").doc(id);
+        const [currentSnapshot, paymentSnapshot] = await Promise.all([
+          transaction.get(purchaseRef),
+          transaction.get(
+            collectionRef("vouchers").where("purchaseVoucherId", "==", id),
+          ),
+        ]);
+        const current = currentSnapshot.data() as Voucher | undefined;
+        if (
+          !currentSnapshot.exists ||
+          current?.type !== "purchase" ||
+          current.status === "reversed"
+        ) {
+          throw new ConflictError("Purchase not found.");
+        }
+        const currentTotal = Number(
+          current.baseAmountGhsMinor || current.totalDebitMinor || 0,
+        );
+        const currentPaid = purchasePaymentTotal(
+          paymentSnapshot.docs.map(
+            (doc) => ({ ...doc.data(), id: doc.id }) as unknown as Voucher,
+          ),
+          id,
+        );
+        if (amountMinor > currentTotal - currentPaid) {
+          throw new ConflictError(
+            "Payment is greater than the outstanding balance.",
+          );
+        }
+      },
     );
     return NextResponse.json(
       {
@@ -144,7 +175,9 @@ export async function POST(request: Request, context: Context) {
       { status: 201 },
     );
   } catch (error) {
-    const status = error instanceof StockPostingError ? error.status : 500;
-    return NextResponse.json({ error: getErrorMessage(error) }, { status });
+    return NextResponse.json(
+      { error: getErrorMessage(error) },
+      { status: errorStatus(error) },
+    );
   }
 }
