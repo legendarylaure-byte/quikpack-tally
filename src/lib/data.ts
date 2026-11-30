@@ -10,10 +10,14 @@ import { COMPANY_COLLECTIONS, GLOBAL_COLLECTIONS, type DataCollection } from "./
 import { getAdminDb } from "./firebase-admin";
 import {
   DEMO_FALLBACK,
+  deleteFallbackRecord,
   fallbackRecords,
   firestoreQuotaHit,
+  patchFallbackRecord,
+  rememberFallbackRecord,
   skipFirestoreReads,
 } from "./demo-fallback";
+import { withFirestoreReadTimeout } from "./firestore-read";
 import { MAIN_COMPANY_ID } from "./permissions";
 
 export { COMPANY_COLLECTIONS, GLOBAL_COLLECTIONS };
@@ -43,6 +47,54 @@ export function serialize<T extends Record<string, unknown>>(data: T) {
 }
 
 type StoredRecord = Record<string, unknown> & { id: string };
+
+interface CacheEntry {
+  at: number;
+  value: StoredRecord | StoredRecord[] | null;
+}
+
+const readCache = new Map<string, CacheEntry>();
+const MASTER_COLLECTIONS = new Set<DataCollection>([
+  "accounts",
+  "parties",
+  "items",
+  "settings",
+  "taxRates",
+  "exchangeRates",
+  "catalogue",
+]);
+
+function cachedRead<T extends StoredRecord | StoredRecord[] | null>(
+  key: string,
+  name: DataCollection,
+  read: () => Promise<T>,
+): Promise<T> {
+  if (!DEMO_FALLBACK) {
+    return read();
+  }
+  const hit = readCache.get(key);
+  const ttl = MASTER_COLLECTIONS.has(name) ? 30_000 : 3_000;
+  if (hit && Date.now() - hit.at < ttl) {
+    return Promise.resolve(hit.value as T);
+  }
+  return read().then((value) => {
+    readCache.set(key, { at: Date.now(), value });
+    return value;
+  });
+}
+
+export function invalidateDataCache(name?: DataCollection): void {
+  if (!name) {
+    readCache.clear();
+    return;
+  }
+  const prefix = ":" + name + ":";
+  for (const key of readCache.keys()) {
+    if (key.includes(prefix)) {
+      readCache.delete(key);
+    }
+  }
+}
 
 function toRecord(snapshot: {
   id: string;
@@ -105,17 +157,23 @@ export async function listDocs(
   if (options?.limit) {
     query = query.limit(options.limit) as typeof query;
   }
-  try {
-    const snapshot = await query.get();
-    return snapshot.docs
-      .filter((doc) => doc.data().deleted !== true)
-      .map((doc) => toRecord(doc));
-  } catch (error) {
-    if (!canUseFallback(name, error)) {
-      throw error;
-    }
-    return fallbackList(name, options);
-  }
+  return cachedRead(
+    `list:${name}:${JSON.stringify(options ?? {})}`,
+    name,
+    async () => {
+      try {
+        const snapshot = await withFirestoreReadTimeout(query.get());
+        return snapshot.docs
+          .filter((doc) => doc.data().deleted !== true)
+          .map((doc) => toRecord(doc));
+      } catch (error) {
+        if (!canUseFallback(name, error)) {
+          throw error;
+        }
+        return fallbackList(name, options);
+      }
+    },
+  );
 }
 
 export async function queryDocs(
@@ -126,17 +184,25 @@ export async function queryDocs(
   if (skipFirestoreReads() && canUseFallback(name)) {
     return fallbackList(name).filter((row) => row[field] === value);
   }
-  try {
-    const snapshot = await collectionRef(name).where(field, "==", value).get();
-    return snapshot.docs
-      .filter((doc) => doc.data().deleted !== true)
-      .map((doc) => toRecord(doc));
-  } catch (error) {
-    if (!canUseFallback(name, error)) {
-      throw error;
-    }
-    return fallbackList(name).filter((row) => row[field] === value);
-  }
+  return cachedRead(
+    `query:${name}:${field}:${JSON.stringify(value)}`,
+    name,
+    async () => {
+      try {
+        const snapshot = await withFirestoreReadTimeout(
+          collectionRef(name).where(field, "==", value).get(),
+        );
+        return snapshot.docs
+          .filter((doc) => doc.data().deleted !== true)
+          .map((doc) => toRecord(doc));
+      } catch (error) {
+        if (!canUseFallback(name, error)) {
+          throw error;
+        }
+        return fallbackList(name).filter((row) => row[field] === value);
+      }
+    },
+  );
 }
 
 export async function getDoc(
@@ -146,18 +212,26 @@ export async function getDoc(
   if (skipFirestoreReads() && canUseFallback(name)) {
     return fallbackList(name).find((row) => row.id === id) ?? null;
   }
-  try {
-    const snapshot = await collectionRef(name).doc(id).get();
-    if (!snapshot.exists || snapshot.data()?.deleted === true) {
-      return null;
-    }
-    return toRecord(snapshot);
-  } catch (error) {
-    if (!canUseFallback(name, error)) {
-      throw error;
-    }
-    return fallbackList(name).find((row) => row.id === id) ?? null;
-  }
+  return cachedRead(
+    `get:${name}:${id}`,
+    name,
+    async () => {
+      try {
+        const snapshot = await withFirestoreReadTimeout(
+          collectionRef(name).doc(id).get(),
+        );
+        if (!snapshot.exists || snapshot.data()?.deleted === true) {
+          return null;
+        }
+        return toRecord(snapshot);
+      } catch (error) {
+        if (!canUseFallback(name, error)) {
+          throw error;
+        }
+        return fallbackList(name).find((row) => row.id === id) ?? null;
+      }
+    },
+  );
 }
 
 export interface ActivityWriteOptions {
@@ -221,6 +295,10 @@ export async function createDoc(
     writeActivity(batch, activity.actor, activity.event);
   }
   await batch.commit();
+  if (DEMO_FALLBACK) {
+    rememberFallbackRecord(name, { id: ref.id, ...data, ...companyField });
+  }
+  invalidateDataCache(name);
   return ref.id;
 }
 
@@ -252,6 +330,10 @@ export async function updateDoc(
     writeActivity(batch, activity.actor, activity.event);
   }
   await batch.commit();
+  if (DEMO_FALLBACK) {
+    patchFallbackRecord(name, id, patch);
+  }
+  invalidateDataCache(name);
   return true;
 }
 
@@ -282,6 +364,10 @@ export async function deleteDoc(
     writeActivity(batch, activity.actor, activity.event);
   }
   await batch.commit();
+  if (DEMO_FALLBACK) {
+    deleteFallbackRecord(name, id);
+  }
+  invalidateDataCache(name);
   return true;
 }
 

@@ -4,7 +4,8 @@ import {
   type Transaction,
 } from "firebase-admin/firestore";
 import { writeActivity, type ActivityActor } from "./activity";
-import { collectionRef } from "./data";
+import { collectionRef, invalidateDataCache } from "./data";
+import { DEMO_FALLBACK, rememberFallbackRecord } from "./demo-fallback";
 import type { Voucher, VoucherItemLine } from "./domain";
 import { getAdminDb } from "./firebase-admin";
 import { MAIN_COMPANY_ID } from "./permissions";
@@ -167,5 +168,16 @@ export async function writeVoucherWithStock(
     }
   });
 
+  if (DEMO_FALLBACK) {
+    rememberFallbackRecord("vouchers", {
+      id: voucherRef.id,
+      ...voucher,
+      createdAt: voucher.date,
+      createdBy: uid,
+    });
+  }
+  invalidateDataCache("vouchers");
+  invalidateDataCache("stock");
+  invalidateDataCache("stockMovements");
   return { id: voucherRef.id };
 }

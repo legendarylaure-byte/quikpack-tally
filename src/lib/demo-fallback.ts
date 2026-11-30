@@ -170,5 +170,21 @@ export function rememberFallbackRecord(
   record: DemoRecord,
 ): void {
   const all = getDemoRecords();
-  all[name] = [record, ...(all[name] ?? [])];
+  all[name] = [record, ...(all[name] ?? []).filter((row) => row.id !== record.id)];
+}
+
+export function patchFallbackRecord(
+  name: DataCollection,
+  id: string,
+  patch: Record<string, unknown>,
+): void {
+  const all = getDemoRecords();
+  const existing = (all[name] ?? []).find((row) => row.id === id);
+  if (existing) {
+    Object.assign(existing, patch);
+  }
+}
+
+export function deleteFallbackRecord(name: DataCollection, id: string): void {
+  patchFallbackRecord(name, id, { deleted: true });
 }

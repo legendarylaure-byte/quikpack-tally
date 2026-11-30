@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { actorFromUser, type ActivityActor } from "./activity";
 import { getAdminAuth, getAdminDb } from "./firebase-admin";
+import { withFirestoreReadTimeout } from "./firestore-read";
 import {
   DEMO_FALLBACK,
   demoMembershipForEmail,
@@ -88,12 +89,14 @@ export async function requireMember(
   }
 
   try {
-    const snapshot = await getAdminDb()
-      .collection("companyUsers")
-      .doc(MAIN_COMPANY_ID)
-      .collection("users")
-      .doc(decoded.uid)
-      .get();
+    const snapshot = await withFirestoreReadTimeout(
+      getAdminDb()
+        .collection("companyUsers")
+        .doc(MAIN_COMPANY_ID)
+        .collection("users")
+        .doc(decoded.uid)
+        .get(),
+    );
 
     const data = snapshot.data();
     const membership = toMembership(data ?? {});
