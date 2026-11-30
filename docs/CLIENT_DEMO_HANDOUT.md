@@ -12,7 +12,8 @@ Date: ____________________  Client: ____________________
 6. All-purchases list with paid/balance/status, supplier/date filters, AP aging and supplier ledger links
 7. Branded invoice with VAT / NHIL / GETFund lines, PDF and waybill download
 8. Trial balance, P&L, balance sheet, VAT, AR/AP, Cash & Bank book and day book
-9. Audit log and full JSON/CSV export
+9. Source-linked debit notes and credit notes with partial returns, locked source prices, stock movement and corrected ledgers/tax
+10. Audit log and full JSON/CSV export
 
 ## What we need from you before go-live
 

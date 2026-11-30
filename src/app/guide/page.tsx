@@ -37,6 +37,7 @@ const STEPS: Step[] = [
       "Search for a supplier; admins can add a new one from the picker.",
       "Choose tax-exclusive or tax-inclusive prices. VAT, NHIL and GETFund come from Masters → Tax rates.",
       "Purchases is debited and Accounts payable is credited; stock moves in automatically.",
+      "Use Return items for a supplier return: the debit note is linked to this purchase and prices are locked to the original lines.",
       "Use Vouchers for journals and expenses. Corrections are made by reversing the voucher.",
     ],
     href: "/purchases",
@@ -49,6 +50,7 @@ const STEPS: Step[] = [
     bullets: [
       "Filter by supplier or date; the list shows total, paid, balance and status.",
       "Use Pay for a partial or full payment from Cash or Bank; the balance updates.",
+      "Returned amounts appear in the Returned column and reduce the balance; Pay cannot collect more than the balance after returns.",
       "Actions open AP aging or the supplier ledger. Purchases is debited and Accounts payable is credited at posting.",
     ],
     href: "/purchases",
@@ -74,6 +76,7 @@ const STEPS: Step[] = [
       "Pick an active customer from the customer picker.",
       "Add lines with description, quantity, unit price and tax category.",
       "Confirm the exchange rate for foreign currencies, then save the draft.",
+      "For customer returns, use Credit note on the posted invoice after the waybill. Prices are copied from the invoice and stock returns to Main.",
     ],
     href: "/invoices",
   },
@@ -98,6 +101,7 @@ const STEPS: Step[] = [
     bullets: [
       "Choose Cash or Bank; the system creates a payment record and receipt voucher together.",
       "Part payments and direct paid edits are intentionally blocked.",
+      "A credit note reduces the collectible amount first; a fully returned invoice cannot be marked paid.",
       "One invoice.pay_full activity event is written for the whole action.",
     ],
     href: "/invoices",
@@ -110,7 +114,7 @@ const STEPS: Step[] = [
     bullets: [
       "Open Day book — all transactions for purchases, sales, payments and invoices in one list.",
       "In Ledger, choose an account such as Cash or Purchases, or a party such as Everpack.",
-      "Cash & Bank book shows separate cash and bank movements with running balances.",
+      "Cash & Bank book shows separate cash and bank movements with running balances; VAT / NHIL / GETFund nets source-linked returns.",
       "Use Download CSV for the exact report on screen. Downloads are logged.",
     ],
     href: "/reports",

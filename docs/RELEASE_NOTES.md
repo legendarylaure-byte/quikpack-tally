@@ -16,7 +16,10 @@
 - The Purchase page uses the searchable invoice-style supplier picker; admins can add a supplier without leaving the page.
 - **All purchases** lists total, paid, balance and status, filters by supplier and date, and links to AP aging and the supplier ledger. Pay posts a partial or full cash/bank payment against the purchase.
 - Reports gained the **Cash & Bank book** with separate running balances; report deep links open the correct ledger or aging report.
-- Waybill downloads no longer fail on a transient Firestore quota error. Reads are shorter, cached briefly, and fall back to demo data immediately when dev Firestore is exhausted; writes and numbering fall back only in demo mode.
+- Source-linked returns are now posted from the original document: **Return items** creates a debit note against a purchase, and **Credit note** creates a credit note against a posted invoice. Partial returns are allowed, quantities are checked against prior returns, and prices are locked to the source document.
+- Purchase returns reduce supplier payable and move stock out; sales returns reduce customer receivable and restock items at current cost. Ledgers, aging, VAT/NHIL/GETFund and full-payment limits account for the returns.
+- Generic voucher creation rejects return source fields. Debit note and credit note PDFs show the source document and locked source prices.
+- Waybill downloads no longer fail on a transient Firestore quota error. Reads are shorter, cached briefly, and fall back to demo data immediately when dev Firestore is exhausted; writes, numbering and demo stock movements fall back only in demo mode.
 
 No changes in this section have been merged to `main` or deployed to production.
 

@@ -14,5 +14,8 @@ Use the **admin** or **accountant** demo login. Cashier cannot see Reports by de
 10. Open **Invoices** and click **Waybill** on an unsent invoice. Confirm the PDF downloads, the invoice becomes sent, and the sales voucher is not posted twice on a second click.
 11. Use **Record full payment** on an invoice, choose **Bank**, and confirm the receipt voucher and paid status.
 12. Open **Activity log**. Confirm the purchase posting, payment, PDF, waybill and CSV export are recorded.
+13. On an already waybilled invoice, click **Credit note**, return part of one line, and confirm the customer balance falls, stock returns to Main, and the invoice PDF/Voucher list shows a `CN` credit note with source prices.
+14. On a posted purchase, click **Return items**, return part of one line, and confirm the supplier balance falls, stock moves out, and the voucher PDF title is **DEBIT NOTE**.
+15. Reopen **VAT / NHIL / GETFund**, Party Ledger and AR/AP aging. Confirm the sales return reduces output tax/receivable and the purchase return reduces input tax/payable.
 
 Imported WhatsApp catalogue prices remain unconfirmed until the accountant approves them; they are not used as posted accounting values in this script.

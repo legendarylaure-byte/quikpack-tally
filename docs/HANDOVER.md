@@ -67,6 +67,17 @@ Last updated: 2026-11-30 (final local workflow QA)
 - Mobile QA at `390×844`: `/purchases` and `/reports?report=cash-book` had no horizontal overflow; current console error count was zero.
 - Temporary QA admin `qa.verify2@quikpack.local` was deleted and `.qa-temp-user.mjs` and `.playwright-mcp/` were removed. A `QA Test Supplier` dev party may still exist because the cleanup query hit the Firestore quota; remove it manually when quota recovers. No production data was touched.
 
+## Source-linked debit notes and credit notes (2026-11-30)
+
+- Purchase rows now offer **Return items**. It posts a `DN` debit note linked to the original `PV`, copies source-line prices and tax, checks the remaining quantity across prior returns, debits Accounts payable, credits Purchases and input tax, and moves stock out.
+- Posted invoices with a waybill offer **Credit note**. It posts a `CN` credit note linked to the original invoice, copies source-line prices and tax, checks remaining quantities, credits Accounts receivable, debits Sales and output tax, and restocks items at current Main cost.
+- Purchase lists show returned amounts and balance after returns. Pay supplier is capped at total minus returns minus prior payments. Full invoice payment is capped at total minus credit notes minus prior payments.
+- Party ledger, AR/AP aging and VAT / NHIL / GETFund now treat purchase returns as reductions in payables/input tax and sales returns as reductions in receivables/output tax. Generic voucher creation rejects return source fields.
+- Debit note and credit note PDFs use the matching document title and show the source document number plus locked source prices.
+- Pure helper tests cover proration, remaining-quantity guards, stock direction, ledger signs, aging, VAT signs and payment caps.
+- Local browser QA on `http://localhost:3000` posted a partial supplier return and a full customer return through the UI. The debit note reduced the payable and moved stock out (`item-40CC` 40 → 39); the credit note reduced the receivable to zero and restocked Main. Both PDFs showed `DEBIT NOTE` / `CREDIT NOTE`, the source number and `RETURN LINES (SOURCE PRICES)`. Party ledger, AR/AP aging and VAT/NHIL/GETFund showed the expected return signs, and `390×844` had no horizontal overflow on `/purchases` or `/invoices`.
+- Demo data was reset to seed values afterwards and the temporary `qa.browser@quikpack.local` admin was deleted. The earlier `QA Test Supplier` party could not be rechecked because the dev Firestore read hit `RESOURCE_EXHAUSTED`; remove it manually if it is still visible.
+
 ## Included in the release and demo
 
 - QUIKPACK branding and marketing site.
