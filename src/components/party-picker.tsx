@@ -17,6 +17,8 @@ interface PartyPickerProps {
   onClear?: () => void;
   clearLabel?: string;
   placeholder?: string;
+  quickAddLabel?: string;
+  emptyLabel?: string;
   required?: boolean;
 }
 
@@ -36,6 +38,8 @@ export function PartyPicker({
   onClear,
   clearLabel = "Clear",
   placeholder = "Search customers…",
+  quickAddLabel = "＋ New customer…",
+  emptyLabel = "No customers found.",
   required,
 }: PartyPickerProps) {
   const listId = useId();
@@ -191,7 +195,7 @@ export function PartyPicker({
                 active === 0 ? "bg-brand/10" : "hover:bg-brand/5"
               }`}
             >
-              ＋ New customer…
+              {quickAddLabel}
             </button>
           ) : null}
           {filtered.map((party, index) => {
@@ -217,7 +221,7 @@ export function PartyPicker({
             );
           })}
           {filtered.length === 0 && !canQuickAdd ? (
-            <p className="px-3 py-2 text-sm text-navy/55">No customers found.</p>
+            <p className="px-3 py-2 text-sm text-navy/55">{emptyLabel}</p>
           ) : null}
         </div>
       ) : null}

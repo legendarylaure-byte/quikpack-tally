@@ -5,20 +5,32 @@ import Link from "next/link";
 import { AppShell } from "@/components/app-shell";
 import { AuthGuard } from "@/components/auth-guard";
 import { FeatureGuard } from "@/components/feature-guard";
+import { PartyPicker } from "@/components/party-picker";
 import { SignOutButton } from "@/components/sign-out-button";
+import { TableAction } from "@/components/table-action";
+import { UiIcon } from "@/components/ui/icon";
 import { useAuth } from "@/components/auth-provider";
 import { apiFetch, todayIso } from "@/lib/api-client";
+import type { InvoicePartyOption } from "@/lib/invoice-options";
 import { formatMoney, moneyInput, parseMoney as moneyToMinor } from "@/lib/money";
 import { getErrorMessage } from "@/lib/errors";
+import type { PurchaseRow } from "@/lib/purchase";
+import { calculatePurchase, filterPurchaseRows } from "@/lib/purchase";
+import type { TaxCategory, TaxRate } from "@/lib/domain";
 
 interface Option {
   id: string;
   name: string;
 }
 
+interface AccountOption extends Option {
+  code: string;
+}
+
 interface ItemOption extends Option {
   sku: string;
   purchasePriceMinor: number;
+  taxCategory: TaxCategory;
 }
 
 interface PurchaseLine {
@@ -26,53 +38,101 @@ interface PurchaseLine {
   quantity: string;
   unitCost: string;
   description: string;
+  taxCategory: TaxCategory;
 }
 
 interface Options {
-  accounts: Option[];
-  parties: Option[];
+  accounts: AccountOption[];
+  parties: InvoicePartyOption[];
   items: ItemOption[];
+  taxRates: TaxRate[];
+}
+
+interface QuickAddState {
+  name: string;
+  address: string;
+  tin: string;
+  phone: string;
+  email: string;
+}
+
+interface PayState {
+  id: string;
+  number: string;
+  balanceMinor: number;
 }
 
 const inputClass = "ui-input mt-1 w-full rounded-xl px-3 py-2.5 text-sm";
 
-function findAccount(accounts: Option[], code: string, keyword: string): string {
-  return (
-    accounts.find((account) => account.id === code)?.id ??
-    accounts.find((account) => account.name.toLowerCase().includes(keyword))?.id ??
-    accounts[0]?.id ??
-    ""
-  );
+function findAccount(
+  accounts: AccountOption[],
+  code: string,
+  keyword: string,
+  fallbackCode?: string,
+  fallbackKeyword?: string,
+): string {
+  const byCode = accounts.find((account) => account.id === code || account.code === code);
+  if (byCode) {
+    return byCode.id;
+  }
+  const byName = accounts.find((account) => account.name.toLowerCase().includes(keyword));
+  if (byName) {
+    return byName.id;
+  }
+  if (fallbackCode || fallbackKeyword) {
+    return findAccount(accounts, fallbackCode ?? "", fallbackKeyword ?? "");
+  }
+  return accounts[0]?.id ?? "";
 }
 
-function amount(value: string): number {
-  try {
-    return moneyToMinor(value);
-  } catch {
-    return 0;
-  }
+function saveDocument(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
 }
 
 function PurchasesContent() {
-  const { user, can } = useAuth();
+  const { user, can, isAdmin } = useAuth();
   const canWrite = can("vouchers");
   const [options, setOptions] = useState<Options>({
     accounts: [],
     parties: [],
     items: [],
+    taxRates: [],
   });
+  const [tab, setTab] = useState<"new" | "list">("new");
+  const [purchases, setPurchases] = useState<PurchaseRow[]>([]);
+  const [filterSupplierId, setFilterSupplierId] = useState("");
+  const [filterFromDate, setFilterFromDate] = useState("");
+  const [filterToDate, setFilterToDate] = useState("");
   const [supplierId, setSupplierId] = useState("");
+  const [supplierQuery, setSupplierQuery] = useState("");
   const [purchaseAccount, setPurchaseAccount] = useState("");
   const [payableAccount, setPayableAccount] = useState("");
-  const [cashAccount, setCashAccount] = useState("");
-  const [taxAccount, setTaxAccount] = useState("");
+  const [vatAccount, setVatAccount] = useState("");
+  const [nhilAccount, setNhilAccount] = useState("");
+  const [getfundAccount, setGetfundAccount] = useState("");
   const [date, setDate] = useState(todayIso());
   const [narration, setNarration] = useState("");
-  const [tax, setTax] = useState("0");
+  const [supplierInvoiceNumber, setSupplierInvoiceNumber] = useState("");
+  const [priceIncludesTax, setPriceIncludesTax] = useState(false);
   const [lines, setLines] = useState<PurchaseLine[]>([
-    { itemId: "", quantity: "1", unitCost: "0", description: "" },
+    {
+      itemId: "",
+      quantity: "1",
+      unitCost: "0",
+      description: "",
+      taxCategory: "standard",
+    },
   ]);
+  const [payAccountId, setPayAccountId] = useState("");
+  const [payState, setPayState] = useState<PayState | null>(null);
   const [payAmount, setPayAmount] = useState("");
+  const [quickAdd, setQuickAdd] = useState<QuickAddState | null>(null);
+  const [quickAddBusy, setQuickAddBusy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -83,15 +143,30 @@ function PurchasesContent() {
     }
     try {
       const token = await user.getIdToken();
-      const data = await apiFetch<Options>(token, "/api/purchases/options");
+      const [data, list] = await Promise.all([
+        apiFetch<Options>(token, "/api/purchases/options"),
+        apiFetch<{ items: PurchaseRow[] }>(token, "/api/purchases"),
+      ]);
       setOptions(data);
-      const everpack = data.parties.find((party) => party.name.toLowerCase() === "everpack");
-      const supplier = everpack?.id ?? data.parties[0]?.id ?? "";
-      setSupplierId(supplier);
+      setPurchases(list.items);
+      const everpack = data.parties.find((party) =>
+        party.name.toLowerCase().includes("everpack"),
+      );
+      const supplier = everpack ?? data.parties[0];
+      setSupplierId(supplier?.id ?? "");
+      setSupplierQuery(supplier?.name ?? "");
       setPurchaseAccount(findAccount(data.accounts, "acc-5000", "purchase"));
       setPayableAccount(findAccount(data.accounts, "acc-2000", "payable"));
-      setCashAccount(findAccount(data.accounts, "acc-1000", "cash"));
-      setTaxAccount(findAccount(data.accounts, "acc-2100", "vat"));
+      setVatAccount(
+        findAccount(data.accounts, "acc-1210", "vat input", "acc-2100", "vat payable"),
+      );
+      setNhilAccount(
+        findAccount(data.accounts, "acc-1220", "nhil input", "acc-2200", "nhil payable"),
+      );
+      setGetfundAccount(
+        findAccount(data.accounts, "acc-1230", "getfund input", "acc-2300", "getfund payable"),
+      );
+      setPayAccountId(findAccount(data.accounts, "acc-1000", "cash"));
       setLines((current) =>
         current.map((line, index) =>
           index === 0 && !line.itemId && data.items[0]
@@ -99,6 +174,7 @@ function PurchasesContent() {
                 ...line,
                 itemId: data.items[0].id,
                 unitCost: moneyInput(data.items[0].purchasePriceMinor),
+                taxCategory: data.items[0].taxCategory,
               }
             : line,
         ),
@@ -112,19 +188,59 @@ function PurchasesContent() {
     void Promise.resolve().then(() => load());
   }, [load]);
 
-  const totals = useMemo(() => {
-    let goods = 0;
-    let quantity = 0;
-    for (const line of lines) {
-      goods += amount(line.unitCost || "0") * Math.max(0, Number(line.quantity) || 0);
-      quantity += Math.max(0, Number(line.quantity) || 0);
-    }
-    const taxMinor = amount(tax || "0");
-    return { goods, taxMinor, total: goods + taxMinor, quantity };
-  }, [lines, tax]);
+  const selectedSupplier = options.parties.find((party) => party.id === supplierId);
 
-  const supplierName =
-    options.parties.find((party) => party.id === supplierId)?.name ?? "supplier";
+  const filterSuppliers = useMemo(() => {
+    const suppliers = new Map<string, string>();
+    for (const row of purchases) {
+      suppliers.set(row.supplierId, row.supplier);
+    }
+    return Array.from(suppliers, ([id, name]) => ({ id, name })).sort((a, b) =>
+      a.name.localeCompare(b.name),
+    );
+  }, [purchases]);
+
+  const filteredPurchases = useMemo(
+    () =>
+      filterPurchaseRows(purchases, {
+        supplierId: filterSupplierId,
+        fromDate: filterFromDate,
+        toDate: filterToDate,
+      }),
+    [purchases, filterSupplierId, filterFromDate, filterToDate],
+  );
+
+  const hasFilters = Boolean(
+    filterSupplierId || filterFromDate || filterToDate,
+  );
+
+  const totals = useMemo(() => {
+    try {
+      return calculatePurchase(
+        lines
+          .filter((line) => line.itemId && Number(line.quantity) > 0)
+          .map((line) => ({
+            itemId: line.itemId,
+            quantity: Number(line.quantity),
+            unitCostMinor: moneyToMinor(line.unitCost || "0"),
+            taxCategory: line.taxCategory,
+          })),
+        date,
+        options.taxRates,
+        priceIncludesTax,
+      );
+    } catch {
+      return {
+        grossMinor: 0,
+        subtotalMinor: 0,
+        vatMinor: 0,
+        nhilMinor: 0,
+        getfundMinor: 0,
+        totalTaxMinor: 0,
+        totalMinor: 0,
+      };
+    }
+  }, [lines, date, options.taxRates, priceIncludesTax]);
 
   function setLine(index: number, patch: Partial<PurchaseLine>) {
     setLines((current) =>
@@ -137,57 +253,79 @@ function PurchasesContent() {
     setLine(index, {
       itemId,
       unitCost: item ? moneyInput(item.purchasePriceMinor) : "0",
+      taxCategory: item?.taxCategory ?? "standard",
     });
   }
 
   async function postPurchase(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!user || !supplierId || !purchaseAccount || !payableAccount) {
-      setError("Choose a supplier, purchase account and payable account.");
+    if (!user) {
       return;
     }
-    if (totals.taxMinor > 0 && !taxAccount) {
-      setError("Choose a tax payable account.");
+    if (!supplierId || selectedSupplier?.name.trim().toLowerCase() !== supplierQuery.trim().toLowerCase()) {
+      setError("Choose a supplier from the list, or clear the selection.");
       return;
     }
+    if (!purchaseAccount || !payableAccount) {
+      setError("Choose a purchase account and a payable account.");
+      return;
+    }
+    let calculated;
+    try {
+      calculated = calculatePurchase(
+        lines
+          .filter((line) => line.itemId)
+          .map((line) => ({
+            itemId: line.itemId,
+            quantity: Number(line.quantity),
+            unitCostMinor: moneyToMinor(line.unitCost || "0"),
+            taxCategory: line.taxCategory,
+          })),
+        date,
+        options.taxRates,
+        priceIncludesTax,
+      );
+    } catch (postError) {
+      setError(getErrorMessage(postError));
+      return;
+    }
+    if (calculated.totalTaxMinor > 0 && (!vatAccount || !nhilAccount || !getfundAccount)) {
+      setError("Choose the VAT, NHIL and GETFund input accounts.");
+      return;
+    }
+
+    const voucherLines = [
+      {
+        accountId: purchaseAccount,
+        debitMinor: calculated.subtotalMinor,
+        creditMinor: 0,
+        description: `Goods from ${selectedSupplier.name}`,
+      },
+      ...(calculated.vatMinor > 0
+        ? [{ accountId: vatAccount, debitMinor: calculated.vatMinor, creditMinor: 0, description: "Input VAT" }]
+        : []),
+      ...(calculated.nhilMinor > 0
+        ? [{ accountId: nhilAccount, debitMinor: calculated.nhilMinor, creditMinor: 0, description: "Input NHIL" }]
+        : []),
+      ...(calculated.getfundMinor > 0
+        ? [{ accountId: getfundAccount, debitMinor: calculated.getfundMinor, creditMinor: 0, description: "Input GETFund" }]
+        : []),
+      {
+        accountId: payableAccount,
+        debitMinor: 0,
+        creditMinor: calculated.totalMinor,
+        description: `Amount owed to ${selectedSupplier.name}`,
+      },
+    ];
     const itemLines = lines
       .filter((line) => line.itemId && Number(line.quantity) > 0)
       .map((line) => ({
         itemId: line.itemId,
         location: "Main",
         quantity: Number(line.quantity),
-        unitCostMinor: amount(line.unitCost || "0"),
+        unitCostMinor: moneyToMinor(line.unitCost || "0"),
         description: line.description,
       }));
-    if (itemLines.length === 0 || totals.goods <= 0) {
-      setError("Add at least one item with a quantity and cost.");
-      return;
-    }
-
-    const purchaseLines = [
-      {
-        accountId: purchaseAccount,
-        debitMinor: totals.goods,
-        creditMinor: 0,
-        description: `Goods from ${supplierName}`,
-      },
-      ...(totals.taxMinor > 0
-        ? [
-            {
-              accountId: taxAccount,
-              debitMinor: totals.taxMinor,
-              creditMinor: 0,
-              description: "Purchase tax",
-            },
-          ]
-        : []),
-      {
-        accountId: payableAccount,
-        debitMinor: 0,
-        creditMinor: totals.total,
-        description: `Amount owed to ${supplierName}`,
-      },
-    ];
 
     setBusy(true);
     setError("");
@@ -201,18 +339,24 @@ function PurchasesContent() {
           date,
           partyId: supplierId,
           branch: "Main",
-          narration: narration || `Purchase from ${supplierName}`,
+          narration: narration || `Purchase from ${selectedSupplier.name}`,
           currency: "GHS",
           exchangeRate: 1,
-          lines: purchaseLines,
+          lines: voucherLines,
           itemLines,
-          vatMinor: totals.taxMinor,
-          nhilMinor: 0,
-          getfundMinor: 0,
+          vatMinor: calculated.vatMinor,
+          nhilMinor: calculated.nhilMinor,
+          getfundMinor: calculated.getfundMinor,
+          supplierInvoiceNumber,
+          purchaseSubtotalMinor: calculated.subtotalMinor,
+          purchaseGrossMinor: calculated.grossMinor,
+          priceIncludesTax,
         }),
       });
-      setNotice(`Purchase ${result.number} posted. Stock and ledgers updated.`);
-      setPayAmount(moneyInput(totals.total));
+      setNotice(`Purchase ${result.number} posted. Open All purchases to view or pay it.`);
+      setSupplierInvoiceNumber("");
+      await load();
+      setTab("list");
     } catch (postError) {
       setError(getErrorMessage(postError));
     } finally {
@@ -220,50 +364,100 @@ function PurchasesContent() {
     }
   }
 
-  async function paySupplier() {
-    if (!user || !supplierId || !payableAccount || !cashAccount) {
-      setError("Choose a supplier, payable account and cash account.");
+  async function saveQuickAdd(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!user || !quickAdd?.name.trim()) {
       return;
     }
-    const amountMinor = amount(payAmount || "0");
-    if (amountMinor <= 0) {
-      setError("Enter a payment amount above zero.");
+    setQuickAddBusy(true);
+    setError("");
+    try {
+      const token = await user.getIdToken();
+      const result = await apiFetch<{
+        id: string;
+        created: boolean;
+        party: InvoicePartyOption;
+      }>(token, "/api/purchases/quick-add", {
+        method: "POST",
+        body: JSON.stringify(quickAdd),
+      });
+      const party = result.party ?? { id: result.id, name: quickAdd.name };
+      setOptions((current) => ({
+        ...current,
+        parties: [...current.parties.filter((entry) => entry.id !== party.id), party],
+      }));
+      setSupplierId(party.id);
+      setSupplierQuery(party.name);
+      setNotice(`${result.created ? "Added" : "Reused"} ${party.name}.`);
+      setQuickAdd(null);
+    } catch (quickAddError) {
+      setError(getErrorMessage(quickAddError));
+    } finally {
+      setQuickAddBusy(false);
+    }
+  }
+
+  async function downloadPurchase(row: PurchaseRow) {
+    if (!user) {
+      return;
+    }
+    setError("");
+    try {
+      const token = await user.getIdToken();
+      const response = await fetch(`/api/purchases/${row.id}/pdf`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!response.ok) {
+        const data = (await response.json().catch(() => ({}))) as { error?: string };
+        throw new Error(data.error ?? `Download failed (${response.status}).`);
+      }
+      saveDocument(await response.blob(), `${row.number}-purchase-invoice.pdf`);
+      setNotice(`Purchase invoice ${row.number} is ready.`);
+    } catch (downloadError) {
+      setError(getErrorMessage(downloadError));
+    }
+  }
+
+  function openPay(row: PurchaseRow) {
+    setPayState({ id: row.id, number: row.number, balanceMinor: row.balanceMinor });
+    setPayAmount(moneyInput(row.balanceMinor));
+    setError("");
+    setNotice("");
+  }
+
+  async function submitPay(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!user || !payState) {
+      return;
+    }
+    const amountMinor = moneyToMinor(payAmount || "0");
+    if (amountMinor <= 0 || !payAccountId) {
+      setError("Enter an amount and choose a Cash or Bank account.");
       return;
     }
     setBusy(true);
     setError("");
-    setNotice("");
     try {
       const token = await user.getIdToken();
-      const result = await apiFetch<{ number: string }>(token, "/api/vouchers", {
-        method: "POST",
-        body: JSON.stringify({
-          type: "payment",
-          date,
-          partyId: supplierId,
-          branch: "Main",
-          narration: `Cash payment to ${supplierName}`,
-          currency: "GHS",
-          exchangeRate: 1,
-          lines: [
-            {
-              accountId: payableAccount,
-              debitMinor: amountMinor,
-              creditMinor: 0,
-              description: `${supplierName} settlement`,
-            },
-            {
-              accountId: cashAccount,
-              debitMinor: 0,
-              creditMinor: amountMinor,
-              description: "Cash paid",
-            },
-          ],
-        }),
-      });
-      setNotice(`Cash payment ${result.number} posted. Check the Cash and ${supplierName} ledgers.`);
-    } catch (postError) {
-      setError(getErrorMessage(postError));
+      const result = await apiFetch<{ number: string; balanceMinor: number }>(
+        token,
+        `/api/purchases/${payState.id}/pay`,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            amountMinor,
+            date: todayIso(),
+            accountId: payAccountId,
+          }),
+        },
+      );
+      setNotice(
+        `Payment ${result.number} posted. Balance now ${formatMoney(result.balanceMinor)}.`,
+      );
+      setPayState(null);
+      await load();
+    } catch (payError) {
+      setError(getErrorMessage(payError));
     } finally {
       setBusy(false);
     }
@@ -272,7 +466,7 @@ function PurchasesContent() {
   return (
     <AppShell
       title="Purchase"
-      subtitle="Buy stock from a supplier, post it to the ledgers, then pay by cash."
+      subtitle="Buy stock, tax it correctly, pay suppliers and check every posted purchase."
       actions={<SignOutButton />}
     >
       {error ? (
@@ -290,180 +484,474 @@ function PurchasesContent() {
         </section>
       ) : null}
 
-      <section className="glass-panel rounded-2xl p-6">
-        <h2 className="text-lg font-bold text-navy">New purchase</h2>
-        <form onSubmit={postPurchase} className="mt-5 space-y-5">
-          <div className="grid gap-4 sm:grid-cols-4">
-            <label className="text-sm font-semibold text-navy">
-              Supplier
-              <select value={supplierId} onChange={(event) => setSupplierId(event.target.value)} className={inputClass} required>
-                <option value="" disabled>Select supplier…</option>
-                {options.parties.map((party) => (
-                  <option key={party.id} value={party.id}>{party.name}</option>
-                ))}
-              </select>
-            </label>
-            <label className="text-sm font-semibold text-navy">
-              Date
-              <input type="date" value={date} onChange={(event) => setDate(event.target.value)} className={inputClass} required />
-            </label>
-            <label className="text-sm font-semibold text-navy">
-              Purchase account
-              <select value={purchaseAccount} onChange={(event) => setPurchaseAccount(event.target.value)} className={inputClass}>
-                {options.accounts.map((account) => (
-                  <option key={account.id} value={account.id}>{account.name}</option>
-                ))}
-              </select>
-            </label>
-            <label className="text-sm font-semibold text-navy">
-              Payable account
-              <select value={payableAccount} onChange={(event) => setPayableAccount(event.target.value)} className={inputClass}>
-                {options.accounts.map((account) => (
-                  <option key={account.id} value={account.id}>{account.name}</option>
-                ))}
-              </select>
-            </label>
-          </div>
+      <div className="mb-6 flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => setTab("new")}
+          className={`rounded-full px-4 py-2 text-sm font-bold transition ${
+            tab === "new" ? "brand-gradient text-white" : "border border-navy/15 text-navy"
+          }`}
+        >
+          New purchase
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab("list")}
+          className={`rounded-full px-4 py-2 text-sm font-bold transition ${
+            tab === "list" ? "brand-gradient text-white" : "border border-navy/15 text-navy"
+          }`}
+        >
+          All purchases ({purchases.length})
+        </button>
+      </div>
 
-          <label className="block text-sm font-semibold text-navy">
-            Narration
-            <input
-              value={narration}
-              onChange={(event) => setNarration(event.target.value)}
-              className={inputClass}
-              placeholder={`Purchase from ${supplierName}`}
-            />
-          </label>
-
-          <div>
-            <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_90px_120px_minmax(0,1fr)_32px] text-xs font-bold uppercase text-navy/50">
-              <span>Item</span><span>Qty</span><span>Unit cost</span><span>Note</span><span />
-            </div>
-            {lines.map((line, index) => (
-              <div key={index} className="mt-2 grid gap-3 sm:grid-cols-[minmax(0,1fr)_90px_120px_minmax(0,1fr)_32px]">
-                <select
-                  value={line.itemId}
-                  onChange={(event) => chooseItem(index, event.target.value)}
+      {tab === "new" ? (
+        <section className="glass-panel rounded-2xl p-6">
+          <h2 className="text-lg font-bold text-navy">New purchase</h2>
+          <form onSubmit={postPurchase} className="mt-5 space-y-5">
+            <div className="grid gap-4 sm:grid-cols-4">
+              <PartyPicker
+                label="Supplier"
+                value={supplierQuery}
+                parties={options.parties}
+                onSelect={(party) => setSupplierId(party.id)}
+                onTextChange={setSupplierQuery}
+                onClear={() => {
+                  setSupplierId("");
+                  setSupplierQuery("");
+                }}
+                clearLabel="Clear supplier"
+                placeholder="Search suppliers…"
+                quickAddLabel="＋ New supplier…"
+                emptyLabel="No suppliers found."
+                onQuickAdd={
+                  isAdmin ? (name) => setQuickAdd({ name, address: "", tin: "", phone: "", email: "" }) : undefined
+                }
+                required
+              />
+              <label className="text-sm font-semibold text-navy">
+                Purchase date
+                <input type="date" value={date} onChange={(event) => setDate(event.target.value)} className={inputClass} required />
+              </label>
+              <label className="text-sm font-semibold text-navy">
+                Supplier invoice / reference
+                <input
+                  value={supplierInvoiceNumber}
+                  onChange={(event) => setSupplierInvoiceNumber(event.target.value)}
                   className={inputClass}
-                  required
-                  aria-label={`Purchase item ${index + 1}`}
+                  placeholder="e.g. EVER-1234"
+                />
+              </label>
+              <label className="text-sm font-semibold text-navy">
+                Price mode
+                <select
+                  value={priceIncludesTax ? "inclusive" : "exclusive"}
+                  onChange={(event) => setPriceIncludesTax(event.target.value === "inclusive")}
+                  className={inputClass}
                 >
-                  <option value="" disabled>Select item…</option>
-                  {options.items.map((item) => (
-                    <option key={item.id} value={item.id}>{item.name}{item.sku ? ` · ${item.sku}` : ""}</option>
+                  <option value="exclusive">Tax exclusive</option>
+                  <option value="inclusive">Tax inclusive</option>
+                </select>
+              </label>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="text-sm font-semibold text-navy">
+                Purchase account
+                <select value={purchaseAccount} onChange={(event) => setPurchaseAccount(event.target.value)} className={inputClass}>
+                  {options.accounts.map((account) => (
+                    <option key={account.id} value={account.id}>{account.name}</option>
                   ))}
                 </select>
-                <input
-                  type="number"
-                  min="1"
-                  step="1"
-                  value={line.quantity}
-                  onChange={(event) => setLine(index, { quantity: event.target.value })}
-                  className={inputClass}
-                  aria-label={`Quantity ${index + 1}`}
-                />
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={line.unitCost}
-                  onChange={(event) => setLine(index, { unitCost: event.target.value })}
-                  className={inputClass}
-                  aria-label={`Unit cost ${index + 1}`}
-                />
-                <input
-                  value={line.description}
-                  onChange={(event) => setLine(index, { description: event.target.value })}
-                  className={inputClass}
-                  aria-label={`Note ${index + 1}`}
-                />
-                <button
-                  type="button"
-                  onClick={() => setLines((current) => current.filter((_, i) => i !== index))}
-                  className="rounded-xl px-2 text-error"
-                  aria-label={`Remove item ${index + 1}`}
-                >
-                  ×
-                </button>
+              </label>
+              <label className="text-sm font-semibold text-navy">
+                Payable account
+                <select value={payableAccount} onChange={(event) => setPayableAccount(event.target.value)} className={inputClass}>
+                  {options.accounts.map((account) => (
+                    <option key={account.id} value={account.id}>{account.name}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            <label className="block text-sm font-semibold text-navy">
+              Narration
+              <input
+                value={narration}
+                onChange={(event) => setNarration(event.target.value)}
+                className={inputClass}
+                placeholder={`Purchase from ${selectedSupplier?.name ?? "supplier"}`}
+              />
+            </label>
+
+            <div>
+              <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_80px_110px_minmax(0,110px)_minmax(0,1fr)_32px] text-xs font-bold uppercase text-navy/50">
+                <span>Item</span><span>Qty</span><span>Unit cost</span><span>Tax</span><span>Note</span><span />
               </div>
-            ))}
-            <button
-              type="button"
-              onClick={() => setLines((current) => [...current, { itemId: "", quantity: "1", unitCost: "0", description: "" }])}
-              className="mt-3 text-sm font-bold text-brand hover:underline"
-            >
-              + Add item
-            </button>
+              {lines.map((line, index) => (
+                <div
+                  key={index}
+                  className="mt-2 grid gap-3 sm:grid-cols-[minmax(0,1fr)_80px_110px_minmax(0,110px)_minmax(0,1fr)_32px]"
+                >
+                  <select
+                    value={line.itemId}
+                    onChange={(event) => chooseItem(index, event.target.value)}
+                    className={inputClass}
+                    required
+                    aria-label={`Purchase item ${index + 1}`}
+                  >
+                    <option value="" disabled>Select item…</option>
+                    {options.items.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}{item.sku ? ` · ${item.sku}` : ""}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="number"
+                    min="1"
+                    step="1"
+                    value={line.quantity}
+                    onChange={(event) => setLine(index, { quantity: event.target.value })}
+                    className={inputClass}
+                    aria-label={`Quantity ${index + 1}`}
+                  />
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={line.unitCost}
+                    onChange={(event) => setLine(index, { unitCost: event.target.value })}
+                    className={inputClass}
+                    aria-label={`Unit cost ${index + 1}`}
+                  />
+                  <select
+                    value={line.taxCategory}
+                    onChange={(event) => setLine(index, { taxCategory: event.target.value as TaxCategory })}
+                    className={inputClass}
+                    aria-label={`Tax category ${index + 1}`}
+                  >
+                    <option value="standard">Standard</option>
+                    <option value="zeroRated">Zero-rated</option>
+                    <option value="exempt">Exempt</option>
+                  </select>
+                  <input
+                    value={line.description}
+                    onChange={(event) => setLine(index, { description: event.target.value })}
+                    className={inputClass}
+                    aria-label={`Note ${index + 1}`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setLines((current) => current.filter((_, i) => i !== index))}
+                    className="rounded-xl px-2 text-error"
+                    aria-label={`Remove item ${index + 1}`}
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+              <button
+                type="button"
+                onClick={() =>
+                  setLines((current) => [
+                    ...current,
+                    { itemId: "", quantity: "1", unitCost: "0", description: "", taxCategory: "standard" },
+                  ])
+                }
+                className="mt-3 text-sm font-bold text-brand hover:underline"
+              >
+                + Add item
+              </button>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-3">
+              <label className="text-sm font-semibold text-navy">
+                VAT input account
+                <select value={vatAccount} onChange={(event) => setVatAccount(event.target.value)} className={inputClass}>
+                  {options.accounts.map((account) => (
+                    <option key={account.id} value={account.id}>{account.name}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="text-sm font-semibold text-navy">
+                NHIL input account
+                <select value={nhilAccount} onChange={(event) => setNhilAccount(event.target.value)} className={inputClass}>
+                  {options.accounts.map((account) => (
+                    <option key={account.id} value={account.id}>{account.name}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="text-sm font-semibold text-navy">
+                GETFund input account
+                <select value={getfundAccount} onChange={(event) => setGetfundAccount(event.target.value)} className={inputClass}>
+                  {options.accounts.map((account) => (
+                    <option key={account.id} value={account.id}>{account.name}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            <div className="rounded-xl bg-navy/5 p-4 text-sm text-navy/75">
+              <p className="font-bold text-navy">Purchase invoice preview</p>
+              <p>Subtotal: {formatMoney(totals.subtotalMinor)}</p>
+              <p>
+                VAT {formatMoney(totals.vatMinor)} · NHIL {formatMoney(totals.nhilMinor)} · GETFund {formatMoney(totals.getfundMinor)}
+              </p>
+              <p className="mt-1 font-black text-navy">Total: {formatMoney(totals.totalMinor)}</p>
+              <p className="mt-2 text-xs text-navy/55">
+                Tax rates are read from Masters → Tax rates. Stock is updated when the purchase is posted.
+              </p>
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={busy || !canWrite || totals.totalMinor <= 0}
+                className="brand-gradient rounded-xl px-6 py-2.5 text-sm font-bold text-white disabled:opacity-60"
+              >
+                {busy ? "Posting…" : "Post purchase"}
+              </button>
+            </div>
+          </form>
+        </section>
+      ) : (
+        <section className="glass-panel rounded-2xl p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-lg font-bold text-navy">All purchases</h2>
+            <Link className="text-sm font-bold text-brand hover:underline" href="/reports?report=cash-book">
+              Open Reports → Cash &amp; Bank book
+            </Link>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          {payState ? (
+            <form onSubmit={submitPay} className="mt-5 rounded-xl border border-brand/30 bg-brand/5 p-4">
+              <p className="text-sm font-bold text-navy">
+                Pay {payState.number} · outstanding {formatMoney(payState.balanceMinor)}
+              </p>
+              <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                <label className="text-sm font-semibold text-navy">
+                  Amount (GHS)
+                  <input value={payAmount} onChange={(event) => setPayAmount(event.target.value)} className={inputClass} inputMode="decimal" />
+                </label>
+                <label className="text-sm font-semibold text-navy">
+                  Pay from
+                  <select value={payAccountId} onChange={(event) => setPayAccountId(event.target.value)} className={inputClass}>
+                    {options.accounts
+                      .filter((account) => ["1000", "1100"].includes(account.code) || /cash|bank/i.test(account.name))
+                      .map((account) => (
+                        <option key={account.id} value={account.id}>{account.name}</option>
+                      ))}
+                  </select>
+                </label>
+                <div className="flex items-end gap-2">
+                  <button
+                    type="submit"
+                    disabled={busy || !canWrite}
+                    className="brand-gradient w-full rounded-xl px-4 py-2.5 text-sm font-bold text-white disabled:opacity-60"
+                  >
+                    {busy ? "Posting…" : "Pay purchase"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPayState(null)}
+                    className="rounded-xl border border-navy/15 px-4 py-2.5 text-sm font-bold text-navy"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            </form>
+          ) : null}
+
+          <div className="mt-5 grid gap-3 sm:grid-cols-4 sm:items-end">
             <label className="text-sm font-semibold text-navy">
-              Tax (GHS)
-              <input type="number" min="0" step="0.01" value={tax} onChange={(event) => setTax(event.target.value)} className={inputClass} />
-            </label>
-            <label className="text-sm font-semibold text-navy">
-              Tax payable account
-              <select value={taxAccount} onChange={(event) => setTaxAccount(event.target.value)} className={inputClass}>
-                {options.accounts.map((account) => (
-                  <option key={account.id} value={account.id}>{account.name}</option>
+              Supplier
+              <select
+                value={filterSupplierId}
+                onChange={(event) => setFilterSupplierId(event.target.value)}
+                className={inputClass}
+              >
+                <option value="">All suppliers</option>
+                {filterSuppliers.map((supplier) => (
+                  <option key={supplier.id} value={supplier.id}>{supplier.name}</option>
                 ))}
               </select>
             </label>
-          </div>
-
-          <div className="rounded-xl bg-navy/5 p-4 text-sm text-navy/75">
-            <p className="font-bold text-navy">Ledger preview</p>
-            <p>Debit {purchaseAccount ? options.accounts.find((a) => a.id === purchaseAccount)?.name : "Purchases"}: {formatMoney(totals.goods)}</p>
-            {totals.taxMinor > 0 ? <p>Debit tax payable: {formatMoney(totals.taxMinor)}</p> : null}
-            <p>Credit {options.accounts.find((a) => a.id === payableAccount)?.name ?? "Accounts payable"}: {formatMoney(totals.total)}</p>
-            <p className="mt-2 font-bold text-brand">Items: {totals.quantity} · Total: {formatMoney(totals.total)}</p>
-          </div>
-
-          <div className="flex justify-end">
-            <button
-              type="submit"
-              disabled={busy || !canWrite || totals.goods <= 0}
-              className="brand-gradient rounded-xl px-6 py-2.5 text-sm font-bold text-white disabled:opacity-60"
-            >
-              {busy ? "Posting…" : "Post purchase"}
-            </button>
-          </div>
-        </form>
-      </section>
-
-      <section className="glass-panel mt-6 rounded-2xl p-6">
-        <h2 className="text-lg font-bold text-navy">Pay supplier in cash</h2>
-        <p className="mt-1 text-sm text-navy/60">
-          This debits {options.accounts.find((a) => a.id === payableAccount)?.name ?? "Accounts payable"} and credits Cash.
-        </p>
-        <div className="mt-5 grid gap-4 sm:grid-cols-3">
-          <label className="text-sm font-semibold text-navy">
-            Amount (GHS)
-            <input value={payAmount} onChange={(event) => setPayAmount(event.target.value)} className={inputClass} inputMode="decimal" />
-          </label>
-          <label className="text-sm font-semibold text-navy">
-            Cash account
-            <select value={cashAccount} onChange={(event) => setCashAccount(event.target.value)} className={inputClass}>
-              {options.accounts.map((account) => (
-                <option key={account.id} value={account.id}>{account.name}</option>
-              ))}
-            </select>
-          </label>
-          <div className="flex items-end">
+            <label className="text-sm font-semibold text-navy">
+              From date
+              <input type="date" value={filterFromDate} onChange={(event) => setFilterFromDate(event.target.value)} className={inputClass} />
+            </label>
+            <label className="text-sm font-semibold text-navy">
+              To date
+              <input type="date" value={filterToDate} onChange={(event) => setFilterToDate(event.target.value)} className={inputClass} />
+            </label>
             <button
               type="button"
-              onClick={() => void paySupplier()}
-              disabled={busy || !canWrite}
-              className="brand-gradient w-full rounded-xl px-6 py-2.5 text-sm font-bold text-white disabled:opacity-60"
+              onClick={() => {
+                setFilterSupplierId("");
+                setFilterFromDate("");
+                setFilterToDate("");
+              }}
+              disabled={!hasFilters}
+              className="h-[42px] rounded-xl border border-navy/15 text-sm font-bold text-navy disabled:opacity-50"
             >
-              {busy ? "Posting…" : `Pay ${supplierName}`}
+              Clear filters
             </button>
           </div>
-        </div>
-        <p className="mt-4 text-sm text-navy/65">
-          Then open <Link className="font-bold text-brand hover:underline" href="/reports">Reports → Ledger</Link> and select {supplierName}, Purchases and Cash.
-        </p>
-      </section>
+          <p className="mt-3 text-xs text-navy/55">
+            Showing {filteredPurchases.length} of {purchases.length} posted purchases.
+          </p>
+
+          <div className="mt-4 overflow-x-auto">
+            {filteredPurchases.length === 0 ? (
+              <div className="ui-empty">
+                <UiIcon name="invoice" />
+                <span>
+                  {purchases.length === 0
+                    ? "No purchases yet. Post one under New purchase."
+                    : "No purchases match these filters."}
+                </span>
+              </div>
+            ) : (
+              <table className="w-full min-w-[1050px] text-left text-sm">
+                <thead>
+                  <tr className="border-b border-navy/10 text-xs uppercase text-navy/50">
+                    <th className="px-3 py-2">Number</th>
+                    <th className="px-3 py-2">Date</th>
+                    <th className="px-3 py-2">Supplier</th>
+                    <th className="px-3 py-2">Reference</th>
+                    <th className="px-3 py-2">Currency</th>
+                    <th className="px-3 py-2 text-right">Total</th>
+                    <th className="px-3 py-2 text-right">Paid</th>
+                    <th className="px-3 py-2 text-right">Balance</th>
+                    <th className="px-3 py-2">Status</th>
+                    <th className="px-3 py-2">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredPurchases.map((row) => (
+                    <tr key={row.id} className="border-b border-navy/5 last:border-0">
+                      <td className="px-3 py-3 font-bold text-navy">{row.number}</td>
+                      <td className="px-3 py-3 text-navy/70">{row.date}</td>
+                      <td className="px-3 py-3 text-navy/70">{row.supplier}</td>
+                      <td className="px-3 py-3 text-navy/70">{row.reference || "—"}</td>
+                      <td className="px-3 py-3 text-navy/70">{row.currency}</td>
+                      <td className="px-3 py-3 text-right text-navy/70">{formatMoney(row.totalMinor, row.currency)}</td>
+                      <td className="px-3 py-3 text-right text-navy/70">{formatMoney(row.paidMinor, row.currency)}</td>
+                      <td className="px-3 py-3 text-right font-bold text-navy">{formatMoney(row.balanceMinor, row.currency)}</td>
+                      <td className="px-3 py-3">
+                        <span className="rounded-full bg-navy/5 px-3 py-1 text-xs font-bold text-navy/60">
+                          {row.status}
+                        </span>
+                      </td>
+                      <td className="px-3 py-3">
+                        <div className="flex flex-wrap gap-2">
+                          <TableAction
+                            label="Purchase PDF"
+                            tip="Downloads a dedicated Purchase Invoice PDF with tax breakdown and balance."
+                            icon="file"
+                            onClick={() => void downloadPurchase(row)}
+                          />
+                          {canWrite && row.balanceMinor > 0 ? (
+                            <TableAction
+                              label="Pay"
+                              tip="Posts a payment against this purchase from Cash or Bank and updates the balance."
+                              icon="payment"
+                              tone="info"
+                              onClick={() => openPay(row)}
+                            />
+                          ) : null}
+                          <Link
+                            href="/reports?report=ar-ap"
+                            className="inline-flex items-center rounded-lg px-2 py-1.5 text-xs font-bold text-navy/70 hover:bg-navy/5"
+                          >
+                            AP aging
+                          </Link>
+                          {row.supplierId ? (
+                            <Link
+                              href={`/reports?report=ledger&partyId=${encodeURIComponent(row.supplierId)}`}
+                              className="inline-flex items-center rounded-lg px-2 py-1.5 text-xs font-bold text-navy/70 hover:bg-navy/5"
+                            >
+                              Supplier ledger
+                            </Link>
+                          ) : null}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </section>
+      )}
+
+      {quickAdd ? (
+        <section className="glass-panel mt-6 rounded-2xl p-6">
+          <h2 className="text-lg font-bold text-navy">Add supplier</h2>
+          <form onSubmit={saveQuickAdd} className="mt-4 grid gap-4 sm:grid-cols-2">
+            <label className="text-sm font-semibold text-navy">
+              Supplier name
+              <input
+                value={quickAdd.name}
+                onChange={(event) => setQuickAdd({ ...quickAdd, name: event.target.value })}
+                className={inputClass}
+                required
+              />
+            </label>
+            <label className="text-sm font-semibold text-navy">
+              TIN
+              <input
+                value={quickAdd.tin}
+                onChange={(event) => setQuickAdd({ ...quickAdd, tin: event.target.value })}
+                className={inputClass}
+              />
+            </label>
+            <label className="text-sm font-semibold text-navy">
+              Phone
+              <input
+                value={quickAdd.phone}
+                onChange={(event) => setQuickAdd({ ...quickAdd, phone: event.target.value })}
+                className={inputClass}
+              />
+            </label>
+            <label className="text-sm font-semibold text-navy">
+              Email
+              <input
+                type="email"
+                value={quickAdd.email}
+                onChange={(event) => setQuickAdd({ ...quickAdd, email: event.target.value })}
+                className={inputClass}
+              />
+            </label>
+            <label className="text-sm font-semibold text-navy sm:col-span-2">
+              Address
+              <input
+                value={quickAdd.address}
+                onChange={(event) => setQuickAdd({ ...quickAdd, address: event.target.value })}
+                className={inputClass}
+              />
+            </label>
+            <div className="flex items-end gap-2 sm:col-span-2">
+              <button
+                type="submit"
+                disabled={quickAddBusy}
+                className="brand-gradient rounded-xl px-5 py-2.5 text-sm font-bold text-white disabled:opacity-60"
+              >
+                {quickAddBusy ? "Saving…" : "Save supplier"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setQuickAdd(null)}
+                className="rounded-xl border border-navy/15 px-5 py-2.5 text-sm font-bold text-navy"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        </section>
+      ) : null}
     </AppShell>
   );
 }

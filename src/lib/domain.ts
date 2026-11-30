@@ -111,6 +111,11 @@ export interface Voucher {
   vatMinor?: number;
   nhilMinor?: number;
   getfundMinor?: number;
+  supplierInvoiceNumber?: string;
+  purchaseSubtotalMinor?: number;
+  purchaseGrossMinor?: number;
+  priceIncludesTax?: boolean;
+  purchaseVoucherId?: string;
 }
 
 export interface Payment {

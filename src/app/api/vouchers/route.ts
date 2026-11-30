@@ -8,6 +8,7 @@ import { resolveStoredExchangeRate } from "@/lib/exchange-rate";
 import { CURRENCIES } from "@/lib/constants";
 import { convertToGhs } from "@/lib/money";
 import { nextNumber } from "@/lib/numbering";
+import { prepareVoucherPurchaseMeta } from "@/lib/purchase";
 import { StockPostingError } from "@/lib/stock-posting";
 import { prepareVoucherItemLines } from "@/lib/voucher-items";
 import { writeVoucherWithStock } from "@/lib/voucher-posting";
@@ -135,8 +136,10 @@ export async function POST(request: Request) {
   }
 
   let itemLines;
+  let purchaseMeta;
   try {
     itemLines = prepareVoucherItemLines(body.itemLines, type);
+    purchaseMeta = prepareVoucherPurchaseMeta(body, type);
   } catch (error) {
     return NextResponse.json({ error: getErrorMessage(error) }, { status: 400 });
   }
@@ -171,6 +174,7 @@ export async function POST(request: Request) {
         branch: String(body.branch ?? "Main").slice(0, 100),
         attachmentUrl: String(body.attachmentUrl ?? ""),
         ...tax,
+        ...purchaseMeta,
       },
       itemLines,
       activityActor(member),
