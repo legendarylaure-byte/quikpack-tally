@@ -4,9 +4,9 @@ Last updated: 2026-11-30 (final local workflow QA)
 
 ## Current state
 
-- Production is still served from `main` at `8a19e52`; production has not received the 2026-11-29/30 changes. Review branch: `feat/activity-guide-dev-review`, pushed to GitHub. The Purchase/Pay supplier, ledger, Day book and sales/receipt voucher work from 2026-11-30 is **uncommitted** on that branch.
+- Production is still served from `main` at `8a19e52`; production has not received the 2026-11-29/30 changes. Review branch: `feat/activity-guide-dev-review`, pushed to GitHub. The Purchase/Pay supplier, ledger, Day book and sales/receipt voucher work is committed at `4fe0fcb`.
 - Production is served from `main`; aliases are `tally.vyomai.cloud` and `quikpack-tally.vercel.app`. The deployment promoted on 2026-11-26 was `dpl_EKhGTUpBeNguJjxgB6CanXRbbyv2`. Later doc-only pushes create a new deployment ID — check Vercel for the active one.
-- Current client-review preview: `https://quikpack-tally-5c0v6ad88-shekhar-phuyals-projects.vercel.app`, built from `feat/activity-guide-dev-review`. Preview env points to dev Firebase and has `NEXT_PUBLIC_DEMO_MODE=true` so the dashboard is fixture-first and does not depend on the shared dev Firestore read quota. Previous preview: `https://quikpack-tally-4jfbp14m1-shekhar-phuyals-projects.vercel.app`.
+- Current client-review preview: `https://quikpack-tally-git-feat-activit-cd5a12-shekhar-phuyals-projects.vercel.app`, the stable branch alias for `feat/activity-guide-dev-review`. Exact deployment URL: `https://quikpack-tally-1g1wy3rpt-shekhar-phuyals-projects.vercel.app`. Preview env points to dev Firebase and has `NEXT_PUBLIC_DEMO_MODE=true` so the dashboard is fixture-first and does not depend on the shared dev Firestore read quota. Previous preview: `https://quikpack-tally-5c0v6ad88-shekhar-phuyals-projects.vercel.app`.
 - Preview SSO protection is **off temporarily** for the client demo. The preview link opens the app login directly; original scope was `prod_deployment_urls_and_all_previews`. Every preview URL on this project is reachable without a Vercel login until SSO is re-enabled.
 - Demo users are dev-only. Credentials were shared separately and must not be reused in production.
 - Production Firebase is `quikpack-tally-prod`; dev Firebase is `quikpack-tally-dev-787fd`.
@@ -50,6 +50,7 @@ Last updated: 2026-11-30 (final local workflow QA)
   - API smoke with the QA session returned `200` for `/api/purchases/options`, `/api/vouchers`, `/api/reports/options`, party Ledger, Day book and CSV-export `POST`s.
   - Mobile width `390×844`: no horizontal overflow on `/purchases` or `/reports`; controls and CSV download remain reachable.
   - Browser console showed only React DevTools/HMR notices, one transient Firestore QUIC error and one `401` from an intentionally expired token probe; no new app errors.
+- After commit `4fe0fcb`, Vercel Preview build `dpl_6EGSPa6uKA6hhqQjRS9efH5yftxX` reached `Ready`. Browser QA on the stable branch alias confirmed login without Vercel SSO, the Purchase nav item, `/purchases` options/post button, Reports Ledger → Everpack with purchase/payment and zero closing balance, and Day book rows. Console output contained only Vercel toolbar CSP notices and marketing-image preload warnings.
 - QA changes above are dev Firebase data only. No production data or deployment was touched. Imported WhatsApp prices remain unconfirmed until accountant approval.
 
 ## Included in the release and demo
@@ -76,7 +77,7 @@ Last updated: 2026-11-30 (final local workflow QA)
 
 ## Open items before client sign-off
 
-1. Commit and push the uncommitted workflow changes, then redeploy the Vercel Preview and repeat the Everpack check there.
+1. Commit and push are complete at `4fe0fcb`; the Vercel Preview was redeployed and the Everpack check was repeated there.
 2. Client confirms the demo in writing and lists any changes.
 3. Supply real company profile, branches, fiscal period and currencies.
 4. Supply and verify chart of accounts, parties, items, prices and tax categories.
