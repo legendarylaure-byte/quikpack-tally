@@ -7,6 +7,7 @@ import { writeActivity, type ActivityActor } from "./activity";
 import { collectionRef, invalidateDataCache } from "./data";
 import {
   DEMO_FALLBACK,
+  fallbackRecords,
   firestoreQuotaHit,
   isFirestoreQuotaError,
   rememberFallbackRecord,
@@ -15,7 +16,11 @@ import {
 import type { Voucher, VoucherItemLine } from "./domain";
 import { getAdminDb } from "./firebase-admin";
 import { MAIN_COMPANY_ID } from "./permissions";
-import { StockPostingError, voucherStockMovement } from "./stock-posting";
+import {
+  applyStockMovement,
+  StockPostingError,
+  voucherStockMovement,
+} from "./stock-posting";
 
 type NewVoucher = Omit<Voucher, "id">;
 
@@ -195,6 +200,34 @@ export async function writeVoucherWithStock(
       createdAt: voucher.date,
       createdBy: uid,
     });
+    for (const [index, line] of itemLines.entries()) {
+      const stock = fallbackRecords("stock").find(
+        (row) =>
+          String(row.itemId) === line.itemId &&
+          String(row.location ?? "Main") === line.location,
+      );
+      if (!stock) {
+        continue;
+      }
+      // shortcut: quota-blocked demo stock lives in memory, upgrade when Firestore is on Blaze.
+      Object.assign(
+        stock,
+        applyStockMovement(
+          Number(stock.quantity ?? 0),
+          Number(stock.unitCostMinor ?? 0),
+          line,
+        ),
+      );
+      rememberFallbackRecord("stockMovements", {
+        id: `demo-movement-${voucherRef.id}-${index}`,
+        ...voucherStockMovement(line, `Voucher ${voucher.number}`, voucher.date),
+        companyId: MAIN_COMPANY_ID,
+        createdAt: voucher.date,
+        createdBy: uid,
+        updatedAt: voucher.date,
+        updatedBy: uid,
+      });
+    }
   }
   invalidateDataCache("vouchers");
   invalidateDataCache("stock");

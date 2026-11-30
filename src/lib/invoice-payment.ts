@@ -7,13 +7,14 @@ import {
   rememberFallbackRecord,
   skipFirestoreReads,
 } from "./demo-fallback";
-import type { Account, Currency, Invoice, Payment } from "./domain";
+import type { Account, Currency, Invoice, Payment, Voucher } from "./domain";
 import { getAdminDb } from "./firebase-admin";
 import { receiptVoucherRecord } from "./invoice-ledger";
 import { fullPaymentMinor } from "./invoice-status";
 import { nextNumber } from "./numbering";
 import { MAIN_COMPANY_ID } from "./permissions";
 import { convertToGhs } from "./money";
+import { creditedInvoiceMinor } from "./returns";
 
 export class InvoicePaymentError extends Error {
   constructor(
@@ -33,14 +34,20 @@ export interface FullPaymentPlan {
 export function planFullPayment(
   invoice: Pick<Invoice, "status" | "totalMinor" | "exchangeRate">,
   recordedPaidMinor: number,
+  creditedMinor = 0,
 ): FullPaymentPlan {
   if (invoice.status === "void") {
     throw new InvoicePaymentError("Void invoices cannot be paid.", 409);
   }
-  const total = fullPaymentMinor(invoice);
+  const credited =
+    Number.isFinite(creditedMinor) && creditedMinor > 0 ? creditedMinor : 0;
+  const total = Math.max(0, fullPaymentMinor(invoice) - credited);
   const paid = Number.isFinite(recordedPaidMinor) && recordedPaidMinor > 0 ? recordedPaidMinor : 0;
   if (paid >= total) {
-    throw new InvoicePaymentError("This invoice is already fully paid.", 409);
+    throw new InvoicePaymentError(
+      "This invoice is already fully paid or fully returned.",
+      409,
+    );
   }
   const amountMinor = total - paid;
   const rate = Number(invoice.exchangeRate ?? 1);
@@ -106,17 +113,27 @@ export async function recordFullPayment(
     if (!snapshot.exists) {
       throw new InvoicePaymentError("Invoice not found.", 404);
     }
-    const paymentSnapshot = await transaction.get(
-      collectionRef("payments").where("invoiceId", "==", id),
-    );
+    const [paymentSnapshot, creditSnapshot] = await Promise.all([
+      transaction.get(collectionRef("payments").where("invoiceId", "==", id)),
+      transaction.get(
+        collectionRef("vouchers").where("sourceDocumentId", "==", id),
+      ),
+    ]);
     const invoice = { id, ...(snapshot.data() ?? {}) } as Invoice & { id: string };
     const paymentTotal = paymentSnapshot.docs.reduce(
       (sum, doc) => sum + Number(doc.data().amountMinor ?? 0),
       0,
     );
+    const creditedMinor = creditedInvoiceMinor(
+      creditSnapshot.docs.map(
+        (doc) => ({ ...doc.data(), id: doc.id }) as unknown as Voucher,
+      ),
+      id,
+    );
     const plan = planFullPayment(
       invoice,
       Math.max(Number(invoice.amountPaidMinor ?? 0), paymentTotal),
+      creditedMinor,
     );
     const payment = paymentRecord(invoice, plan, uid, paymentRef.id, method);
     const voucher = receiptVoucherRecord(
@@ -188,10 +205,15 @@ async function recordFullPaymentFallback(
     (sum, row) => sum + Number(row.amountMinor ?? 0),
     0,
   );
+  const creditedMinor = creditedInvoiceMinor(
+    fallbackRecords("vouchers") as unknown as Voucher[],
+    id,
+  );
   const invoice = item as unknown as Invoice & { id: string };
   const plan = planFullPayment(
     invoice,
     Math.max(Number(invoice.amountPaidMinor ?? 0), paymentTotal),
+    creditedMinor,
   );
 
   const payment = paymentRecord(invoice, plan, uid, "", method);

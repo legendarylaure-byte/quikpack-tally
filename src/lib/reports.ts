@@ -221,18 +221,31 @@ export function vatSummary(invoices: Invoice[], vouchers: Voucher[]): VatSummary
   const activeInvoices = invoices.filter(isActive);
   const activeVouchers = vouchers.filter(isActive);
 
-  const outputVatMinor = activeInvoices.reduce((sum, inv) => sum + num(inv.vatMinor), 0);
-  const outputNhilMinor = activeInvoices.reduce((sum, inv) => sum + num(inv.nhilMinor), 0);
-  const outputGetfundMinor = activeInvoices.reduce(
+  let outputVatMinor = activeInvoices.reduce((sum, inv) => sum + num(inv.vatMinor), 0);
+  let outputNhilMinor = activeInvoices.reduce((sum, inv) => sum + num(inv.nhilMinor), 0);
+  let outputGetfundMinor = activeInvoices.reduce(
     (sum, inv) => sum + num(inv.getfundMinor),
     0,
   );
-  const inputVatMinor = activeVouchers.reduce((sum, v) => sum + num(v.vatMinor), 0);
-  const inputNhilMinor = activeVouchers.reduce((sum, v) => sum + num(v.nhilMinor), 0);
-  const inputGetfundMinor = activeVouchers.reduce(
-    (sum, v) => sum + num(v.getfundMinor),
-    0,
-  );
+  let inputVatMinor = 0;
+  let inputNhilMinor = 0;
+  let inputGetfundMinor = 0;
+  for (const voucher of activeVouchers) {
+    const purchaseReturn =
+      voucher.type === "debitNote" && voucher.sourceDocumentType === "purchase";
+    const salesReturn =
+      voucher.type === "creditNote" && voucher.sourceDocumentType === "invoice";
+    const inputSign = purchaseReturn ? -1 : 1;
+    if (salesReturn) {
+      outputVatMinor -= num(voucher.vatMinor);
+      outputNhilMinor -= num(voucher.nhilMinor);
+      outputGetfundMinor -= num(voucher.getfundMinor);
+      continue;
+    }
+    inputVatMinor += inputSign * num(voucher.vatMinor);
+    inputNhilMinor += inputSign * num(voucher.nhilMinor);
+    inputGetfundMinor += inputSign * num(voucher.getfundMinor);
+  }
 
   return {
     outputVatMinor,
@@ -298,6 +311,23 @@ export function arApAging(
   const asOfTime = new Date(asOf).getTime();
   const paidByInvoice = new Map<string, number>();
   const paidByParty = new Map<string, number>();
+  const creditedByInvoice = new Map<string, number>();
+  for (const voucher of vouchers.filter(isActive)) {
+    if (
+      voucher.type === "creditNote" &&
+      voucher.sourceDocumentType === "invoice" &&
+      voucher.sourceDocumentId
+    ) {
+      creditedByInvoice.set(
+        voucher.sourceDocumentId,
+        (creditedByInvoice.get(voucher.sourceDocumentId) ?? 0) +
+          (voucher.returnLines ?? []).reduce(
+            (lineSum, line) => lineSum + num(line.totalMinor),
+            0,
+          ),
+      );
+    }
+  }
   for (const payment of payments) {
     if (payment.invoiceId) {
       paidByInvoice.set(
@@ -321,7 +351,10 @@ export function arApAging(
       num(invoice.amountPaidMinor),
       paidByInvoice.get(invoice.id ?? "") ?? 0,
     );
-    const outstanding = num(invoice.totalMinor) - recordedPaid;
+    const outstanding =
+      num(invoice.totalMinor) -
+      recordedPaid -
+      (creditedByInvoice.get(invoice.id ?? "") ?? 0);
     if (outstanding <= 0) {
       continue;
     }
@@ -381,10 +414,16 @@ function supplierBalanceForParty(vouchers: Voucher[], partyId: string): number {
     .filter((voucher) => voucher.partyId === partyId)
     .reduce((sum, voucher) => {
       const amount = num(voucher.baseAmountGhsMinor);
-      if (voucher.type === "purchase" || voucher.type === "debitNote") {
+      const purchaseReturn =
+        voucher.type === "debitNote" && voucher.sourceDocumentType === "purchase";
+      if (voucher.type === "purchase" || (voucher.type === "debitNote" && !purchaseReturn)) {
         return sum + amount;
       }
-      if (voucher.type === "payment" || voucher.type === "creditNote") {
+      if (
+        voucher.type === "payment" ||
+        voucher.type === "creditNote" ||
+        purchaseReturn
+      ) {
         return sum - amount;
       }
       return sum;
@@ -615,19 +654,30 @@ export function partyLedger(
   const rows: PartyLedgerRow[] = [];
   let balanceMinor = 0;
   const partyName = parties.find((party) => party.id === partyId)?.name ?? partyId;
-  const positive = new Set(["purchase", "debitNote", "sales"]);
-  const negative = new Set(["payment", "creditNote", "receipt"]);
   const sorted = vouchers
     .filter(isActive)
     .filter((voucher) => voucher.partyId === partyId)
-    .filter((voucher) => positive.has(voucher.type) || negative.has(voucher.type))
+    .filter((voucher) =>
+      [
+        "purchase",
+        "debitNote",
+        "sales",
+        "payment",
+        "creditNote",
+        "receipt",
+      ].includes(voucher.type),
+    )
     .slice()
     .sort(voucherDateOrder);
   for (const voucher of sorted) {
     const amountMinor =
       num(voucher.baseAmountGhsMinor) ||
       (voucher.lines ?? []).reduce((sum, line) => sum + num(line.debitMinor), 0);
-    const outgoing = negative.has(voucher.type);
+    const outgoing =
+      voucher.type === "payment" ||
+      voucher.type === "receipt" ||
+      voucher.type === "creditNote" ||
+      (voucher.type === "debitNote" && voucher.sourceDocumentType === "purchase");
     balanceMinor += outgoing ? -amountMinor : amountMinor;
     rows.push({
       date: voucher.date,

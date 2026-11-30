@@ -5,7 +5,7 @@ import { collectionRef, listDocs } from "@/lib/data";
 import type { Account, Voucher } from "@/lib/domain";
 import { ConflictError, errorStatus, getErrorMessage } from "@/lib/errors";
 import { nextNumber } from "@/lib/numbering";
-import { purchasePaymentTotal } from "@/lib/purchase";
+import { purchasePaymentTotal, purchaseReturnTotal } from "@/lib/purchase";
 import { writeVoucherWithStock } from "@/lib/voucher-posting";
 
 type Context = { params: Promise<{ id: string }> };
@@ -85,7 +85,12 @@ export async function POST(request: Request, context: Context) {
       voucherDocs as unknown as Voucher[],
       id,
     );
-    if (amountMinor > totalMinor - paidMinor) {
+    const returnedMinor = purchaseReturnTotal(
+      voucherDocs as unknown as Voucher[],
+      id,
+    );
+    const payableMinor = Math.max(0, totalMinor - returnedMinor);
+    if (amountMinor > payableMinor - paidMinor) {
       return NextResponse.json(
         { error: "Payment is greater than the outstanding balance." },
         { status: 400 },
@@ -135,10 +140,13 @@ export async function POST(request: Request, context: Context) {
       undefined,
       async (transaction) => {
         const purchaseRef = collectionRef("vouchers").doc(id);
-        const [currentSnapshot, paymentSnapshot] = await Promise.all([
+        const [currentSnapshot, paymentSnapshot, returnSnapshot] = await Promise.all([
           transaction.get(purchaseRef),
           transaction.get(
             collectionRef("vouchers").where("purchaseVoucherId", "==", id),
+          ),
+          transaction.get(
+            collectionRef("vouchers").where("sourceDocumentId", "==", id),
           ),
         ]);
         const current = currentSnapshot.data() as Voucher | undefined;
@@ -152,13 +160,14 @@ export async function POST(request: Request, context: Context) {
         const currentTotal = Number(
           current.baseAmountGhsMinor || current.totalDebitMinor || 0,
         );
-        const currentPaid = purchasePaymentTotal(
-          paymentSnapshot.docs.map(
-            (doc) => ({ ...doc.data(), id: doc.id }) as unknown as Voucher,
-          ),
-          id,
-        );
-        if (amountMinor > currentTotal - currentPaid) {
+        const linkedVouchers = [
+          ...paymentSnapshot.docs,
+          ...returnSnapshot.docs,
+        ].map((doc) => ({ ...doc.data(), id: doc.id }) as unknown as Voucher);
+        const currentPaid = purchasePaymentTotal(linkedVouchers, id);
+        const currentReturned = purchaseReturnTotal(linkedVouchers, id);
+        const currentPayable = Math.max(0, currentTotal - currentReturned);
+        if (amountMinor > currentPayable - currentPaid) {
           throw new ConflictError(
             "Payment is greater than the outstanding balance.",
           );
@@ -170,7 +179,7 @@ export async function POST(request: Request, context: Context) {
         id: paymentId,
         number,
         paidMinor: paidMinor + amountMinor,
-        balanceMinor: totalMinor - paidMinor - amountMinor,
+        balanceMinor: payableMinor - paidMinor - amountMinor,
       },
       { status: 201 },
     );

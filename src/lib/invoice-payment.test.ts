@@ -21,6 +21,25 @@ test("full payment converts the remaining balance at the stored GHS-base rate", 
   assert.equal(plan.baseAmountGhsMinor, 119_048);
 });
 
+test("credit notes reduce the amount that full payment can collect", () => {
+  const plan = planFullPayment(
+    { status: "sent", totalMinor: 100_000, exchangeRate: 1 },
+    0,
+    20_000,
+  );
+  assert.equal(plan.amountMinor, 80_000);
+  assert.equal(plan.baseAmountGhsMinor, 80_000);
+  assert.throws(
+    () =>
+      planFullPayment(
+        { status: "sent", totalMinor: 100_000, exchangeRate: 1 },
+        0,
+        100_000,
+      ),
+    InvoicePaymentError,
+  );
+});
+
 test("paid and void invoices cannot be paid again", () => {
   assert.throws(
     () => planFullPayment({ status: "paid", totalMinor: 100_000, exchangeRate: 1 }, 100_000),

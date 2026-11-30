@@ -36,13 +36,13 @@ export function prepareVoucherItemLines(
     if (!itemId) {
       throw new Error("Each item line needs an item.");
     }
-    if (!Number.isInteger(quantity) || quantity <= 0) {
-      throw new Error("Item quantity must be a whole number above zero.");
+    if (!Number.isFinite(quantity) || quantity <= 0) {
+      throw new Error("Item quantity must be above zero.");
     }
     if (!Number.isInteger(unitCostMinor) || unitCostMinor < 0) {
       throw new Error("Enter a valid item unit cost.");
     }
-    return {
+    const result: VoucherItemLine = {
       itemId,
       location: String(line.location ?? "Main").trim() || "Main",
       direction,
@@ -50,5 +50,26 @@ export function prepareVoucherItemLines(
       unitCostMinor,
       description: String(line.description ?? "").slice(0, 200),
     };
+    const taxCategory = String(line.taxCategory ?? "");
+    if (["standard", "zeroRated", "exempt"].includes(taxCategory)) {
+      result.taxCategory = taxCategory as VoucherItemLine["taxCategory"];
+    }
+    for (const field of [
+      "taxableMinor",
+      "vatMinor",
+      "nhilMinor",
+      "getfundMinor",
+      "lineTotalMinor",
+    ] as const) {
+      if (line[field] === undefined) {
+        continue;
+      }
+      const amount = Number(line[field]);
+      if (!Number.isInteger(amount) || amount < 0) {
+        throw new Error(`Enter a valid ${field}.`);
+      }
+      result[field] = amount;
+    }
+    return result;
   });
 }

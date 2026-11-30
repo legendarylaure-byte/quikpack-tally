@@ -6,7 +6,9 @@ import {
   filterPurchaseRows,
   prepareVoucherPurchaseMeta,
   purchasePaymentTotal,
+  purchaseReturnTotal,
   purchaseRows,
+  purchaseStatus,
 } from "./purchase";
 
 const lines = [
@@ -96,4 +98,58 @@ test("purchase list derives paid and status from linked payment vouchers", () =>
     filterPurchaseRows(rows, { fromDate: "2026-12-01" }).length,
     0,
   );
+});
+
+test("purchase returns reduce the payable balance and change the status", () => {
+  const purchase = {
+    id: "pv2",
+    number: "PV-2",
+    type: "purchase",
+    date: "2026-11-30",
+    narration: "",
+    currency: "GHS",
+    exchangeRate: 1,
+    baseAmountGhsMinor: 10_000,
+    lines: [],
+    totalDebitMinor: 10_000,
+    totalCreditMinor: 10_000,
+    status: "posted",
+  } as Voucher;
+  const debitNote = {
+    id: "dn1",
+    number: "DN-1",
+    type: "debitNote",
+    date: "2026-12-01",
+    narration: "",
+    currency: "GHS",
+    exchangeRate: 1,
+    baseAmountGhsMinor: 4000,
+    lines: [],
+    totalDebitMinor: 4000,
+    totalCreditMinor: 4000,
+    status: "posted",
+    sourceDocumentType: "purchase",
+    sourceDocumentId: "pv2",
+    returnLines: [
+      {
+        sourceLineIndex: 0,
+        itemId: "i1",
+        description: "Carton",
+        quantity: 1,
+        unitPriceMinor: 4000,
+        taxCategory: "standard",
+        taxableMinor: 4000,
+        vatMinor: 0,
+        nhilMinor: 0,
+        getfundMinor: 0,
+        totalMinor: 4000,
+      },
+    ],
+  } as Voucher;
+  const [row] = purchaseRows([purchase, debitNote], []);
+  assert.equal(row.returnedMinor, 4000);
+  assert.equal(row.balanceMinor, 6000);
+  assert.equal(row.status, "Partially returned");
+  assert.equal(purchaseStatus(10_000, 0, 10_000), "Fully returned");
+  assert.equal(purchaseReturnTotal([debitNote], "pv2"), 4000);
 });

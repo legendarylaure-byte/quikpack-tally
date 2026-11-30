@@ -87,6 +87,26 @@ export interface VoucherItemLine {
   quantity: number;
   unitCostMinor: number;
   description?: string;
+  taxCategory?: TaxCategory;
+  taxableMinor?: number;
+  vatMinor?: number;
+  nhilMinor?: number;
+  getfundMinor?: number;
+  lineTotalMinor?: number;
+}
+
+export interface VoucherReturnLine {
+  sourceLineIndex: number;
+  itemId: string;
+  description: string;
+  quantity: number;
+  unitPriceMinor: number;
+  taxCategory: TaxCategory;
+  taxableMinor: number;
+  vatMinor: number;
+  nhilMinor: number;
+  getfundMinor: number;
+  totalMinor: number;
 }
 
 export interface Voucher {
@@ -116,6 +136,10 @@ export interface Voucher {
   purchaseGrossMinor?: number;
   priceIncludesTax?: boolean;
   purchaseVoucherId?: string;
+  sourceDocumentType?: "purchase" | "invoice";
+  sourceDocumentId?: string;
+  sourceDocumentNumber?: string;
+  returnLines?: VoucherReturnLine[];
 }
 
 export interface Payment {
@@ -163,6 +187,7 @@ export interface Invoice {
   totalTaxMinor: number;
   totalMinor: number;
   amountPaidMinor: number;
+  creditedMinor?: number;
   status: "draft" | "sent" | "paid" | "void";
   waybillNumber?: string;
   waybillApprovedBy?: string;

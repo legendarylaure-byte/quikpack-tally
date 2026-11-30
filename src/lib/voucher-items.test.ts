@@ -25,6 +25,14 @@ test("voucher item lines use the voucher type for stock direction", () => {
   ]);
 });
 
+test("voucher item lines allow fractional return quantities", () => {
+  const lines = prepareVoucherItemLines(
+    [{ itemId: "i1", quantity: 1.5, unitCostMinor: 300, location: "Main" }],
+    "purchase",
+  );
+  assert.equal(lines[0].quantity, 1.5);
+});
+
 test("voucher item lines reject bad values and unsupported types", () => {
   assert.throws(
     () => prepareVoucherItemLines([{ itemId: "i1" }], "journal"),

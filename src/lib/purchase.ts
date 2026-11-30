@@ -124,11 +124,48 @@ export function purchasePaymentTotal(vouchers: Voucher[], purchaseId: string): n
     );
 }
 
-export function purchaseStatus(totalMinor: number, paidMinor: number): string {
-  if (paidMinor <= 0) {
-    return "Unpaid";
+export function purchaseReturnTotal(vouchers: Voucher[], purchaseId: string): number {
+  return vouchers
+    .filter((voucher) => voucher.status !== "reversed")
+    .filter(
+      (voucher) =>
+        voucher.type === "debitNote" &&
+        voucher.sourceDocumentType === "purchase" &&
+        voucher.sourceDocumentId === purchaseId,
+    )
+    .reduce(
+      (sum, voucher) =>
+        sum +
+        Number(
+          voucher.baseAmountGhsMinor ||
+            (voucher.returnLines ?? []).reduce(
+              (lineSum, line) => lineSum + Number(line.totalMinor || 0),
+              0,
+            ),
+        ),
+      0,
+    );
+}
+
+export function purchaseStatus(
+  totalMinor: number,
+  paidMinor: number,
+  returnedMinor = 0,
+): string {
+  const payableMinor = Math.max(0, totalMinor - returnedMinor);
+  if (returnedMinor >= totalMinor && totalMinor > 0) {
+    return "Fully returned";
   }
-  return paidMinor >= totalMinor ? "Paid" : "Partially paid";
+  if (paidMinor >= payableMinor && payableMinor > 0) {
+    return "Paid";
+  }
+  if (returnedMinor > 0) {
+    return "Partially returned";
+  }
+  if (paidMinor > 0) {
+    return "Partially paid";
+  }
+  return "Unpaid";
 }
 
 export interface PurchaseRow {
@@ -140,6 +177,7 @@ export interface PurchaseRow {
   reference: string;
   currency: Currency;
   totalMinor: number;
+  returnedMinor: number;
   paidMinor: number;
   balanceMinor: number;
   status: string;
@@ -157,6 +195,8 @@ export function purchaseRows(
         voucher.baseAmountGhsMinor || voucher.totalDebitMinor || 0,
       );
       const paidMinor = purchasePaymentTotal(vouchers, id);
+      const returnedMinor = purchaseReturnTotal(vouchers, id);
+      const payableMinor = Math.max(0, totalMinor - returnedMinor);
       return {
         id,
         number: voucher.number,
@@ -168,9 +208,10 @@ export function purchaseRows(
         reference: String(voucher.supplierInvoiceNumber ?? ""),
         currency: voucher.currency,
         totalMinor,
+        returnedMinor,
         paidMinor,
-        balanceMinor: Math.max(0, totalMinor - paidMinor),
-        status: purchaseStatus(totalMinor, paidMinor),
+        balanceMinor: Math.max(0, payableMinor - paidMinor),
+        status: purchaseStatus(totalMinor, paidMinor, returnedMinor),
       };
     })
     .sort(

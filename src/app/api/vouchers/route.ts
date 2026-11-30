@@ -53,6 +53,12 @@ export async function POST(request: Request) {
   if (body instanceof NextResponse) {
     return body;
   }
+  if (body.sourceDocumentId || body.sourceDocumentType || body.returnLines) {
+    return NextResponse.json(
+      { error: "Use the Return items action on the original document." },
+      { status: 400 },
+    );
+  }
 
   const type = body.type as VoucherType;
   if (!VOUCHER_TYPES.includes(type)) {
