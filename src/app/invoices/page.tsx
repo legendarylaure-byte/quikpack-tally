@@ -122,6 +122,7 @@ function InvoicesContent() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [paymentMethods, setPaymentMethods] = useState<Record<string, "cash" | "bank">>({});
 
   const load = useCallback(async () => {
     if (!user) {
@@ -531,7 +532,11 @@ function InvoicesContent() {
     }
   }
 
-  async function recordFullPayment(id: string, number: string) {
+  async function recordFullPayment(
+    id: string,
+    number: string,
+    method: "cash" | "bank",
+  ) {
     if (!user) {
       return;
     }
@@ -540,12 +545,16 @@ function InvoicesContent() {
     setNotice("");
     try {
       const token = await user.getIdToken();
-      const result = await apiFetch<{ amountPaidMinor: number }>(
+      const result = await apiFetch<{ amountPaidMinor: number; voucherId?: string }>(
         token,
         `/api/invoices/${id}/pay-full`,
-        { method: "POST" },
+        { method: "POST", body: JSON.stringify({ method }) },
       );
-      setNotice(`Invoice ${number} marked fully paid.`);
+      setNotice(
+        result.voucherId
+          ? `Invoice ${number} marked fully paid. Receipt voucher posted.`
+          : `Invoice ${number} marked fully paid.`,
+      );
       await load();
       return result;
     } catch (paymentError) {
@@ -1031,13 +1040,35 @@ function InvoicesContent() {
                           />
                         ) : null}
                         {canWrite && invoice.status !== "paid" && invoice.status !== "void" ? (
-                          <TableAction
-                            label="Record full payment"
-                            tip="Marks the whole invoice total as paid. The server sets the paid amount from the stored invoice total."
-                            icon="payment"
-                            onClick={() => recordFullPayment(invoice.id, String(invoice.number))}
-                            disabled={busy}
-                          />
+                          <>
+                            <select
+                              value={paymentMethods[invoice.id] ?? "cash"}
+                              onChange={(event) =>
+                                setPaymentMethods((current) => ({
+                                  ...current,
+                                  [invoice.id]: event.target.value as "cash" | "bank",
+                                }))
+                              }
+                              className="ui-input rounded-xl px-2 py-2 text-xs"
+                              aria-label={`Payment method for ${invoice.number}`}
+                            >
+                              <option value="cash">Cash</option>
+                              <option value="bank">Bank</option>
+                            </select>
+                            <TableAction
+                              label="Record full payment"
+                              tip="Marks the invoice fully paid and posts a receipt voucher to the Cash or Bank and Accounts receivable ledgers."
+                              icon="payment"
+                              onClick={() =>
+                                recordFullPayment(
+                                  invoice.id,
+                                  String(invoice.number),
+                                  paymentMethods[invoice.id] ?? "cash",
+                                )
+                              }
+                              disabled={busy}
+                            />
+                          </>
                         ) : null}
                         {canWrite && invoice.status !== "paid" && invoice.status !== "void" ? (
                           <TableAction

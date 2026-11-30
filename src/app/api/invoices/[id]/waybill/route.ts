@@ -6,6 +6,7 @@ import { collectionRef, getDoc, listDocs } from "@/lib/data";
 import type { Invoice } from "@/lib/domain";
 import { getErrorMessage } from "@/lib/errors";
 import { getAdminDb } from "@/lib/firebase-admin";
+import { postInvoiceSalesVoucher } from "@/lib/invoice-ledger";
 import { canChangeInvoiceStatus } from "@/lib/invoice-status";
 import {
   resolvePdfCompany,
@@ -198,6 +199,8 @@ export async function GET(request: Request, context: Context) {
         meta: { invoice: invoice.number, generated: false },
       });
     }
+
+    await postInvoiceSalesVoucher(id, actor);
 
     const settings = await listDocs("settings");
     const company = resolvePdfCompany(

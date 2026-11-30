@@ -28,6 +28,7 @@ const LINKS: NavLink[] = [
   { href: "/dashboard", label: "Dashboard", icon: "dashboard" },
   { href: "/masters", label: "Masters", icon: "box", feature: "masters" },
   { href: "/vouchers", label: "Vouchers", icon: "receipt", feature: "vouchers" },
+  { href: "/purchases", label: "Purchase", icon: "receipt", feature: "vouchers" },
   { href: "/inventory", label: "Inventory", icon: "box", feature: "inventory" },
   { href: "/invoices", label: "Invoices", icon: "invoice", feature: "invoicing" },
   { href: "/reports", label: "Reports", icon: "chart", feature: "reports" },

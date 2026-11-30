@@ -356,7 +356,7 @@ export function arApAging(
   const suppliers: AgingRow[] = [];
   for (const party of parties.filter((p) => p.type === "supplier" || p.type === "both")) {
     // Supplier balances come from purchase/credit-note vouchers; payments reduce them.
-    const owing = num(paymentTotalsForParty(vouchers, party.id ?? "")) -
+    const owing = supplierBalanceForParty(vouchers, party.id ?? "") -
       (paidByParty.get(party.id ?? "") ?? 0);
     if (owing <= 0) {
       continue;
@@ -375,12 +375,20 @@ export function arApAging(
   return { customers, suppliers };
 }
 
-function paymentTotalsForParty(vouchers: Voucher[], partyId: string): number {
+function supplierBalanceForParty(vouchers: Voucher[], partyId: string): number {
   return vouchers
     .filter(isActive)
     .filter((voucher) => voucher.partyId === partyId)
-    .filter((voucher) => voucher.type === "purchase" || voucher.type === "debitNote")
-    .reduce((sum, voucher) => sum + num(voucher.baseAmountGhsMinor), 0);
+    .reduce((sum, voucher) => {
+      const amount = num(voucher.baseAmountGhsMinor);
+      if (voucher.type === "purchase" || voucher.type === "debitNote") {
+        return sum + amount;
+      }
+      if (voucher.type === "payment" || voucher.type === "creditNote") {
+        return sum - amount;
+      }
+      return sum;
+    }, 0);
 }
 
 export interface StockMovementRow {
@@ -456,9 +464,21 @@ export function cashflowLite(vouchers: Voucher[]): {
   };
 }
 
+function voucherDateOrder(a: Voucher, b: Voucher): number {
+  const byDate = String(a.date).localeCompare(String(b.date));
+  if (byDate) {
+    return byDate;
+  }
+  const opening = (type: string) =>
+    type === "purchase" || type === "debitNote" || type === "sales" ? 0 : 1;
+  return opening(String(a.type)) - opening(String(b.type));
+}
+
 export interface LedgerRow {
   date: string;
   voucherNumber: string;
+  type: string;
+  partyName: string;
   narration: string;
   accountName: string;
   debitMinor: number;
@@ -470,14 +490,16 @@ export function accountLedger(
   vouchers: Voucher[],
   accounts: Account[],
   accountId?: string,
+  parties: Party[] = [],
 ): LedgerRow[] {
   const rows: LedgerRow[] = [];
   let balanceMinor = 0;
   const sorted = vouchers
     .filter(isActive)
     .slice()
-    .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    .sort(voucherDateOrder);
   for (const voucher of sorted) {
+    const partyName = parties.find((party) => party.id === voucher.partyId)?.name ?? "";
     for (const line of voucher.lines ?? []) {
       if (accountId && line.accountId !== accountId) {
         continue;
@@ -493,6 +515,8 @@ export function accountLedger(
       rows.push({
         date: voucher.date,
         voucherNumber: voucher.number,
+        type: voucher.type,
+        partyName,
         narration: voucher.narration,
         accountName: account?.name ?? line.accountId,
         debitMinor,
@@ -500,6 +524,53 @@ export function accountLedger(
         balanceMinor,
       });
     }
+  }
+  return rows;
+}
+
+export interface PartyLedgerRow {
+  date: string;
+  voucherNumber: string;
+  type: string;
+  partyName: string;
+  narration: string;
+  debitMinor: number;
+  creditMinor: number;
+  balanceMinor: number;
+}
+
+export function partyLedger(
+  vouchers: Voucher[],
+  parties: Party[],
+  partyId: string,
+): PartyLedgerRow[] {
+  const rows: PartyLedgerRow[] = [];
+  let balanceMinor = 0;
+  const partyName = parties.find((party) => party.id === partyId)?.name ?? partyId;
+  const positive = new Set(["purchase", "debitNote", "sales"]);
+  const negative = new Set(["payment", "creditNote", "receipt"]);
+  const sorted = vouchers
+    .filter(isActive)
+    .filter((voucher) => voucher.partyId === partyId)
+    .filter((voucher) => positive.has(voucher.type) || negative.has(voucher.type))
+    .slice()
+    .sort(voucherDateOrder);
+  for (const voucher of sorted) {
+    const amountMinor =
+      num(voucher.baseAmountGhsMinor) ||
+      (voucher.lines ?? []).reduce((sum, line) => sum + num(line.debitMinor), 0);
+    const outgoing = negative.has(voucher.type);
+    balanceMinor += outgoing ? -amountMinor : amountMinor;
+    rows.push({
+      date: voucher.date,
+      voucherNumber: voucher.number,
+      type: voucher.type,
+      partyName,
+      narration: voucher.narration,
+      debitMinor: outgoing ? amountMinor : 0,
+      creditMinor: outgoing ? 0 : amountMinor,
+      balanceMinor,
+    });
   }
   return rows;
 }
@@ -533,7 +604,7 @@ export function dayBook(vouchers: Voucher[], invoices: Invoice[]): DayBookRow[] 
       });
     }
   }
-  for (const invoice of invoices.filter(isActive)) {
+  for (const invoice of invoices.filter(isActive).filter((row) => !row.ledgerPosted)) {
     rows.push({
       date: invoice.date,
       number: invoice.number,

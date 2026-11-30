@@ -140,6 +140,20 @@
       "tin": "C0066778899",
       "currency": "GHS",
       "paymentTermsDays": 21
+    },
+    {
+      "id": "party-everpack",
+      "name": "Everpack",
+      "nameKey": "everpack",
+      "type": "supplier",
+      "contactPerson": "Everpack Sales Desk",
+      "email": "sales@everpack.example",
+      "phone": "+233 59 281 0728",
+      "address": "Accra, Greater Accra, Ghana",
+      "tin": "C0068105959",
+      "currency": "GHS",
+      "paymentTermsDays": 14,
+      "notes": "Demo supplier for purchase and cash-payment walkthrough."
     }
   ],
   "vouchers": [
@@ -263,6 +277,51 @@
       "totalDebitMinor": 15000,
       "totalCreditMinor": 15000,
       "status": "reversed",
+      "vatMinor": 0,
+      "nhilMinor": 0,
+      "getfundMinor": 0
+    },
+    {
+      "id": "voucher-everpack-purchase",
+      "number": "PV-DEMO-1001",
+      "type": "purchase",
+      "date": "2026-11-30",
+      "partyId": "party-everpack",
+      "narration": "Purchase from Everpack",
+      "currency": "GHS",
+      "exchangeRate": 1,
+      "baseAmountGhsMinor": 320000,
+      "lines": [
+        { "accountId": "acc-5000", "debitMinor": 320000, "creditMinor": 0, "description": "Everpack goods" },
+        { "accountId": "acc-2000", "debitMinor": 0, "creditMinor": 320000, "description": "Amount owed to Everpack" }
+      ],
+      "itemLines": [
+        { "itemId": "item-40CC", "location": "Main", "direction": "in", "quantity": 200, "unitCostMinor": 1600, "description": "Everpack demo stock" }
+      ],
+      "totalDebitMinor": 320000,
+      "totalCreditMinor": 320000,
+      "status": "posted",
+      "vatMinor": 0,
+      "nhilMinor": 0,
+      "getfundMinor": 0
+    },
+    {
+      "id": "voucher-everpack-payment",
+      "number": "PMT-DEMO-1001",
+      "type": "payment",
+      "date": "2026-11-30",
+      "partyId": "party-everpack",
+      "narration": "Cash payment to Everpack",
+      "currency": "GHS",
+      "exchangeRate": 1,
+      "baseAmountGhsMinor": 320000,
+      "lines": [
+        { "accountId": "acc-2000", "debitMinor": 320000, "creditMinor": 0, "description": "Everpack settlement" },
+        { "accountId": "acc-1000", "debitMinor": 0, "creditMinor": 320000, "description": "Cash paid" }
+      ],
+      "totalDebitMinor": 320000,
+      "totalCreditMinor": 320000,
+      "status": "posted",
       "vatMinor": 0,
       "nhilMinor": 0,
       "getfundMinor": 0

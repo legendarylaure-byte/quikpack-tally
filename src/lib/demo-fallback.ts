@@ -10,7 +10,7 @@ import { MAIN_COMPANY_ID } from "./permissions";
 export { demoMembershipForEmail } from "./demo-members";
 
 // Development-only safety net: the shared dev Firestore project can hit its read quota.
-// Real reads still win locally; Vercel Preview is explicitly fixture-first.
+// Firestore reads win first; fixtures are used only after a real read error.
 export const DEMO_FALLBACK = DEMO_MODE;
 
 // Firestore client retries each quota-blocked read for ~20s. Remember the outage briefly
@@ -58,41 +58,36 @@ export function getDemoRecords(): DemoRecords {
   const fixtures = getDashboardFixtures();
 
   const itemIds = items.map((item) => `item-${item.sku}`);
-  const partyIds = accounting.parties.length
-    ? accounting.parties.map((party) => String(party.id))
-    : (fixtures.parties ?? []).map((party) => party.id);
-  const accountIds = accounting.accounts.length
-    ? accounting.accounts.map((account) => String(account.id))
-    : (fixtures.accounts ?? []).map((account) => account.id);
+  const today = new Date().toISOString().slice(0, 10);
+  const dueDate = new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10);
 
-  // Dashboard cards need at least one invoice dated today; the static JSON dates go stale.
-  const invoices = (fixtures.invoices ?? []).map((invoice, index) => ({
+  // Keep accounting JSON semantics intact. Only refresh demo dates and item IDs so
+  // aging/dashboard cards stay useful without breaking ledger references.
+  const invoices: DemoRecord[] = accounting.invoices.map((invoice, index) => ({
     ...invoice,
-    id: `demo-invoice-${index + 1}`,
-    partyId: partyIds[index % partyIds.length],
-    lines: invoice.lines.map((line, lineIndex) => ({
-      ...line,
-      itemId: itemIds[(index + lineIndex) % itemIds.length],
-    })),
+    ...(index === 0 ? { date: today, dueDate } : {}),
   }));
-  const paidIndex = invoices.findIndex((invoice) => invoice.status === "paid");
-  const payments = (fixtures.payments ?? []).map((payment, index) => {
-    const source = invoices[paidIndex >= 0 ? paidIndex : index % invoices.length];
+  const demoVoucherIds = new Set([
+    "voucher-everpack-purchase",
+    "voucher-everpack-payment",
+  ]);
+  const vouchers = accounting.vouchers.map((voucher) => {
+    if (!demoVoucherIds.has(String(voucher.id))) {
+      return voucher;
+    }
+    const itemLines = Array.isArray(voucher.itemLines)
+      ? (voucher.itemLines as DemoRecord[]).map((line, index) => ({
+          ...line,
+          itemId: itemIds[index] ?? itemIds[0] ?? "item-40CC",
+        }))
+      : [];
     return {
-      ...payment,
-      id: `demo-payment-${index + 1}`,
-      invoiceId: source.id,
-      partyId: source.partyId,
+      ...voucher,
+      date: today,
+      ...(itemLines.length ? { itemLines } : {}),
     };
   });
-  const vouchers = (fixtures.vouchers ?? []).map((voucher, index) => ({
-    ...voucher,
-    id: `demo-voucher-${index + 1}`,
-    lines: voucher.lines.map((line, lineIndex) => ({
-      ...line,
-      accountId: accountIds[(index + lineIndex) % accountIds.length],
-    })),
-  }));
+  const payments = accounting.payments;
 
   const activitySeeds = [
     { action: "invoice.create", actor: "qa.cashier@quikpack.local", uid: "demo-cashier", role: "cashier", number: invoices[0]?.number, collection: "invoices", documentId: invoices[0]?.id },
@@ -106,8 +101,8 @@ export function getDemoRecords(): DemoRecords {
       id: `demo-audit-${index + 1}`,
       companyId: MAIN_COMPANY_ID,
       at: new Date(Date.now() - index * 3_600_000).toISOString(),
-      actorLower: row.actor.toLowerCase(),
-      numberLower: row.number?.toLowerCase(),
+      actorLower: String(row.actor).toLowerCase(),
+      numberLower: row.number === undefined ? undefined : String(row.number).toLowerCase(),
       category: activityCategory(row.action),
       summary: activityLabel(row.action),
       source: "web",

@@ -3,11 +3,15 @@ import test from "node:test";
 import type {
   Account,
   Invoice,
+  Party,
   Payment,
   StockMovement,
   TaxRate,
   Voucher,
 } from "./domain";
+import { toCsv } from "./csv";
+import { getDemoRecords } from "./demo-fallback";
+import { receiptVoucherRecord, salesVoucherRecord } from "./invoice-ledger";
 import { computeInvoice } from "./invoice";
 import { fromMinor, parseMoney } from "./money";
 import {
@@ -15,6 +19,7 @@ import {
   arApAging,
   balanceSheet,
   dayBook,
+  partyLedger,
   profitAndLoss,
   trialBalance,
   vatSummary,
@@ -244,6 +249,126 @@ test("ledger and day book report posted activity", () => {
   assert.equal(book[0].debitMinor, 40_000);
   assert.equal(book[2].source, "invoice");
   assert.equal(book[2].debitMinor, 90_000);
+});
+
+test("Everpack demo purchase and cash payment reconcile across ledgers", () => {
+  const seed = getDemoRecords();
+  const accounts = (seed.accounts ?? []) as unknown as Account[];
+  const parties = (seed.parties ?? []) as unknown as Party[];
+  const vouchers = (seed.vouchers ?? []) as unknown as Voucher[];
+  const invoices = (seed.invoices ?? []) as unknown as Invoice[];
+  const payments = (seed.payments ?? []) as unknown as Payment[];
+  const accountIds = new Set(accounts.map((account) => account.id));
+  const partyIds = new Set(parties.map((party) => party.id));
+
+  assert.ok(parties.some((party) => party.id === "party-everpack" && party.type === "supplier"));
+  for (const voucher of vouchers) {
+    for (const line of voucher.lines ?? []) {
+      assert.ok(accountIds.has(line.accountId), `Unknown account ${line.accountId}`);
+    }
+    if (voucher.partyId) {
+      assert.ok(partyIds.has(voucher.partyId), `Unknown party ${voucher.partyId}`);
+    }
+  }
+  for (const invoice of invoices) {
+    assert.ok(partyIds.has(invoice.partyId), `Unknown invoice party ${invoice.partyId}`);
+  }
+  for (const payment of payments) {
+    if (payment.partyId) {
+      assert.ok(partyIds.has(payment.partyId), `Unknown payment party ${payment.partyId}`);
+    }
+  }
+
+  const purchaseLedger = accountLedger(vouchers, accounts, "acc-5000");
+  assert.equal(
+    purchaseLedger.find((row) => row.voucherNumber === "PV-DEMO-1001")?.debitMinor,
+    320_000,
+  );
+  const cashLedger = accountLedger(vouchers, accounts, "acc-1000", parties);
+  assert.equal(
+    cashLedger.find((row) => row.voucherNumber === "PMT-DEMO-1001")?.creditMinor,
+    320_000,
+  );
+
+  const everpackLedger = partyLedger(vouchers, parties, "party-everpack");
+  assert.deepEqual(
+    everpackLedger.map((row) => [row.type, row.debitMinor, row.creditMinor, row.balanceMinor]),
+    [
+      ["purchase", 0, 320_000, 320_000],
+      ["payment", 320_000, 0, 0],
+    ],
+  );
+  assert.deepEqual(
+    partyLedger([...vouchers].reverse(), parties, "party-everpack").map((row) => row.type),
+    ["purchase", "payment"],
+  );
+  assert.ok(
+    toCsv(everpackLedger as unknown as Array<Record<string, unknown>>).includes(
+      "voucherNumber,type,partyName",
+    ),
+  );
+
+  const book = dayBook(vouchers, invoices);
+  assert.ok(book.some((row) => row.number === "PV-DEMO-1001"));
+  assert.ok(book.some((row) => row.number === "PMT-DEMO-1001"));
+
+  const aging = arApAging(parties, invoices, payments, vouchers, "2026-11-30");
+  assert.ok(!aging.suppliers.some((row) => row.partyId === "party-everpack"));
+});
+
+test("sales and receipt vouchers post invoice totals to the ledgers", () => {
+  const accounts: Account[] = [
+    { id: "cash", code: "1000", name: "Cash", type: "asset", group: "Assets", openingBalanceMinor: 0 },
+    { id: "bank", code: "1100", name: "Bank", type: "asset", group: "Assets", openingBalanceMinor: 0 },
+    { id: "ar", code: "1200", name: "Accounts receivable", type: "asset", group: "Assets", openingBalanceMinor: 0 },
+    { id: "vat", code: "2100", name: "VAT payable", type: "liability", group: "Liabilities", openingBalanceMinor: 0 },
+    { id: "nhil", code: "2200", name: "NHIL payable", type: "liability", group: "Liabilities", openingBalanceMinor: 0 },
+    { id: "getfund", code: "2300", name: "GETFund payable", type: "liability", group: "Liabilities", openingBalanceMinor: 0 },
+    { id: "sales", code: "4000", name: "Sales income", type: "income", group: "Revenue", openingBalanceMinor: 0 },
+  ];
+  const invoice = {
+    id: "inv1",
+    number: "INV-1",
+    date: "2026-11-30",
+    dueDate: "2026-12-14",
+    partyId: "p1",
+    currency: "GHS",
+    exchangeRate: 1,
+    baseAmountGhsMinor: 120_000,
+    lines: [],
+    subtotalMinor: 100_000,
+    vatMinor: 15_000,
+    nhilMinor: 2_500,
+    getfundMinor: 2_500,
+    totalTaxMinor: 20_000,
+    totalMinor: 120_000,
+    amountPaidMinor: 0,
+    status: "sent",
+  } as Invoice & { id: string };
+  const sales = salesVoucherRecord(invoice, accounts, "SV-1", "sales-inv1");
+  assert.equal(sales.type, "sales");
+  assert.equal(sales.totalDebitMinor, 120_000);
+  assert.equal(sales.totalCreditMinor, 120_000);
+  assert.equal(sales.lines.find((line) => line.accountId === "sales")?.creditMinor, 100_000);
+  assert.equal(sales.lines.find((line) => line.accountId === "vat")?.creditMinor, 15_000);
+
+  const payment = {
+    id: "pay1",
+    invoiceId: "inv1",
+    partyId: "p1",
+    date: "2026-11-30",
+    amountMinor: 120_000,
+    baseAmountGhsMinor: 120_000,
+    currency: "GHS",
+    exchangeRate: 1,
+    method: "bank",
+  } as Payment & { id: string; exchangeRate?: number; baseAmountGhsMinor?: number };
+  const receipt = receiptVoucherRecord(payment, invoice, accounts, "RV-1");
+  assert.equal(receipt.type, "receipt");
+  assert.equal(receipt.lines[0].accountId, "bank");
+  assert.equal(receipt.lines[0].debitMinor, 120_000);
+  assert.equal(receipt.lines[1].accountId, "ar");
+  assert.equal(receipt.lines[1].creditMinor, 120_000);
 });
 
 test("money helpers round through minor units", () => {

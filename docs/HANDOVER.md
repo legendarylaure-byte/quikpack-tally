@@ -1,10 +1,10 @@
 # Handover checklist
 
-Last updated: 2026-11-30
+Last updated: 2026-11-30 (final local workflow QA)
 
 ## Current state
 
-- Production is still served from `main` at `8a19e52`; production has not received the 2026-11-29/30 changes. Review branch: `feat/activity-guide-dev-review`, pushed to GitHub.
+- Production is still served from `main` at `8a19e52`; production has not received the 2026-11-29/30 changes. Review branch: `feat/activity-guide-dev-review`, pushed to GitHub. The Purchase/Pay supplier, ledger, Day book and sales/receipt voucher work from 2026-11-30 is **uncommitted** on that branch.
 - Production is served from `main`; aliases are `tally.vyomai.cloud` and `quikpack-tally.vercel.app`. The deployment promoted on 2026-11-26 was `dpl_EKhGTUpBeNguJjxgB6CanXRbbyv2`. Later doc-only pushes create a new deployment ID — check Vercel for the active one.
 - Current client-review preview: `https://quikpack-tally-5c0v6ad88-shekhar-phuyals-projects.vercel.app`, built from `feat/activity-guide-dev-review`. Preview env points to dev Firebase and has `NEXT_PUBLIC_DEMO_MODE=true` so the dashboard is fixture-first and does not depend on the shared dev Firestore read quota. Previous preview: `https://quikpack-tally-4jfbp14m1-shekhar-phuyals-projects.vercel.app`.
 - Preview SSO protection is **off temporarily** for the client demo. The preview link opens the app login directly; original scope was `prod_deployment_urls_and_all_previews`. Every preview URL on this project is reachable without a Vercel login until SSO is re-enabled.
@@ -24,13 +24,33 @@ Last updated: 2026-11-30
 - `/api/data/auditLogs` is intentionally blocked; `/api/audit` is the only read endpoint. Exports exclude activity records unless an admin or activity-permitted user explicitly includes them.
 - Failed sign-in/MFA events store reason codes and a hashed email prefix, with per-email and global 10-minute rate limits. No IP address or user agent is stored.
 - `firestore.indexes.json` gained three `auditLogs` composite indexes for category and prefix search filters. Deploy them before relying on those filters in dev or prod.
-- QA on 2026-11-30: `git diff --check`, `npm run typecheck`, `npm run lint`, `npm test` (99 tests) and `npm run build` pass. The old `demo-fallback.ts` Turbopack tracing warning is gone because fixtures are now static imports.
+- QA on 2026-11-30: `git diff --check`, `npm run typecheck`, `npm run lint`, `npm test` (102 tests) and `npm run build` pass. The old `demo-fallback.ts` Turbopack tracing warning is gone because fixtures are now static imports.
 - Browser QA confirmed admin login, `/dashboard`, `/guide`, `/audit`, admin Activity log search/filters/details, auth-event logging, non-admin redirect away from `/audit`, mobile width with no horizontal overflow, reduced motion and forced colors. Preview checks confirmed cashier and auditor users are redirected away from `/audit` while `/guide` stays visible. Dashboard info tooltips stay inside the viewport on desktop and mobile, including right-edge controls and forced-colors mode.
 - The new preview dashboard shows populated demo data: Sales today `GH₵ 1,860.00`, 4 activity events today, 3 stock alerts and 6 stock rows. All `/api/*` calls on login return `200`; the previous Firestore quota `503`s are gone.
 - Preview console errors are limited to Vercel toolbar CSP report-only messages. `NEXT_PUBLIC_APP_URL` in Preview still points at an older preview URL but is not read by app code; no change is needed.
 - Dev Firestore rules and the three `auditLogs` indexes were deployed on 2026-11-30; all three indexes are `READY`.
 - Dev seed scripts are now read-free. `npm run seed:demo:accounting` wrote 39 records, `npm run seed:demo` upserted 372 items, 24 stock rows and 4 activity events, and the WhatsApp catalogue import wrote 50 rows with `pricesUpdated: 0`. Local dev still falls back to fixtures for 60 seconds after a quota error. The failed-attempt throttle and admin permission-save paths were not rechecked in this pass.
 - The dev service-account key exposed in an earlier transcript still needs rotation by a Google Cloud admin: the available account lacks `iam.serviceAccountKeys.create/list` on the dev service account.
+
+## Purchase → Pay supplier → ledger workflow (2026-11-30)
+
+- Added `/purchases` with supplier/item/account options from `/api/purchases/options`. Posting a purchase writes a `PV` voucher (Debit Purchases, Credit Accounts payable) and updates stock. Pay supplier writes a `PMT` voucher (Debit supplier party, Credit Cash) through the existing `/api/vouchers` posting path.
+- Voucher numbers are type-specific: `PV`, `PMT`, `RV`, `SV`, `JV`, etc. The company-level `voucherPrefix: "JV"` override no longer changes purchase/payment/receipt/sales numbers.
+- Reports now support party-aware Ledger, account Ledger, **Day book — all transactions**, report options (`/api/reports/options`) and logged CSV export via `POST /api/reports/[type]`. Same-date ledger rows are ordered purchase/debit-note/sales before payment/receipt so balances read naturally.
+- Waybill generation posts a guarded `SV` sales voucher once per invoice. Full payment posts an `RV` receipt voucher with a Cash/Bank choice and marks the invoice paid.
+- Local browser QA used a temporary dev admin `qa.flow@quikpack.local`; it has been deleted. Browser auth/token files and downloaded QA CSVs under `.playwright-mcp/` were removed.
+- Verified live in the browser on `http://localhost:3000`:
+  - Everpack purchase `PV-202611-0001` of GH₵ 348.60 (10 units at GH₵ 34.86) posted successfully.
+  - Cash payment `PMT-202611-0001` of GH₵ 348.60 posted successfully.
+  - Everpack party ledger: purchase credit GH₵ 348.60, then payment debit GH₵ 348.60, closing balance GH₵ 0.00.
+  - Purchases account ledger: debit GH₵ 348.60 for the Everpack purchase. Cash account ledger: credit GH₵ 348.60 for the payment.
+  - Day book shows both vouchers with equal debit/credit lines; downloaded CSV contains `PV-202611-0001` and `PMT-202611-0001` with `34860` minor units.
+  - Activity log recorded both postings and both CSV exports.
+  - Sales/receipt path: waybill for `INV-202611-0001` posted `SV-202611-0001`; full cash payment posted `RV-202611-0003`, invoice became paid, and Cash ledger shows the GH₵ 23.72 debit.
+  - API smoke with the QA session returned `200` for `/api/purchases/options`, `/api/vouchers`, `/api/reports/options`, party Ledger, Day book and CSV-export `POST`s.
+  - Mobile width `390×844`: no horizontal overflow on `/purchases` or `/reports`; controls and CSV download remain reachable.
+  - Browser console showed only React DevTools/HMR notices, one transient Firestore QUIC error and one `401` from an intentionally expired token probe; no new app errors.
+- QA changes above are dev Firebase data only. No production data or deployment was touched. Imported WhatsApp prices remain unconfirmed until accountant approval.
 
 ## Included in the release and demo
 
@@ -56,14 +76,15 @@ Last updated: 2026-11-30
 
 ## Open items before client sign-off
 
-1. Client confirms the demo in writing and lists any changes.
-2. Supply real company profile, branches, fiscal period and currencies.
-3. Supply and verify chart of accounts, parties, items, prices and tax categories.
-4. Supply opening balances.
-5. Run one real transaction cycle and confirm reports reconcile.
-6. Export a full backup and retain it with the client.
-7. Accountant/GRA sign-off on VAT, NHIL and GETFund treatment.
-8. Decide the production MFA recovery/owner procedure.
+1. Commit and push the uncommitted workflow changes, then redeploy the Vercel Preview and repeat the Everpack check there.
+2. Client confirms the demo in writing and lists any changes.
+3. Supply real company profile, branches, fiscal period and currencies.
+4. Supply and verify chart of accounts, parties, items, prices and tax categories.
+5. Supply opening balances.
+6. Run one real transaction cycle and confirm reports reconcile.
+7. Export a full backup and retain it with the client.
+8. Accountant/GRA sign-off on VAT, NHIL and GETFund treatment.
+9. Decide the production MFA recovery/owner procedure.
 
 ## Blocked on credentials or confirmation
 
@@ -77,8 +98,9 @@ Last updated: 2026-11-30
 1. Re-enable Vercel SSO after the demo with the original scope `prod_deployment_urls_and_all_previews` (CLI: `npx vercel project protection enable quikpack-tally --sso`, then check the scope in Vercel → Settings → Deployment Protection).
 2. Rotate or delete the five demo users and replace the shared demo password.
 3. Confirm production is served from `main` and the active deployment is Ready before further changes.
-4. Apply the client's written change requests, then redeploy from `main`.
-5. Decide the production MFA recovery/owner procedure.
+4. Obtain written 100% client sign-off. Do not merge to `main` or deploy live until it is received.
+5. Apply the client's written change requests, then redeploy from `main`.
+6. Decide the production MFA recovery/owner procedure.
 
 ## Known risks
 

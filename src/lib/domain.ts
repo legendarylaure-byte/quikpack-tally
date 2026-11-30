@@ -163,6 +163,8 @@ export interface Invoice {
   waybillApprovedBy?: string;
   waybillApprovedAt?: string;
   waybillGeneratedAt?: string;
+  ledgerPosted?: boolean;
+  salesVoucherId?: string;
   branch?: string;
   notes?: string;
   clientBranding?: {

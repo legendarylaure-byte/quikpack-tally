@@ -6,7 +6,8 @@ import { AuthGuard } from "@/components/auth-guard";
 import { useAuth } from "@/components/auth-provider";
 import { FeatureGuard } from "@/components/feature-guard";
 import { SignOutButton } from "@/components/sign-out-button";
-import { apiFetch } from "@/lib/api-client";
+import { apiFetch, todayIso } from "@/lib/api-client";
+import { toCsv } from "@/lib/csv";
 import { getErrorMessage } from "@/lib/errors";
 import { formatMoney } from "@/lib/money";
 
@@ -19,10 +20,15 @@ const REPORTS = [
   { key: "stock", label: "Stock Movement" },
   { key: "cashflow", label: "Cashflow (lite)" },
   { key: "ledger", label: "Ledger" },
-  { key: "day-book", label: "Day book" },
+  { key: "day-book", label: "Day book — all transactions" },
 ] as const;
 
 type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
+
+interface Option {
+  id: string;
+  name: string;
+}
 
 function renderCell(value: Json): string {
   if (value === null || value === undefined) {
@@ -125,11 +131,32 @@ function DataView({ value }: { value: Json }) {
 
 function ReportsContent() {
   const { user } = useAuth();
-  const [type, setType] = useState<string>("pnl");
+  const [type, setType] = useState<string>("day-book");
+  const [accountId, setAccountId] = useState("");
+  const [partyId, setPartyId] = useState("");
+  const [accounts, setAccounts] = useState<Option[]>([]);
+  const [parties, setParties] = useState<Option[]>([]);
   const [report, setReport] = useState<Json | null>(null);
   const [generatedAt, setGeneratedAt] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  const loadOptions = useCallback(async () => {
+    if (!user) {
+      return;
+    }
+    try {
+      const token = await user.getIdToken();
+      const data = await apiFetch<{ accounts: Option[]; parties: Option[] }>(
+        token,
+        "/api/reports/options",
+      );
+      setAccounts(data.accounts);
+      setParties(data.parties);
+    } catch {
+      // Filters are optional; the report still works without them.
+    }
+  }, [user]);
 
   const load = useCallback(async () => {
     if (!user) {
@@ -139,9 +166,16 @@ function ReportsContent() {
     setError("");
     try {
       const token = await user.getIdToken();
+      const params = new URLSearchParams();
+      if (type === "ledger" && partyId) {
+        params.set("partyId", partyId);
+      } else if (type === "ledger" && accountId) {
+        params.set("accountId", accountId);
+      }
+      const query = params.toString();
       const data = await apiFetch<{ data: Json; generatedAt: string }>(
         token,
-        `/api/reports/${type}`,
+        `/api/reports/${type}${query ? `?${query}` : ""}`,
       );
       setReport(data.data);
       setGeneratedAt(data.generatedAt);
@@ -150,11 +184,37 @@ function ReportsContent() {
     } finally {
       setLoading(false);
     }
-  }, [user, type]);
+  }, [user, type, accountId, partyId]);
+
+  useEffect(() => {
+    void Promise.resolve().then(() => loadOptions());
+  }, [loadOptions]);
 
   useEffect(() => {
     void Promise.resolve().then(() => load());
   }, [load]);
+
+  async function downloadCsv() {
+    if (!user || report === null) {
+      return;
+    }
+    try {
+      const token = await user.getIdToken();
+      await apiFetch(token, `/api/reports/${type}`, { method: "POST" });
+      const rows = (Array.isArray(report) ? report : [report]) as unknown as Array<
+        Record<string, unknown>
+      >;
+      const blob = new Blob([toCsv(rows)], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${type}-${todayIso()}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (downloadError) {
+      setError(getErrorMessage(downloadError));
+    }
+  }
 
   return (
     <AppShell
@@ -179,6 +239,48 @@ function ReportsContent() {
         ))}
       </div>
 
+      {type === "ledger" ? (
+        <div className="glass-panel mb-5 rounded-2xl p-5">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="text-sm font-semibold text-navy">
+              Account ledger
+              <select
+                value={accountId}
+                onChange={(event) => {
+                  setAccountId(event.target.value);
+                  setPartyId("");
+                }}
+                className="ui-input mt-1 w-full rounded-xl px-3 py-2.5 text-sm"
+              >
+                <option value="">All accounts</option>
+                {accounts.map((account) => (
+                  <option key={account.id} value={account.id}>{account.name}</option>
+                ))}
+              </select>
+            </label>
+            <label className="text-sm font-semibold text-navy">
+              Party ledger
+              <select
+                value={partyId}
+                onChange={(event) => {
+                  setPartyId(event.target.value);
+                  setAccountId("");
+                }}
+                className="ui-input mt-1 w-full rounded-xl px-3 py-2.5 text-sm"
+              >
+                <option value="">All parties</option>
+                {parties.map((party) => (
+                  <option key={party.id} value={party.id}>{party.name}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <p className="mt-3 text-xs text-navy/55">
+            For the demo, select Everpack to see the purchase and cash payment together, then Cash or Purchases to check the matching account ledger.
+          </p>
+        </div>
+      ) : null}
+
       {error ? (
         <p role="alert" className="mb-5 rounded-xl bg-error/10 p-4 text-sm text-error">{error}</p>
       ) : null}
@@ -188,10 +290,43 @@ function ReportsContent() {
           <h2 className="text-lg font-bold text-navy">
             {REPORTS.find((item) => item.key === type)?.label}
           </h2>
-          {generatedAt ? (
-            <p className="text-xs text-navy/50">Generated {new Date(generatedAt).toLocaleString()}</p>
-          ) : null}
+          <div className="flex items-center gap-3">
+            {generatedAt ? (
+              <p className="text-xs text-navy/50">Generated {new Date(generatedAt).toLocaleString()}</p>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => void downloadCsv()}
+              disabled={loading || report === null}
+              className="brand-gradient rounded-xl px-4 py-2 text-sm font-bold text-white disabled:opacity-60"
+            >
+              Download CSV
+            </button>
+          </div>
         </div>
+        {type === "day-book" ? (
+          <p className="mt-2 text-sm text-navy/60">
+            Every posted voucher and invoice in date order. This is the one report that shows all work.
+          </p>
+        ) : null}
+        {type === "ledger" && partyId && Array.isArray(report) ? (
+          <div className="mt-3 rounded-xl bg-brand/10 p-4 text-sm text-navy/75">
+            {(() => {
+              const rows = report as Array<Record<string, Json>>;
+              const purchase = rows.find((row) => String(row.type) === "purchase");
+              const payment = rows.find((row) => String(row.type) === "payment");
+              const closing = rows[rows.length - 1];
+              return (
+                <>
+                  <p className="font-bold text-brand">Party check</p>
+                  <p>Purchase: {formatMoney(Number(purchase?.creditMinor ?? 0))}</p>
+                  <p>Cash payment: {formatMoney(Number(payment?.debitMinor ?? 0))}</p>
+                  <p>Closing balance: {formatMoney(Number(closing?.balanceMinor ?? 0))}</p>
+                </>
+              );
+            })()}
+          </div>
+        ) : null}
         <div className="mt-5">
           {loading ? (
             <p className="text-sm text-navy/65">Building report…</p>

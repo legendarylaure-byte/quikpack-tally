@@ -22,21 +22,25 @@ CSV imports update matching SKUs or names instead of creating duplicates. Only a
 
 ## Daily workflow
 
-1. Record purchases and expenses as **vouchers**. Debits must equal credits; post only when balanced.
-2. Record receipts and payments against parties. Use the party autofill to avoid retyping details.
-3. Move stock in or out from **Inventory**. Choose the item, location, quantity, unit cost and date.
-4. Create **invoices** in GHS, USD or NPR. Confirm the exchange rate for foreign currencies, then save the draft.
-5. Download the invoice **PDF** for the customer. Generate a **waybill** for delivery.
-6. Use **Record full payment** when an invoice is paid. Part payments and direct paid edits are intentionally blocked.
-7. Check **Reports** for trial balance, P&L, balance sheet, tax, stock, aging, ledger and day book.
+1. Open **Purchase**, choose the supplier and items, then post the purchase. Purchases is debited, Accounts payable is credited, and stock moves in.
+2. Use **Pay supplier** to post a cash or bank payment. Accounts payable is debited and Cash or Bank is credited.
+3. Record journals and expenses as **vouchers**. Debits must equal credits; post only when balanced.
+4. Move stock in or out from **Inventory**. Choose the item, location, quantity, unit cost and date.
+5. Create **invoices** in GHS, USD or NPR. Confirm the exchange rate for foreign currencies, then save the draft.
+6. Download the invoice **PDF** for the customer. Generate a **waybill** for delivery; the first waybill posts the sales voucher once.
+7. Use **Record full payment** when an invoice is paid. Choose Cash or Bank; the system records the payment and posts a receipt voucher.
+8. Check **Reports**. **Day book — all transactions** shows purchases, sales, payments and invoices together; **Ledger** can filter by account or party and download CSV.
 
 Posted records are not edited silently. Corrections are made by reversing the entry, and the reversal appears in the Activity log.
 
 ## Reports and export
 
-Reports read posted records only, so drafts do not distort your numbers. Use **Export** for a JSON or CSV backup.
+Reports read posted records only, so drafts do not distort your numbers. Use **Download CSV** on the report on screen, or **Export** in Settings for a JSON or CSV backup.
 
-- Exports are recorded in the Activity log.
+- Ledger can filter by **Account** (Cash, Purchases, Accounts payable, Accounts receivable) or by **Party** (for example Everpack).
+- The party ledger shows the purchase as a credit, the cash payment as a debit, and a running balance.
+- Day book — all transactions is the single list to verify purchases, sales, payments and invoices.
+- Exports and report downloads are recorded in the Activity log.
 - Activity log records are excluded from ordinary exports.
 - Only an admin or a user with the **Activity log** permission can explicitly include activity records in an export.
 

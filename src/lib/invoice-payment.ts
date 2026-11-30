@@ -1,15 +1,17 @@
 import { FieldValue } from "firebase-admin/firestore";
 import { logActivityAsync, writeActivity, type ActivityActor } from "./activity";
-import { collectionRef, getDoc, createDoc, updateDoc } from "./data";
+import { collectionRef, getDoc, createDoc, listDocs, updateDoc } from "./data";
 import {
   DEMO_FALLBACK,
   fallbackRecords,
   rememberFallbackRecord,
   skipFirestoreReads,
 } from "./demo-fallback";
-import type { Currency, Invoice } from "./domain";
+import type { Account, Currency, Invoice, Payment } from "./domain";
 import { getAdminDb } from "./firebase-admin";
+import { receiptVoucherRecord } from "./invoice-ledger";
 import { fullPaymentMinor } from "./invoice-status";
+import { nextNumber } from "./numbering";
 import { MAIN_COMPANY_ID } from "./permissions";
 import { convertToGhs } from "./money";
 
@@ -58,6 +60,7 @@ function paymentRecord(
   plan: FullPaymentPlan,
   uid: string,
   id: string,
+  method: Payment["method"] = "other",
 ) {
   return {
     id,
@@ -68,7 +71,7 @@ function paymentRecord(
     currency: (invoice.currency ?? "GHS") as Currency,
     exchangeRate: Number(invoice.exchangeRate ?? 1),
     baseAmountGhsMinor: plan.baseAmountGhsMinor,
-    method: "other" as const,
+    method,
     reference: `Full payment of ${invoice.number}`,
     companyId: MAIN_COMPANY_ID,
     createdAt: FieldValue.serverTimestamp(),
@@ -78,16 +81,25 @@ function paymentRecord(
   };
 }
 
-export async function recordFullPayment(id: string, actor: ActivityActor) {
+export async function recordFullPayment(
+  id: string,
+  actor: ActivityActor,
+  method: Payment["method"] = "other",
+) {
   // shortcut: dev fallback is non-atomic; production always uses the transaction below.
   if (DEMO_FALLBACK && skipFirestoreReads()) {
-    return recordFullPaymentFallback(id, actor);
+    return recordFullPaymentFallback(id, actor, method);
   }
 
   const uid = actor.uid;
   const db = getAdminDb();
   const invoiceRef = collectionRef("invoices").doc(id);
   const paymentRef = collectionRef("payments").doc();
+  const paymentDate = new Date().toISOString().slice(0, 10);
+  const [accounts, receiptNumber] = await Promise.all([
+    listDocs("accounts"),
+    nextNumber("vouchers", "RV", paymentDate),
+  ]);
 
   return db.runTransaction(async (transaction) => {
     const snapshot = await transaction.get(invoiceRef);
@@ -106,6 +118,13 @@ export async function recordFullPayment(id: string, actor: ActivityActor) {
       invoice,
       Math.max(Number(invoice.amountPaidMinor ?? 0), paymentTotal),
     );
+    const payment = paymentRecord(invoice, plan, uid, paymentRef.id, method);
+    const voucher = receiptVoucherRecord(
+      payment as Payment & { id: string; exchangeRate?: number; baseAmountGhsMinor?: number },
+      invoice,
+      accounts as unknown as Account[],
+      receiptNumber,
+    );
 
     transaction.update(invoiceRef, {
       status: "paid",
@@ -113,7 +132,15 @@ export async function recordFullPayment(id: string, actor: ActivityActor) {
       updatedAt: FieldValue.serverTimestamp(),
       updatedBy: uid,
     });
-    transaction.set(paymentRef, paymentRecord(invoice, plan, uid, paymentRef.id));
+    transaction.set(paymentRef, payment);
+    transaction.set(collectionRef("vouchers").doc(voucher.id), {
+      ...voucher,
+      companyId: MAIN_COMPANY_ID,
+      createdAt: FieldValue.serverTimestamp(),
+      createdBy: uid,
+      updatedAt: FieldValue.serverTimestamp(),
+      updatedBy: uid,
+    });
     writeActivity(transaction, actor, {
       action: "invoice.pay_full",
       collection: "invoices",
@@ -122,16 +149,33 @@ export async function recordFullPayment(id: string, actor: ActivityActor) {
       summary: `Recorded full payment for ${invoice.number}`,
       meta: {
         paymentId: paymentRef.id,
+        voucherId: voucher.id,
         amountMinor: plan.amountMinor,
         currency: invoice.currency,
       },
     });
+    writeActivity(transaction, actor, {
+      action: "voucher.receipt.post",
+      collection: "vouchers",
+      documentId: voucher.id,
+      number: voucher.number,
+      summary: `Posted receipt voucher ${voucher.number} for ${invoice.number}`,
+      meta: { invoice: invoice.number, totalMinor: voucher.totalDebitMinor },
+    });
 
-    return { paymentId: paymentRef.id, amountPaidMinor: plan.amountPaidMinor };
+    return {
+      paymentId: paymentRef.id,
+      voucherId: voucher.id,
+      amountPaidMinor: plan.amountPaidMinor,
+    };
   });
 }
 
-async function recordFullPaymentFallback(id: string, actor: ActivityActor) {
+async function recordFullPaymentFallback(
+  id: string,
+  actor: ActivityActor,
+  method: Payment["method"],
+) {
   const uid = actor.uid;
   const item = await getDoc("invoices", id);
   if (!item) {
@@ -150,12 +194,34 @@ async function recordFullPaymentFallback(id: string, actor: ActivityActor) {
     Math.max(Number(invoice.amountPaidMinor ?? 0), paymentTotal),
   );
 
-  const paymentId = await createDoc(
-    "payments",
-    paymentRecord(invoice, plan, uid, ""),
+  const payment = paymentRecord(invoice, plan, uid, "", method);
+  const paymentId = await createDoc("payments", payment, actor, undefined, {
+    activity: false,
+  });
+  const accounts = await listDocs("accounts");
+  const voucher = receiptVoucherRecord(
+    { ...payment, id: paymentId } as Payment & {
+      id: string;
+      exchangeRate?: number;
+      baseAmountGhsMinor?: number;
+    },
+    invoice,
+    accounts as unknown as Account[],
+    await nextNumber("vouchers", "RV", String(payment.date)),
+  );
+  await createDoc(
+    "vouchers",
+    voucher as unknown as Record<string, unknown>,
     actor,
-    undefined,
-    { activity: false },
+    voucher.id,
+    {
+      activity: {
+        action: "voucher.receipt.post",
+        number: voucher.number,
+        summary: `Posted receipt voucher ${voucher.number} for ${invoice.number}`,
+        meta: { invoice: invoice.number, totalMinor: voucher.totalDebitMinor },
+      },
+    },
   );
   await updateDoc(
     "invoices",
@@ -180,10 +246,12 @@ async function recordFullPaymentFallback(id: string, actor: ActivityActor) {
       amountPaidMinor: plan.amountPaidMinor,
     });
   }
-  rememberFallbackRecord("payments", {
-    ...paymentRecord(invoice, plan, uid, paymentId),
-    id: paymentId,
-  });
+  rememberFallbackRecord("payments", { ...payment, id: paymentId });
+  rememberFallbackRecord("vouchers", voucher as unknown as Record<string, unknown> & { id: string });
 
-  return { paymentId, amountPaidMinor: plan.amountPaidMinor };
+  return {
+    paymentId,
+    voucherId: voucher.id,
+    amountPaidMinor: plan.amountPaidMinor,
+  };
 }

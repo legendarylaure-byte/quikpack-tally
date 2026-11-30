@@ -11,6 +11,7 @@ import { nextNumber } from "@/lib/numbering";
 import { StockPostingError } from "@/lib/stock-posting";
 import { prepareVoucherItemLines } from "@/lib/voucher-items";
 import { writeVoucherWithStock } from "@/lib/voucher-posting";
+import { voucherPrefix } from "@/lib/voucher-prefix";
 
 export const VOUCHER_TYPES: VoucherType[] = [
   "payment",
@@ -23,18 +24,6 @@ export const VOUCHER_TYPES: VoucherType[] = [
   "creditNote",
   "debitNote",
 ];
-
-const PREFIX: Record<VoucherType, string> = {
-  payment: "PMT",
-  receipt: "RCT",
-  contra: "CTR",
-  journal: "JV",
-  sales: "SV",
-  purchase: "PV",
-  expense: "EXP",
-  creditNote: "CN",
-  debitNote: "DN",
-};
 
 export async function GET(request: Request) {
   const member = await requireMember(request, "vouchers");
@@ -153,14 +142,9 @@ export async function POST(request: Request) {
   }
 
   try {
-    const settings = await listDocs("settings");
-    const company = settings.find((doc) => doc.key === "company");
-    const configuredPrefix = String(company?.voucherPrefix ?? "").trim();
-    const number = await nextNumber(
-      "vouchers",
-      configuredPrefix || PREFIX[type],
-      body.date as string,
-    );
+    // Voucher type decides the prefix; a single company setting would label
+    // purchases and payments as journals.
+    const number = await nextNumber("vouchers", voucherPrefix(type), body.date as string);
     let baseAmountGhsMinor: number;
     try {
       baseAmountGhsMinor = convertToGhs(totalDebitMinor, exchangeRate);

@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
+import { readBody } from "@/lib/api-body";
 import { activityActor, requireMember } from "@/lib/api-member";
+import type { Payment } from "@/lib/domain";
 import { getErrorMessage } from "@/lib/errors";
 import {
   InvoicePaymentError,
@@ -19,7 +21,15 @@ export async function POST(request: Request, context: Context) {
 
   const { id } = await context.params;
   try {
-    const result = await recordFullPayment(id, activityActor(member));
+    let method: Payment["method"] = "cash";
+    const body = await readBody(request);
+    if (
+      !(body instanceof NextResponse) &&
+      (body.method === "cash" || body.method === "bank")
+    ) {
+      method = body.method;
+    }
+    const result = await recordFullPayment(id, activityActor(member), method);
     return NextResponse.json(result);
   } catch (error) {
     const status = error instanceof InvoicePaymentError ? error.status : 500;

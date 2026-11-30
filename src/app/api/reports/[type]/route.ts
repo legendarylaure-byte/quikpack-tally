@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { requireMember } from "@/lib/api-member";
+import { logActivityAsync } from "@/lib/activity";
+import { activityActor, requireMember } from "@/lib/api-member";
 import { listDocs } from "@/lib/data";
 import type {
   Account,
@@ -17,6 +18,7 @@ import {
   balanceSheet,
   cashflowLite,
   dayBook,
+  partyLedger,
   profitAndLoss,
   stockMovementReport,
   trialBalance,
@@ -72,6 +74,7 @@ export async function GET(request: Request, context: Context) {
     const settings = settingDocs.find((doc) => doc.key === "company");
     const method = settings?.valuationMethod === "fifo" ? "fifo" : "weighted";
     const asOf = new Date().toISOString().slice(0, 10);
+    const params = new URL(request.url).searchParams;
 
     let data: unknown;
     switch (type) {
@@ -99,13 +102,18 @@ export async function GET(request: Request, context: Context) {
       case "cashflow":
         data = cashflowLite(vouchers);
         break;
-      case "ledger":
-        data = accountLedger(
-          vouchers,
-          accounts,
-          new URL(request.url).searchParams.get("accountId") ?? undefined,
-        );
+      case "ledger": {
+        const partyId = params.get("partyId") ?? "";
+        data = partyId
+          ? partyLedger(vouchers, parties, partyId)
+          : accountLedger(
+              vouchers,
+              accounts,
+              params.get("accountId") ?? undefined,
+              parties,
+            );
         break;
+      }
       case "day-book":
         data = dayBook(vouchers, invoices);
         break;
@@ -115,4 +123,23 @@ export async function GET(request: Request, context: Context) {
   } catch (error) {
     return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }
+}
+
+export async function POST(request: Request, context: Context) {
+  const member = await requireMember(request, "reports");
+  if (member instanceof NextResponse) {
+    return member;
+  }
+  const { type } = await context.params;
+  if (!(REPORTS as readonly string[]).includes(type)) {
+    return NextResponse.json({ error: "Unknown report." }, { status: 404 });
+  }
+  await logActivityAsync(activityActor(member), {
+    action: "export",
+    collection: "reports",
+    number: type,
+    summary: `Downloaded ${type} report`,
+    meta: { type },
+  });
+  return NextResponse.json({ ok: true });
 }
