@@ -12,6 +12,49 @@ test("stock report falls back to the item reorder level", () => {
   assert.equal(rows[0].reorderLevel, 5);
 });
 
+test("cash and bank running balance follows the displayed row order", () => {
+  const rows = cashBook(
+    [
+      {
+        id: "v1",
+        number: "RV-1",
+        type: "receipt",
+        date: "2026-11-30",
+        narration: "Cash received",
+        currency: "GHS",
+        exchangeRate: 1,
+        baseAmountGhsMinor: 5000,
+        lines: [{ accountId: "cash", debitMinor: 5000, creditMinor: 0 }],
+        totalDebitMinor: 5000,
+        totalCreditMinor: 5000,
+        status: "posted",
+      },
+      {
+        id: "v2",
+        number: "PMT-1",
+        type: "payment",
+        date: "2026-11-30",
+        narration: "Cash paid",
+        currency: "GHS",
+        exchangeRate: 1,
+        baseAmountGhsMinor: 1000,
+        lines: [{ accountId: "cash", debitMinor: 0, creditMinor: 1000 }],
+        totalDebitMinor: 1000,
+        totalCreditMinor: 1000,
+        status: "posted",
+      },
+    ] as never,
+    [{ id: "cash", code: "1000", name: "Cash", openingBalanceMinor: 1000 } as never],
+  );
+  assert.deepEqual(
+    rows.map((row) => [row.voucherNumber, row.balanceMinor]),
+    [
+      ["PMT-1", 0],
+      ["RV-1", 5000],
+    ],
+  );
+});
+
 test("cash and bank book keeps a running balance per account", () => {
   const rows = cashBook(
     [

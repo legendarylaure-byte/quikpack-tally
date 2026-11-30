@@ -135,13 +135,15 @@ function ReportsContent() {
   const { user } = useAuth();
   const searchParams = useSearchParams();
   const requestedType = searchParams.get("report");
+  const requestedAccountId = searchParams.get("accountId") ?? "";
+  const requestedPartyId = searchParams.get("partyId") ?? "";
   const [type, setType] = useState<string>(
     requestedType && REPORTS.some((item) => item.key === requestedType)
       ? requestedType
       : "day-book",
   );
-  const [accountId, setAccountId] = useState(searchParams.get("accountId") ?? "");
-  const [partyId, setPartyId] = useState(searchParams.get("partyId") ?? "");
+  const [accountId, setAccountId] = useState(requestedAccountId);
+  const [partyId, setPartyId] = useState(requestedPartyId);
   const [accounts, setAccounts] = useState<Option[]>([]);
   const [parties, setParties] = useState<Option[]>([]);
   const [report, setReport] = useState<Json | null>(null);
@@ -354,14 +356,26 @@ function ReportsContent() {
   );
 }
 
+function ReportsRouter() {
+  const searchParams = useSearchParams();
+  const key = [
+    searchParams.get("report") ?? "",
+    searchParams.get("partyId") ?? "",
+    searchParams.get("accountId") ?? "",
+  ].join(":");
+  return (
+    <AuthGuard>
+      <FeatureGuard feature="reports">
+        <ReportsContent key={key} />
+      </FeatureGuard>
+    </AuthGuard>
+  );
+}
+
 export default function ReportsPage() {
   return (
     <Suspense fallback={<p className="p-8 text-sm text-navy/65">Loading reports…</p>}>
-      <AuthGuard>
-        <FeatureGuard feature="reports">
-          <ReportsContent />
-        </FeatureGuard>
-      </AuthGuard>
+      <ReportsRouter />
     </Suspense>
   );
 }

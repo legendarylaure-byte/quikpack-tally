@@ -491,43 +491,45 @@ export function cashBook(
   for (const account of cashAccounts) {
     balances.set(String(account.id ?? ""), num(account.openingBalanceMinor));
   }
-  const rows: CashBookRow[] = [];
-  const sorted = vouchers
-    .filter(isActive)
-    .slice()
-    .sort((a, b) => voucherDateOrder(a, b));
-  for (const voucher of sorted) {
+  const entries: Array<{ key: string; row: CashBookRow }> = [];
+  for (const voucher of vouchers.filter(isActive)) {
     const party = parties.find((candidate) => candidate.id === voucher.partyId);
     for (const line of voucher.lines ?? []) {
       const account = cashAccounts.find((candidate) => candidate.id === line.accountId);
       if (!account) {
         continue;
       }
-      const key = String(account.id ?? "");
-      const cashInMinor = num(line.debitMinor);
-      const cashOutMinor = num(line.creditMinor);
-      const balanceMinor =
-        (balances.get(key) ?? 0) + cashInMinor - cashOutMinor;
-      balances.set(key, balanceMinor);
-      rows.push({
-        account: account.name,
-        date: voucher.date,
-        voucherNumber: voucher.number,
-        party: party?.name ?? String(voucher.partyId ?? ""),
-        source: voucher.type,
-        narration: voucher.narration,
-        cashInMinor,
-        cashOutMinor,
-        balanceMinor,
+      entries.push({
+        key: String(account.id ?? ""),
+        row: {
+          account: account.name,
+          date: voucher.date,
+          voucherNumber: voucher.number,
+          party: party?.name ?? String(voucher.partyId ?? ""),
+          source: voucher.type,
+          narration: voucher.narration,
+          cashInMinor: num(line.debitMinor),
+          cashOutMinor: num(line.creditMinor),
+          balanceMinor: 0,
+        },
       });
     }
   }
-  return rows.sort(
+  entries.sort(
     (a, b) =>
-      a.account.localeCompare(b.account) ||
-      a.date.localeCompare(b.date) ||
-      a.voucherNumber.localeCompare(b.voucherNumber),
+      a.row.account.localeCompare(b.row.account) ||
+      a.row.date.localeCompare(b.row.date) ||
+      a.row.voucherNumber.localeCompare(b.row.voucherNumber),
   );
+  for (const entry of entries) {
+    const balanceMinor =
+      (balances.get(entry.key) ?? 0) +
+      entry.row.cashInMinor -
+      entry.row.cashOutMinor;
+    balances.set(entry.key, balanceMinor);
+    entry.row.balanceMinor = balanceMinor;
+  }
+  return entries.map((entry) => entry.row);
 }
 
 function voucherDateOrder(a: Voucher, b: Voucher): number {

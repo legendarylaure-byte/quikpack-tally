@@ -68,21 +68,12 @@ function findAccount(
   accounts: AccountOption[],
   code: string,
   keyword: string,
-  fallbackCode?: string,
-  fallbackKeyword?: string,
 ): string {
   const byCode = accounts.find((account) => account.id === code || account.code === code);
   if (byCode) {
     return byCode.id;
   }
-  const byName = accounts.find((account) => account.name.toLowerCase().includes(keyword));
-  if (byName) {
-    return byName.id;
-  }
-  if (fallbackCode || fallbackKeyword) {
-    return findAccount(accounts, fallbackCode ?? "", fallbackKeyword ?? "");
-  }
-  return accounts[0]?.id ?? "";
+  return accounts.find((account) => account.name.toLowerCase().includes(keyword))?.id ?? "";
 }
 
 function saveDocument(blob: Blob, filename: string) {
@@ -157,15 +148,9 @@ function PurchasesContent() {
       setSupplierQuery(supplier?.name ?? "");
       setPurchaseAccount(findAccount(data.accounts, "acc-5000", "purchase"));
       setPayableAccount(findAccount(data.accounts, "acc-2000", "payable"));
-      setVatAccount(
-        findAccount(data.accounts, "acc-1210", "vat input", "acc-2100", "vat payable"),
-      );
-      setNhilAccount(
-        findAccount(data.accounts, "acc-1220", "nhil input", "acc-2200", "nhil payable"),
-      );
-      setGetfundAccount(
-        findAccount(data.accounts, "acc-1230", "getfund input", "acc-2300", "getfund payable"),
-      );
+      setVatAccount(findAccount(data.accounts, "acc-1210", "vat input"));
+      setNhilAccount(findAccount(data.accounts, "acc-1220", "nhil input"));
+      setGetfundAccount(findAccount(data.accounts, "acc-1230", "getfund input"));
       setPayAccountId(findAccount(data.accounts, "acc-1000", "cash"));
       setLines((current) =>
         current.map((line, index) =>
@@ -212,6 +197,12 @@ function PurchasesContent() {
 
   const hasFilters = Boolean(
     filterSupplierId || filterFromDate || filterToDate,
+  );
+
+  const taxInputAccounts = options.accounts.filter(
+    (account) =>
+      /input/i.test(account.name) ||
+      ["1210", "1220", "1230"].includes(account.code),
   );
 
   const totals = useMemo(() => {
@@ -669,7 +660,7 @@ function PurchasesContent() {
               <label className="text-sm font-semibold text-navy">
                 VAT input account
                 <select value={vatAccount} onChange={(event) => setVatAccount(event.target.value)} className={inputClass}>
-                  {options.accounts.map((account) => (
+                  {taxInputAccounts.map((account) => (
                     <option key={account.id} value={account.id}>{account.name}</option>
                   ))}
                 </select>
@@ -677,7 +668,7 @@ function PurchasesContent() {
               <label className="text-sm font-semibold text-navy">
                 NHIL input account
                 <select value={nhilAccount} onChange={(event) => setNhilAccount(event.target.value)} className={inputClass}>
-                  {options.accounts.map((account) => (
+                  {taxInputAccounts.map((account) => (
                     <option key={account.id} value={account.id}>{account.name}</option>
                   ))}
                 </select>
@@ -685,7 +676,7 @@ function PurchasesContent() {
               <label className="text-sm font-semibold text-navy">
                 GETFund input account
                 <select value={getfundAccount} onChange={(event) => setGetfundAccount(event.target.value)} className={inputClass}>
-                  {options.accounts.map((account) => (
+                  {taxInputAccounts.map((account) => (
                     <option key={account.id} value={account.id}>{account.name}</option>
                   ))}
                 </select>
