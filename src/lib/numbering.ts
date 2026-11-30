@@ -3,6 +3,8 @@ import { collectionRef, type DataCollection } from "./data";
 import {
   DEMO_FALLBACK,
   fallbackRecords,
+  firestoreQuotaHit,
+  isFirestoreQuotaError,
   skipFirestoreReads,
 } from "./demo-fallback";
 import { getAdminDb } from "./firebase-admin";
@@ -112,32 +114,40 @@ export async function nextNumber(
   const db = getAdminDb();
   const counterRef = db.collection("counters").doc(numberKey(collection, safe, period));
 
-  return db.runTransaction(async (transaction) => {
-    const counter = await transaction.get(counterRef);
-    const counterValue = Number(counter.data()?.value ?? 0);
-    const current =
-      Number.isFinite(counterValue) && counterValue >= 0
-        ? counterValue
-        : await maxFromTransaction(transaction, collection, safe, period);
+  try {
+    return await db.runTransaction(async (transaction) => {
+      const counter = await transaction.get(counterRef);
+      const counterValue = Number(counter.data()?.value ?? 0);
+      const current =
+        Number.isFinite(counterValue) && counterValue >= 0
+          ? counterValue
+          : await maxFromTransaction(transaction, collection, safe, period);
 
-    return allocateNumber(safe, period, {
-      read: async () => current,
-      exists: async (number) => {
-        const snapshot = await transaction.get(
-          collectionRef(collection).where("number", "==", number).limit(1),
-        );
-        return !snapshot.empty;
-      },
-      write: async (value) => {
-        const updatedAt = new Date().toISOString();
-        if (counter.exists) {
-          transaction.update(counterRef, { value, updatedAt });
-        } else {
-          transaction.set(counterRef, { value, updatedAt });
-        }
-      },
+      return allocateNumber(safe, period, {
+        read: async () => current,
+        exists: async (number) => {
+          const snapshot = await transaction.get(
+            collectionRef(collection).where("number", "==", number).limit(1),
+          );
+          return !snapshot.empty;
+        },
+        write: async (value) => {
+          const updatedAt = new Date().toISOString();
+          if (counter.exists) {
+            transaction.update(counterRef, { value, updatedAt });
+          } else {
+            transaction.set(counterRef, { value, updatedAt });
+          }
+        },
+      });
     });
-  });
+  } catch (error) {
+    if (!DEMO_FALLBACK || !isFirestoreQuotaError(error)) {
+      throw error;
+    }
+    firestoreQuotaHit(error);
+    return fallbackNextNumber(collection, safe, period);
+  }
 }
 
 async function maxFromTransaction(

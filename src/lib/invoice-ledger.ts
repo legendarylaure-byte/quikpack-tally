@@ -108,8 +108,9 @@ export function receiptVoucherRecord(
 export async function postInvoiceSalesVoucher(
   id: string,
   actor: ActivityActor,
+  cachedInvoice?: Record<string, unknown> | null,
 ): Promise<string | null> {
-  const stored = await getDoc("invoices", id);
+  const stored = cachedInvoice ?? (await getDoc("invoices", id));
   if (!stored) {
     throw new Error("Invoice not found.");
   }

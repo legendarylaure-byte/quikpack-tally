@@ -4,6 +4,13 @@ import { logActivityAsync, writeActivity } from "@/lib/activity";
 import { activityActor, requireMember } from "@/lib/api-member";
 import { collectionRef, getDoc, listDocs } from "@/lib/data";
 import type { Invoice } from "@/lib/domain";
+import {
+  DEMO_FALLBACK,
+  firestoreQuotaHit,
+  isFirestoreQuotaError,
+  patchFallbackRecord,
+  skipFirestoreReads,
+} from "@/lib/demo-fallback";
 import { getErrorMessage } from "@/lib/errors";
 import { getAdminDb } from "@/lib/firebase-admin";
 import { postInvoiceSalesVoucher } from "@/lib/invoice-ledger";
@@ -146,47 +153,62 @@ export async function GET(request: Request, context: Context) {
     if (!invoice.waybillNumber) {
       const now = new Date().toISOString();
       const waybillNumber = `WB-${String(invoice.date ?? now).slice(0, 4)}-${invoice.number}`;
-      const ref = collectionRef("invoices").doc(id);
-      await getAdminDb().runTransaction(async (transaction) => {
-        const snapshot = await transaction.get(ref);
-        if (!snapshot.exists || snapshot.data()?.deleted === true) {
-          throw new Error("Invoice not found.");
-        }
-        const current = snapshot.data() as unknown as Invoice;
-        if (current.status === "void") {
-          throw new Error("Void invoices cannot have a waybill.");
-        }
-        const patch: Record<string, unknown> = {
-          waybillNumber,
-          waybillApprovedBy: member.uid,
-          waybillApprovedAt: now,
-          waybillGeneratedAt: now,
-          updatedAt: now,
-          updatedBy: member.uid,
-        };
-        if (current.status === "draft") {
-          if (!canChangeInvoiceStatus(current.status, "sent")) {
-            throw new Error("This invoice cannot be posted.");
-          }
-          patch.status = "sent";
-        }
-        transaction.update(ref, patch);
-        writeActivity(transaction, actor, {
-          action: "invoice.waybill",
-          collection: "invoices",
-          documentId: id,
-          number: waybillNumber,
-          summary: `Generated waybill ${waybillNumber} for ${invoice.number}`,
-          meta: { invoice: invoice.number, generated: true },
-        });
-      });
-      invoice.waybillNumber = waybillNumber;
-      invoice.waybillApprovedBy = member.uid;
-      invoice.waybillApprovedAt = now;
-      invoice.waybillGeneratedAt = now;
+      const patch: Record<string, unknown> = {
+        waybillNumber,
+        waybillApprovedBy: member.uid,
+        waybillApprovedAt: now,
+        waybillGeneratedAt: now,
+        updatedAt: now,
+        updatedBy: member.uid,
+      };
       if (invoice.status === "draft") {
-        invoice.status = "sent";
+        if (!canChangeInvoiceStatus(invoice.status, "sent")) {
+          throw new Error("This invoice cannot be posted.");
+        }
+        patch.status = "sent";
       }
+      const activity = {
+        action: "invoice.waybill",
+        collection: "invoices",
+        documentId: id,
+        number: waybillNumber,
+        summary: `Generated waybill ${waybillNumber} for ${invoice.number}`,
+        meta: { invoice: invoice.number, generated: true },
+      } as const;
+      if (DEMO_FALLBACK && skipFirestoreReads()) {
+        patchFallbackRecord("invoices", id, patch);
+        void logActivityAsync(actor, activity);
+      } else {
+        const ref = collectionRef("invoices").doc(id);
+        try {
+          await getAdminDb().runTransaction(async (transaction) => {
+            const snapshot = await transaction.get(ref);
+            if (!snapshot.exists || snapshot.data()?.deleted === true) {
+              throw new Error("Invoice not found.");
+            }
+            const current = snapshot.data() as unknown as Invoice;
+            if (current.status === "void") {
+              throw new Error("Void invoices cannot have a waybill.");
+            }
+            if (current.status === "draft") {
+              if (!canChangeInvoiceStatus(current.status, "sent")) {
+                throw new Error("This invoice cannot be posted.");
+              }
+              patch.status = "sent";
+            }
+            transaction.update(ref, patch);
+            writeActivity(transaction, actor, activity);
+          });
+        } catch (error) {
+          if (!DEMO_FALLBACK || !isFirestoreQuotaError(error)) {
+            throw error;
+          }
+          firestoreQuotaHit(error);
+          patchFallbackRecord("invoices", id, patch);
+          void logActivityAsync(actor, activity);
+        }
+      }
+      Object.assign(invoice, patch);
     }
 
     if (!generated) {
@@ -200,7 +222,11 @@ export async function GET(request: Request, context: Context) {
       });
     }
 
-    await postInvoiceSalesVoucher(id, actor);
+    await postInvoiceSalesVoucher(
+      id,
+      actor,
+      invoice as unknown as Record<string, unknown>,
+    );
 
     const settings = await listDocs("settings");
     const company = resolvePdfCompany(

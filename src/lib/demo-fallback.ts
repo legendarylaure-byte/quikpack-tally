@@ -16,8 +16,11 @@ export const DEMO_FALLBACK = DEMO_MODE;
 // Firestore client retries each quota-blocked read for ~20s. Remember the outage briefly
 // so one dev page load does not repeat that delay for every request.
 let quotaHitAt = 0;
+export function isFirestoreQuotaError(error: unknown): boolean {
+  return Number((error as { code?: unknown } | null)?.code) === 8;
+}
 export function firestoreQuotaHit(error: unknown): void {
-  if ((error as { code?: number }).code === 8) {
+  if (isFirestoreQuotaError(error)) {
     quotaHitAt = Date.now();
   }
 }

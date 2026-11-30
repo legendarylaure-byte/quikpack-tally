@@ -2,6 +2,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import {
   defaultActivityAction,
   defaultActivitySummary,
+  logActivityAsync,
   writeActivity,
   type ActivityActor,
   type ActivityDescriptor,
@@ -13,6 +14,7 @@ import {
   deleteFallbackRecord,
   fallbackRecords,
   firestoreQuotaHit,
+  isFirestoreQuotaError,
   patchFallbackRecord,
   rememberFallbackRecord,
   skipFirestoreReads,
@@ -269,6 +271,12 @@ function activityFor(
   };
 }
 
+function fallbackRecordExists(name: DataCollection, id: string): boolean {
+  return fallbackRecords(name).some(
+    (row) => row.id === id && row.deleted !== true,
+  );
+}
+
 export async function createDoc(
   name: DataCollection,
   data: Record<string, unknown>,
@@ -281,6 +289,23 @@ export async function createDoc(
     ? { companyId: MAIN_COMPANY_ID }
     : {};
   const actor = writeActor(uid);
+  const activity = activityFor(name, ref.id, uid, "create", options);
+  const fallback = () => {
+    if (!DEMO_FALLBACK) {
+      return false;
+    }
+    rememberFallbackRecord(name, { id: ref.id, ...data, ...companyField });
+    if (activity) {
+      void logActivityAsync(activity.actor, activity.event);
+    }
+    invalidateDataCache(name);
+    return true;
+  };
+
+  if (DEMO_FALLBACK && skipFirestoreReads()) {
+    fallback();
+    return ref.id;
+  }
   const batch = getAdminDb().batch();
   batch.set(ref, {
     ...data,
@@ -290,11 +315,19 @@ export async function createDoc(
     updatedAt: FieldValue.serverTimestamp(),
     updatedBy: actor.uid,
   });
-  const activity = activityFor(name, ref.id, uid, "create", options);
   if (activity) {
     writeActivity(batch, activity.actor, activity.event);
   }
-  await batch.commit();
+  try {
+    await batch.commit();
+  } catch (error) {
+    if (!DEMO_FALLBACK || !isFirestoreQuotaError(error)) {
+      throw error;
+    }
+    firestoreQuotaHit(error);
+    fallback();
+    return ref.id;
+  }
   if (DEMO_FALLBACK) {
     rememberFallbackRecord(name, { id: ref.id, ...data, ...companyField });
   }
@@ -310,11 +343,27 @@ export async function updateDoc(
   options?: ActivityWriteOptions,
 ) {
   const ref = collectionRef(name).doc(id);
+  const actor = writeActor(uid);
+  const activity = activityFor(name, id, uid, "update", options);
+  const fallback = () => {
+    if (!DEMO_FALLBACK || !fallbackRecordExists(name, id)) {
+      return false;
+    }
+    patchFallbackRecord(name, id, patch);
+    if (activity) {
+      void logActivityAsync(activity.actor, activity.event);
+    }
+    invalidateDataCache(name);
+    return true;
+  };
+
+  if (DEMO_FALLBACK && skipFirestoreReads()) {
+    return fallback();
+  }
   const existing = await ref.get();
   if (!existing.exists || existing.data()?.deleted === true) {
     return false;
   }
-  const actor = writeActor(uid);
   const batch = getAdminDb().batch();
   batch.set(
     ref,
@@ -325,11 +374,18 @@ export async function updateDoc(
     },
     { merge: true },
   );
-  const activity = activityFor(name, id, uid, "update", options);
   if (activity) {
     writeActivity(batch, activity.actor, activity.event);
   }
-  await batch.commit();
+  try {
+    await batch.commit();
+  } catch (error) {
+    if (!DEMO_FALLBACK || !isFirestoreQuotaError(error)) {
+      throw error;
+    }
+    firestoreQuotaHit(error);
+    return fallback();
+  }
   if (DEMO_FALLBACK) {
     patchFallbackRecord(name, id, patch);
   }
@@ -344,11 +400,27 @@ export async function deleteDoc(
   options?: ActivityWriteOptions,
 ) {
   const ref = collectionRef(name).doc(id);
+  const actor = writeActor(uid);
+  const activity = activityFor(name, id, uid, "delete", options);
+  const fallback = () => {
+    if (!DEMO_FALLBACK || !fallbackRecordExists(name, id)) {
+      return false;
+    }
+    deleteFallbackRecord(name, id);
+    if (activity) {
+      void logActivityAsync(activity.actor, activity.event);
+    }
+    invalidateDataCache(name);
+    return true;
+  };
+
+  if (DEMO_FALLBACK && skipFirestoreReads()) {
+    return fallback();
+  }
   const existing = await ref.get();
   if (!existing.exists || existing.data()?.deleted === true) {
     return false;
   }
-  const actor = writeActor(uid);
   const batch = getAdminDb().batch();
   batch.set(
     ref,
@@ -359,11 +431,18 @@ export async function deleteDoc(
     },
     { merge: true },
   );
-  const activity = activityFor(name, id, uid, "delete", options);
   if (activity) {
     writeActivity(batch, activity.actor, activity.event);
   }
-  await batch.commit();
+  try {
+    await batch.commit();
+  } catch (error) {
+    if (!DEMO_FALLBACK || !isFirestoreQuotaError(error)) {
+      throw error;
+    }
+    firestoreQuotaHit(error);
+    return fallback();
+  }
   if (DEMO_FALLBACK) {
     deleteFallbackRecord(name, id);
   }
