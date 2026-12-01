@@ -78,7 +78,7 @@ function InventoryContent() {
   const lowStock = stock.filter(
     (row) => Number(row.quantity ?? 0) <= reorderFor(row),
   );
-  const filteredStock = stockSearch.trim() ? filterSmartSearch(stock, stockSearch, (row) => [row.itemId, row.location, row.quantity, row.unitCostMinor].join(" ")) : stock;
+  const filteredStock = stockSearch.trim() ? filterSmartSearch(stock, stockSearch, (row) => [itemName(row.itemId), row.location, row.quantity, row.unitCostMinor].join(" ")) : stock;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -323,7 +323,8 @@ function InventoryContent() {
         </div>
       </section>
 
-      <section className="glass-panel mt-6 rounded-2xl p-6" style={{ display: historyOpen ? "block" : "none" }}>
+      {historyOpen && (
+      <section className="glass-panel mt-6 rounded-2xl p-6">
         <h2 className="text-lg font-bold text-navy">Stock history</h2>
         <div className="mt-4">
           <div className="grid gap-4 sm:grid-cols-2">
@@ -394,19 +395,38 @@ function InventoryContent() {
 
         {csv && csv.length > 0 ? (
           <div className="mt-4">
-            <p className="text-sm text-navy/60">Download CSV</p>
-            <button
-              onClick={() => setCsvDownload(null)}
-              className="brand-gradient rounded-xl px-4 py-2 text-sm font-bold text-white"
-            >
-              Download CSV (filtered)
-            </button>
-            <button
-              onClick={() => setCsvDownload(null)}
-              className="rounded-xl border border-navy/15 px-4 py-2 text-sm font-bold text-navy"
-            >
-              Download All CSV
-            </button>
+            <p className="text-sm text-navy/60 mb-2">Download CSV</p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                onClick={() => {
+                  const blob = new Blob([csv], { type: "text/csv" });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = "inventory-history-filtered.csv";
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}
+                className="brand-gradient rounded-xl px-4 py-2 text-sm font-bold text-white"
+              >
+                Download CSV (filtered)
+              </button>
+              <button
+                onClick={() => {
+                  const allCsv = historyCSV(movements as any[], historyItemId, "");
+                  const blob = new Blob([allCsv], { type: "text/csv" });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = "inventory-history-all.csv";
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}
+                className="rounded-xl border border-navy/15 px-4 py-2 text-sm font-bold text-navy"
+              >
+                Download All CSV
+              </button>
+            </div>
             {csvDownload && (
               <pre className="mt-2 rounded bg-navy/5 p-4 text-xs overflow-x-auto">{csvDownload}</pre>
             )}
@@ -420,6 +440,7 @@ function InventoryContent() {
           Close
         </button>
       </section>
+      )}
     </AppShell>
   );
 }

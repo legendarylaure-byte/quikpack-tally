@@ -63,7 +63,8 @@ export async function findQuickAddDuplicate(
   prepared: PreparedInvoiceQuickAdd,
   body: Record<string, unknown>,
   kind: "supplier" | "customer" | "item",
+  rows?: Row[],
 ): Promise<QuickAddDuplicate> {
-  const rows = (await listDocs(prepared.collection)) as Row[];
-  return matchQuickAddDuplicate(rows, prepared, body, kind);
+  const resolvedRows = rows ?? ((await listDocs(prepared.collection)) as Row[]);
+  return matchQuickAddDuplicate(resolvedRows, prepared, body, kind);
 }
