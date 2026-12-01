@@ -135,6 +135,7 @@ function PurchasesContent() {
   const [payAmount, setPayAmount] = useState("");
   const [returnState, setReturnState] = useState<ReturnState | null>(null);
   const [quickAdd, setQuickAdd] = useState<QuickAddState | null>(null);
+  const [itemQuickAdd, setItemQuickAdd] = useState<{ name: string; sku: string; unit: string; purchasePrice: string; lineIndex?: number } | null>(null);
   const [quickAddBusy, setQuickAddBusy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -437,6 +438,46 @@ function PurchasesContent() {
     }
   }
 
+  async function saveItemQuickAdd(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!user || !itemQuickAdd?.name.trim()) {
+      return;
+    }
+    setQuickAddBusy(true);
+    setError("");
+    try {
+      const token = await user.getIdToken();
+      const result = await apiFetch<{
+        id: string;
+        created: boolean;
+        item: { id: string; name: string; purchasePriceMinor: number };
+      }>(token, "/api/purchases/quick-add", {
+        method: "POST",
+        body: JSON.stringify({
+          kind: "item",
+          name: itemQuickAdd.name,
+          sku: itemQuickAdd.sku,
+          unit: itemQuickAdd.unit,
+          purchasePrice: itemQuickAdd.purchasePrice,
+        }),
+      });
+      const item = result.item ?? { id: result.id, name: itemQuickAdd.name, purchasePriceMinor: 0 };
+      setOptions((current) => ({
+        ...current,
+        items: [...current.items.filter((entry) => entry.id !== item.id), item as any],
+      }));
+      if (itemQuickAdd.lineIndex !== undefined) {
+        chooseItem(itemQuickAdd.lineIndex, item.id);
+      }
+      setNotice(`${result.created ? "Added" : "Reused"} ${item.name}.`);
+      setItemQuickAdd(null);
+    } catch (quickAddError) {
+      setError(getErrorMessage(quickAddError));
+    } finally {
+      setQuickAddBusy(false);
+    }
+  }
+
   async function downloadPurchase(row: PurchaseRow) {
     if (!user) {
       return;
@@ -716,6 +757,8 @@ function PurchasesContent() {
                                 const chosenId = chosen?.id;
 if (chosenId) chooseItem(index, chosenId as string);
                               }}
+                              quickAddLabel="＋ New item…"
+                              onQuickAdd={isAdmin ? (name) => setItemQuickAdd({ name, sku: "", unit: "pcs", purchasePrice: "0", lineIndex: index }) : undefined}
                               className={inputClass}
                               aria-label={`Purchase item ${index + 1}`} />
                   <input
@@ -1163,6 +1206,69 @@ if (chosenId) chooseItem(index, chosenId as string);
               <button
                 type="button"
                 onClick={() => setQuickAdd(null)}
+                className="rounded-xl border border-navy/15 px-5 py-2.5 text-sm font-bold text-navy"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        </section>
+      ) : null}
+
+      {itemQuickAdd ? (
+        <section className="glass-panel mt-6 rounded-2xl p-6">
+          <h2 className="text-lg font-bold text-navy">Add item</h2>
+          <form onSubmit={saveItemQuickAdd} className="mt-4 grid gap-4 sm:grid-cols-2">
+            <label className="text-sm font-semibold text-navy">
+              Item name
+              <input
+                value={itemQuickAdd.name}
+                onChange={(event) => setItemQuickAdd({ ...itemQuickAdd, name: event.target.value })}
+                className={inputClass}
+                required
+              />
+            </label>
+            <label className="text-sm font-semibold text-navy">
+              SKU
+              <input
+                value={itemQuickAdd.sku}
+                onChange={(event) => setItemQuickAdd({ ...itemQuickAdd, sku: event.target.value })}
+                className={inputClass}
+                required
+              />
+            </label>
+            <label className="text-sm font-semibold text-navy">
+              Unit
+              <input
+                value={itemQuickAdd.unit}
+                onChange={(event) => setItemQuickAdd({ ...itemQuickAdd, unit: event.target.value })}
+                className={inputClass}
+                required
+              />
+            </label>
+            <label className="text-sm font-semibold text-navy">
+              Purchase price (GHS)
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={itemQuickAdd.purchasePrice}
+                onChange={(event) => setItemQuickAdd({ ...itemQuickAdd, purchasePrice: event.target.value })}
+                className={inputClass}
+                required
+              />
+            </label>
+            <div className="flex items-end gap-2 sm:col-span-2">
+              <button
+                type="submit"
+                disabled={quickAddBusy}
+                className="brand-gradient rounded-xl px-5 py-2.5 text-sm font-bold text-white disabled:opacity-60"
+              >
+                {quickAddBusy ? "Saving…" : "Save item"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setItemQuickAdd(null)}
                 className="rounded-xl border border-navy/15 px-5 py-2.5 text-sm font-bold text-navy"
               >
                 Cancel

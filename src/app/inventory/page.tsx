@@ -40,6 +40,8 @@ function InventoryContent() {
   const [historyItemId, setHistoryItemId] = useState("");
   const [historyLocation, setHistoryLocation] = useState("Main");
   const [historyQuery, setHistoryQuery] = useState("");
+  const [historyFromDate, setHistoryFromDate] = useState("");
+  const [historyToDate, setHistoryToDate] = useState("");
   const [stockSearch, setStockSearch] = useState("");
   const [csvDownload, setCsvDownload] = useState<string | null>(null);
 
@@ -139,10 +141,13 @@ function InventoryContent() {
     const itemMatch = !historyItemId || m.itemId === historyItemId;
     const locationMatch = !historyLocation || m.location === historyLocation;
     const queryMatch = !historyQuery || 
-      (String(m.direction ?? "").includes(historyQuery) ||
-       String(m.reference ?? "").includes(historyQuery) ||
-       String(m.itemId ?? "").includes(historyQuery));
-    return itemMatch && locationMatch && queryMatch;
+      (String(itemName(m.itemId) ?? "").toLowerCase().includes(historyQuery.toLowerCase()) ||
+       String(m.direction ?? "").toLowerCase().includes(historyQuery.toLowerCase()) ||
+       String(m.reference ?? "").toLowerCase().includes(historyQuery.toLowerCase()) ||
+       String(m.itemId ?? "").toLowerCase().includes(historyQuery.toLowerCase()));
+    const dateMatch = (!historyFromDate || String(m.date ?? "") >= historyFromDate) && 
+                      (!historyToDate || String(m.date ?? "") <= historyToDate);
+    return itemMatch && locationMatch && queryMatch && dateMatch;
   });
 
   const runningBalances = runningBalancePerRow(movements as any[], historyItemId, historyLocation);
@@ -360,10 +365,30 @@ function InventoryContent() {
               <input
                 value={historyQuery}
                 onChange={(event) => setHistoryQuery(event.target.value)}
-                placeholder="Search direction, reference, or item ID…"
+                placeholder="Search item name, direction, reference, or date…"
                 className={inputClass}
               />
             </label>
+          </div>
+          <div className="mt-2 grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="text-sm font-semibold text-navy">From date</label>
+              <input
+                type="date"
+                value={historyFromDate}
+                onChange={(event) => setHistoryFromDate(event.target.value)}
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label className="text-sm font-semibold text-navy">To date</label>
+              <input
+                type="date"
+                value={historyToDate}
+                onChange={(event) => setHistoryToDate(event.target.value)}
+                className={inputClass}
+              />
+            </div>
           </div>
         </div>
 

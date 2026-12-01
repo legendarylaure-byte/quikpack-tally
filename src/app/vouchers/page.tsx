@@ -102,13 +102,19 @@ function VouchersContent() {
   const canWrite = can("vouchers");
   const [vouchers, setVouchers] = useState<Array<Record<string, unknown> & { id: string }>>([]);
   const [voucherSearch, setVoucherSearch] = useState("");
+  const [voucherFromDate, setVoucherFromDate] = useState("");
+  const [voucherToDate, setVoucherToDate] = useState("");
   const [accounts, setAccounts] = useState<VoucherAccountOption[]>([]);
   const [parties, setParties] = useState<VoucherPartyOption[]>([]);
   const [items, setItems] = useState<InventoryItemOption[]>([]);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [rateLoading, setRateLoading] = useState(false);
   const [rateInfo, setRateInfo] = useState("Base currency: 1 GHS = 1 GHS.");
-  const filteredVouchers = voucherSearch.trim() ? filterSmartSearch(vouchers, voucherSearch, (v) => [v.number, v.date, v.type, v.narration, v.status].join(" ")) : vouchers;
+  const filteredVouchers = (voucherSearch.trim() || voucherFromDate || voucherToDate) ? vouchers.filter((v) => {
+    const searchMatch = !voucherSearch.trim() || filterSmartSearch([v], voucherSearch, (x) => [x.number, x.date, x.type, x.narration, x.status].join(" ")).length > 0;
+    const dateMatch = (!voucherFromDate || String(v.date ?? "") >= voucherFromDate) && (!voucherToDate || String(v.date ?? "") <= voucherToDate);
+    return searchMatch && dateMatch;
+  }) : vouchers;
   const rateRequest = useRef(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -586,6 +592,26 @@ function VouchersContent() {
             className="ui-input w-full rounded-xl px-3 py-2.5 text-sm"
           />
         </div>
+        <div className="mt-2 mb-3 grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="text-sm font-semibold text-navy">From date</label>
+            <input
+              type="date"
+              value={voucherFromDate}
+              onChange={(event) => setVoucherFromDate(event.target.value)}
+              className="ui-input mt-1 w-full rounded-xl px-3 py-2.5 text-sm"
+            />
+          </div>
+          <div>
+            <label className="text-sm font-semibold text-navy">To date</label>
+            <input
+              type="date"
+              value={voucherToDate}
+              onChange={(event) => setVoucherToDate(event.target.value)}
+              className="ui-input mt-1 w-full rounded-xl px-3 py-2.5 text-sm"
+            />
+          </div>
+        </div>
         <div className="mt-4 overflow-x-auto">
           {vouchers.length === 0 ? (
             <div className="ui-empty">
@@ -599,6 +625,7 @@ function VouchersContent() {
                   <th className="px-3 py-2">Number</th>
                   <th className="px-3 py-2">Date</th>
                   <th className="px-3 py-2">Type</th>
+                  <th className="px-3 py-2">Party</th>
                   <th className="px-3 py-2">Narration</th>
                   <th className="px-3 py-2">Amount</th>
                   <th className="px-3 py-2">Status</th>
@@ -606,11 +633,12 @@ function VouchersContent() {
                 </tr>
               </thead>
               <tbody>
-                {vouchers.map((voucher) => (
+                {filteredVouchers.map((voucher) => (
                   <tr key={voucher.id} className="border-b border-navy/5 last:border-0">
                     <td className="px-3 py-3 font-bold text-navy">{String(voucher.number ?? "")}</td>
                     <td className="px-3 py-3 text-navy/70">{String(voucher.date ?? "")}</td>
                     <td className="px-3 py-3 text-navy/70">{String(voucher.type ?? "")}</td>
+                    <td className="px-3 py-3 text-navy/70">{String(voucher.partyId ?? "—")}</td>
                     <td className="px-3 py-3 text-navy/70">{String(voucher.narration ?? "")}</td>
                     <td className="px-3 py-3 text-navy/70">{formatMoney(Number(voucher.totalDebitMinor ?? 0))}</td>
                     <td className="px-3 py-3">
