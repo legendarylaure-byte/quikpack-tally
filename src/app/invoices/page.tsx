@@ -1005,8 +1005,8 @@ function InvoicesContent() {
                               onSelect={(item) => chooseItem(index, item.id)}
                               onTextChange={(value) => {
                                 const chosen = items.map((i) => ({ id: String(i.id), name: String(i.name ?? i.id) })).find((i) => i.name === value);
-                                const chosenName: string = chosen?.name ?? "";
-if (chosenName) chooseItem(index, chosenName as string);
+                                const chosenId = chosen?.id;
+if (chosenId) chooseItem(index, chosenId as string);
                               }}
                               className={inputClass}
                               aria-label={`Item line ${index + 1}`} />
