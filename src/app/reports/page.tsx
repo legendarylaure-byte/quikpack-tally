@@ -204,6 +204,7 @@ function ReportsContent() {
   const [to, setTo] = useState(searchParams.get("to") ?? "");
   const [asOf, setAsOf] = useState(searchParams.get("asOf") ?? "");
   const [query, setQuery] = useState(searchParams.get("q") ?? "");
+  const [debouncedQuery, setDebouncedQuery] = useState(searchParams.get("q") ?? "");
   const [typeFilter, setTypeFilter] = useState(searchParams.get("type") ?? "");
   const [minAmount, setMinAmount] = useState(searchParams.get("minAmount") ?? "");
   const [maxAmount, setMaxAmount] = useState(searchParams.get("maxAmount") ?? "");
@@ -213,6 +214,14 @@ function ReportsContent() {
   const [agingBucket, setAgingBucket] = useState(searchParams.get("bucket") ?? "");
   const [onlyOverdue, setOnlyOverdue] = useState(searchParams.get("overdue") === "1");
   const [accounts, setAccounts] = useState<Option[]>([]);
+
+  // Debounce search query to avoid API calls on every keystroke
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedQuery(query);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [query]);
   const [parties, setParties] = useState<Option[]>([]);
   const [items, setItems] = useState<Option[]>([]);
   const [report, setReport] = useState<Json | null>(null);
@@ -287,8 +296,8 @@ function ReportsContent() {
       if (maxAmount) {
         params.set("maxAmount", maxAmount);
       }
-      if (query) {
-        params.set("q", query);
+      if (debouncedQuery) {
+        params.set("q", debouncedQuery);
       }
       const search = params.toString();
       const data = await apiFetch<{ data: Json; generatedAt: string }>(
@@ -311,7 +320,7 @@ function ReportsContent() {
     maxAmount,
     minAmount,
     partyId,
-    query,
+    debouncedQuery,
     showTypeFilter,
     type,
     typeFilter,
@@ -359,8 +368,8 @@ function ReportsContent() {
     if (maxAmount) {
       params.set("maxAmount", maxAmount);
     }
-    if (query) {
-      params.set("q", query);
+    if (debouncedQuery) {
+      params.set("q", debouncedQuery);
     }
     if (type === "balance-sheet" && accountType) {
       params.set("accountType", accountType);
@@ -393,7 +402,7 @@ function ReportsContent() {
     partyId,
     partyType,
     preset,
-    query,
+    debouncedQuery,
     router,
     to,
     type,
