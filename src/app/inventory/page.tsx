@@ -120,6 +120,11 @@ function InventoryContent() {
     setHistoryQuery("");
     setCsvDownload(null);
     setHistoryOpen(true);
+    // Scroll to the history section after it renders
+    setTimeout(() => {
+      const el = document.getElementById("stock-history-section");
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 100);
   };
 
   const closeHistory = () => {
@@ -267,7 +272,11 @@ function InventoryContent() {
                       </td>
                       <td className="px-3 py-3">
                         <button
-                          onClick={() => openHistory(String(row.itemId ?? ""), String(row.location ?? ""))}
+                          type="button"
+                          onClick={() => {
+                            console.log("View history clicked", row.itemId, row.location);
+                            openHistory(String(row.itemId ?? ""), String(row.location ?? ""));
+                          }}
                           className="rounded-xl border border-navy/15 px-3 py-1.5 text-xs font-bold text-navy hover:border-brand"
                         >
                           View history
@@ -324,7 +333,7 @@ function InventoryContent() {
       </section>
 
       {historyOpen && (
-      <section className="glass-panel mt-6 rounded-2xl p-6">
+      <section id="stock-history-section" className="glass-panel mt-6 rounded-2xl p-6">
         <h2 className="text-lg font-bold text-navy">Stock history</h2>
         <div className="mt-4">
           <div className="grid gap-4 sm:grid-cols-2">
