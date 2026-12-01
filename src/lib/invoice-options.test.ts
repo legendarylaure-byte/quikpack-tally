@@ -20,7 +20,15 @@ test("invoice options expose searchable customer fields and exclude suppliers", 
       { id: "p3", name: "Supplier Only", type: "supplier" },
     ],
     [
-      { id: "i2", name: "Zoom", salePriceMinor: 5000, taxCategory: "standard", purchasePriceMinor: 100 },
+      {
+        id: "i2",
+        name: "Zoom",
+        sku: "ZM-1",
+        unit: "pack",
+        salePriceMinor: 5000,
+        taxCategory: "standard",
+        purchasePriceMinor: 100,
+      },
       { id: "i1", name: "Ama", salePriceMinor: "bad" },
     ],
     [
@@ -45,12 +53,19 @@ test("invoice options expose searchable customer fields and exclude suppliers", 
   ]);
   assert.deepEqual(result.items, [
     { id: "i1", name: "Ama", salePriceMinor: 0, taxCategory: "standard" },
-    { id: "i2", name: "Zoom", salePriceMinor: 5000, taxCategory: "standard" },
+    {
+      id: "i2",
+      name: "Zoom",
+      sku: "ZM-1",
+      unit: "pack",
+      salePriceMinor: 5000,
+      purchasePriceMinor: 100,
+      taxCategory: "standard",
+    },
   ]);
   assert.deepEqual(result.taxRates, [
     { name: "vat", rate: 0.15, effectiveFrom: "2025-01-01", note: "old" },
     { name: "vat", rate: 0.125, effectiveFrom: "2026-01-01" },
   ]);
-  assert.ok(!JSON.stringify(result.items).includes("purchasePriceMinor"));
   assert.ok(!JSON.stringify(result.taxRates).includes("createdBy"));
 });

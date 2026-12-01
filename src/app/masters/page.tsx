@@ -394,6 +394,7 @@ function MastersContent() {
             columns={accountColumns}
             defaults={{ type: "asset", group: "", openingBalanceMinor: 0 }}
             canWrite={canWriteMasters}
+            searchable
           />
         ) : null}
         {tab === "parties" ? (
@@ -415,6 +416,7 @@ function MastersContent() {
               columns={partyColumns}
               defaults={{ type: "customer", currency: "GHS" }}
               canWrite={canWriteMasters}
+              searchable
             />
           </>
         ) : null}
@@ -445,6 +447,7 @@ function MastersContent() {
                 reorderLevel: 0,
               }}
               canWrite={canWriteMasters}
+              searchable
             />
           </>
         ) : null}
@@ -462,6 +465,7 @@ function MastersContent() {
               columns={catalogueColumns}
               defaults={{ source: "WhatsApp catalogue", priceConfirmed: false, resellable: true }}
               canWrite={canWriteMasters}
+              searchable
             />
           </>
         ) : null}
@@ -480,6 +484,7 @@ function MastersContent() {
               ]}
               defaults={{ currency: "GHS", rate: 1, source: "Manual" }}
               canWrite={canWriteSettings}
+              searchable
             />
             <ResourceManager
               collection="taxRates"
@@ -494,6 +499,7 @@ function MastersContent() {
               ]}
               defaults={{ name: "vat", rate: 0.15 }}
               canWrite={canWriteSettings}
+              searchable
             />
           </>
         ) : null}

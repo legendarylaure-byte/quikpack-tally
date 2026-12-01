@@ -14,6 +14,8 @@ import type { Currency, VoucherType } from "@/lib/domain";
 import { getErrorMessage } from "@/lib/errors";
 import { formatMoney, moneyInput, parseMoney } from "@/lib/money";
 import type { InventoryItemOption } from "@/lib/inventory-options";
+import { filterSmartSearch } from "@/lib/smart-search";
+import { HighlightedText } from "@/components/highlighted-text";
 import type { VoucherAccountOption, VoucherPartyOption } from "@/lib/voucher-options";
 
 const TYPE_LABELS: Record<VoucherType, string> = {
@@ -99,12 +101,14 @@ function VouchersContent() {
   const { user, can } = useAuth();
   const canWrite = can("vouchers");
   const [vouchers, setVouchers] = useState<Array<Record<string, unknown> & { id: string }>>([]);
+  const [voucherSearch, setVoucherSearch] = useState("");
   const [accounts, setAccounts] = useState<VoucherAccountOption[]>([]);
   const [parties, setParties] = useState<VoucherPartyOption[]>([]);
   const [items, setItems] = useState<InventoryItemOption[]>([]);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [rateLoading, setRateLoading] = useState(false);
   const [rateInfo, setRateInfo] = useState("Base currency: 1 GHS = 1 GHS.");
+  const filteredVouchers = voucherSearch.trim() ? filterSmartSearch(vouchers, voucherSearch, (v) => [v.number, v.date, v.type, v.narration, v.status].join(" ")) : vouchers;
   const rateRequest = useRef(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -574,6 +578,14 @@ function VouchersContent() {
 
       <section className="glass-panel mt-6 rounded-2xl p-6">
         <h2 className="text-lg font-bold text-navy">Posted vouchers</h2>
+        <div className="mt-4 mb-3">
+          <input
+            value={voucherSearch}
+            onChange={(event) => setVoucherSearch(event.target.value)}
+            placeholder="Search voucher number, date, type, narration, or status…"
+            className="ui-input w-full rounded-xl px-3 py-2.5 text-sm"
+          />
+        </div>
         <div className="mt-4 overflow-x-auto">
           {vouchers.length === 0 ? (
             <div className="ui-empty">

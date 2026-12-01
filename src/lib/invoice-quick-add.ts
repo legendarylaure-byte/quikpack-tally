@@ -18,10 +18,24 @@ export function invoiceQuickAddRecord(
   return { id, ...prepared.data };
 }
 
-function optionalText(body: Record<string, unknown>, key: string, max: number): string {
+export function normalizeTin(value: unknown): string {
+  return String(value ?? "")
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "");
+}
+
+function text(body: Record<string, unknown>, key: string, max: number): string {
   const value = String(body[key] ?? "").trim();
   if (value.length > max) {
     throw new Error(`${key} must be ${max} characters or fewer.`);
+  }
+  return value;
+}
+
+function requiredText(body: Record<string, unknown>, key: string, max: number, label = key): string {
+  const value = text(body, key, max);
+  if (!value) {
+    throw new Error(`Enter ${label}.`);
   }
   return value;
 }
@@ -40,12 +54,12 @@ export function prepareInvoiceQuickAdd(
   }
 
   if (kind === "customer") {
-    const address = optionalText(body, "address", 500);
-    const billingAddress = optionalText(body, "billingAddress", 500) || address;
-    const shippingAddress = optionalText(body, "shippingAddress", 500) || billingAddress;
-    const tin = optionalText(body, "tin", 50);
-    const email = optionalText(body, "email", 200);
-    const phone = optionalText(body, "phone", 50);
+    const address = text(body, "address", 500);
+    const billingAddress = text(body, "billingAddress", 500) || address;
+    const shippingAddress = text(body, "shippingAddress", 500) || billingAddress;
+    const tin = text(body, "tin", 50);
+    const email = text(body, "email", 200);
+    const phone = text(body, "phone", 50);
     const currency = String(body.currency ?? "GHS").trim().toUpperCase();
     const paymentTermsRaw = String(body.paymentTermsDays ?? "0").trim();
     const paymentTermsDays = paymentTermsRaw ? Number(paymentTermsRaw) : 0;
@@ -84,7 +98,7 @@ export function prepareInvoiceQuickAdd(
         ...(billingAddress ? { address: billingAddress } : {}),
         ...(billingAddress ? { billingAddress } : {}),
         ...(shippingAddress ? { shippingAddress } : {}),
-        ...(tin ? { tin } : {}),
+        ...(tin ? { tin, tinKey: normalizeTin(tin) } : {}),
         ...(email ? { email } : {}),
         ...(phone ? { phone } : {}),
       },
@@ -100,17 +114,23 @@ export function prepareInvoiceQuickAdd(
   if (salePriceMinor < 0) {
     throw new Error("Sale price cannot be negative.");
   }
+  const purchasePriceMinor = parseMoney(
+    String(body.purchasePriceMinor ?? body.purchasePrice ?? 0),
+  );
+  if (purchasePriceMinor < 0) {
+    throw new Error("Purchase price cannot be negative.");
+  }
 
-  const sku =
-    String(body.sku ?? "").trim() ||
-    name
-      .slice(0, 24)
-      .toUpperCase()
-      .replace(/[^A-Z0-9]+/g, "-")
-      .replace(/^-|-$/g, "") ||
-    "ITEM";
+  const sku = requiredText(body, "sku", 50, "an item SKU").toUpperCase();
+  const unit = requiredText(body, "unit", 30, "a unit");
+  const reorderLevel = Number(body.reorderLevel ?? 0);
+  if (!Number.isInteger(reorderLevel) || reorderLevel < 0) {
+    throw new Error("Reorder level must be zero or more.");
+  }
+  const trackStock = !["false", "0", "no"].includes(
+    String(body.trackStock ?? "true").trim().toLowerCase(),
+  );
 
-  const unit = String(body.unit ?? "").trim() || "piece";
   return {
     collection: "items",
     name,
@@ -120,10 +140,26 @@ export function prepareInvoiceQuickAdd(
       unit,
       taxCategory,
       salePriceMinor,
-      purchasePriceMinor: 0,
-      reorderLevel: 0,
-      trackStock: false,
+      purchasePriceMinor,
+      reorderLevel,
+      trackStock,
       resellable: true,
     },
   };
+}
+
+export function prepareSupplierQuickAdd(
+  body: Record<string, unknown>,
+): PreparedInvoiceQuickAdd {
+  const prepared = prepareInvoiceQuickAdd({ ...body, kind: "customer", type: "supplier" });
+  for (const [field, label] of [
+    ["tin", "a TIN"],
+    ["phone", "a phone number"],
+    ["address", "an address"],
+  ] as const) {
+    if (!String(body[field] ?? "").trim()) {
+      throw new Error(`Enter ${label}.`);
+    }
+  }
+  return prepared;
 }

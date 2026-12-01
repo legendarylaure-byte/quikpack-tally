@@ -13,6 +13,11 @@ import type {
 } from "@/lib/domain";
 import { getErrorMessage } from "@/lib/errors";
 import {
+  filterReportRecords,
+  parseReportFilters,
+  type ReportFilters,
+} from "@/lib/report-filters";
+import {
   accountLedger,
   arApAging,
   balanceSheet,
@@ -75,52 +80,81 @@ export async function GET(request: Request, context: Context) {
     const items = itemDocs as Array<{ id: string; name: string; reorderLevel?: number }>;
     const settings = settingDocs.find((doc) => doc.key === "company");
     const method = settings?.valuationMethod === "fifo" ? "fifo" : "weighted";
-    const asOf = new Date().toISOString().slice(0, 10);
     const params = new URL(request.url).searchParams;
+    const filters = parseReportFilters(params);
+    const today = new Date().toISOString().slice(0, 10);
+    const asOf = filters.asOf ?? filters.to ?? today;
+    const snapshotFilters: ReportFilters = { ...filters, from: undefined, to: asOf };
+    const filteredVouchers = filterReportRecords(vouchers, filters);
+    const snapshotVouchers = filterReportRecords(vouchers, snapshotFilters);
+    const invoiceRows = invoices.map((invoice) => ({ ...invoice, type: "invoice" }));
+    const filteredInvoices = (
+      filters.type && filters.type !== "invoice"
+        ? []
+        : filterReportRecords(invoiceRows, filters)
+    ) as unknown as Invoice[];
+    const snapshotInvoices = filterReportRecords(invoiceRows, snapshotFilters) as unknown as Invoice[];
+    const snapshotPayments = filterReportRecords(payments, snapshotFilters);
+    const stockDocFilters: ReportFilters = {
+      ...filters,
+      from: undefined,
+      to: undefined,
+      asOf: undefined,
+      type: undefined,
+    };
+    const stockFilters: ReportFilters = { ...filters, type: undefined };
+    const filteredStock = filterReportRecords(stock, stockDocFilters);
+    const filteredMovements = filterReportRecords(movements, stockFilters);
 
     let data: unknown;
     switch (type) {
       case "pnl":
-        data = profitAndLoss(vouchers, accounts);
+        data = profitAndLoss(snapshotVouchers, accounts);
         break;
       case "trial-balance":
-        data = trialBalance(vouchers, accounts).map(({ accountId, ...row }) => ({
+        data = trialBalance(snapshotVouchers, accounts).map(({ accountId, ...row }) => ({
           ...row,
           account: accounts.find((account) => account.id === accountId)?.name ?? accountId,
         }));
         break;
       case "balance-sheet":
-        data = balanceSheet(vouchers, accounts);
+        data = balanceSheet(snapshotVouchers, accounts);
         break;
       case "vat":
-        data = vatSummary(invoices, vouchers);
+        data = vatSummary(filteredInvoices, filteredVouchers);
         break;
       case "ar-ap":
-        data = arApAging(parties, invoices, payments, vouchers, asOf);
+        data = arApAging(
+          parties,
+          snapshotInvoices,
+          snapshotPayments,
+          snapshotVouchers,
+          asOf,
+        );
         break;
       case "stock":
-        data = stockMovementReport(stock, movements, items, method);
+        data = stockMovementReport(filteredStock, filteredMovements, items, method);
         break;
       case "cashflow":
-        data = cashflowLite(vouchers);
+        data = cashflowLite(filteredVouchers);
         break;
       case "cash-book":
-        data = cashBook(vouchers, accounts, parties);
+        data = cashBook(filteredVouchers, accounts, parties);
         break;
       case "ledger": {
-        const partyId = params.get("partyId") ?? "";
+        const partyId = filters.partyId ?? "";
         data = partyId
-          ? partyLedger(vouchers, parties, partyId)
+          ? partyLedger(filteredVouchers, parties, partyId)
           : accountLedger(
-              vouchers,
+              filteredVouchers,
               accounts,
-              params.get("accountId") ?? undefined,
+              filters.accountId,
               parties,
             );
         break;
       }
       case "day-book":
-        data = dayBook(vouchers, invoices);
+        data = dayBook(filteredVouchers, filteredInvoices);
         break;
     }
 

@@ -21,7 +21,11 @@ export interface InvoicePartyOption {
 export interface InvoiceItemOption {
   id: string;
   name: string;
+  sku?: string;
+  barcode?: string;
+  unit?: string;
   salePriceMinor: number;
+  purchasePriceMinor?: number;
   taxCategory: string;
 }
 
@@ -100,12 +104,25 @@ export function invoiceOptions(
       })
       .sort((a, b) => a.name.localeCompare(b.name)),
     items: items
-      .map((item) => ({
-        id: item.id,
-        name: String(item.name ?? item.id),
-        salePriceMinor: finiteNumber(item.salePriceMinor),
-        taxCategory: String(item.taxCategory ?? "standard"),
-      }))
+      .map((item) => {
+        const option: InvoiceItemOption = {
+          id: item.id,
+          name: String(item.name ?? item.id),
+          salePriceMinor: finiteNumber(item.salePriceMinor),
+          taxCategory: String(item.taxCategory ?? "standard"),
+        };
+        for (const key of ["sku", "barcode", "unit"] as const) {
+          const value = text(item[key]);
+          if (value) {
+            option[key] = value;
+          }
+        }
+        const purchasePrice = Number(item.purchasePriceMinor);
+        if (Number.isFinite(purchasePrice) && purchasePrice > 0) {
+          option.purchasePriceMinor = purchasePrice;
+        }
+        return option;
+      })
       .sort((a, b) => a.name.localeCompare(b.name)),
     taxRates: taxRates
       .map((row) => {

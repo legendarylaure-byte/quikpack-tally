@@ -10,12 +10,20 @@ export async function GET(request: Request) {
     return member;
   }
   try {
-    const [accounts, parties] = await Promise.all([
+    const [accounts, parties, items] = await Promise.all([
       listDocs("accounts"),
       listDocs("parties"),
+      listDocs("items"),
     ]);
     const options = voucherOptions(accounts, parties);
-    return NextResponse.json({ accounts: options.accounts, parties: options.parties });
+    return NextResponse.json({
+      accounts: options.accounts,
+      parties: options.parties,
+      items: items
+        .map((item) => ({ id: String(item.id ?? ""), name: String(item.name ?? item.id ?? "") }))
+        .filter((item) => item.id)
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    });
   } catch (error) {
     return NextResponse.json({ error: getErrorMessage(error) }, { status: 500 });
   }

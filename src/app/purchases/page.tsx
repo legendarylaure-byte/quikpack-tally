@@ -6,6 +6,7 @@ import { AppShell } from "@/components/app-shell";
 import { AuthGuard } from "@/components/auth-guard";
 import { FeatureGuard } from "@/components/feature-guard";
 import { PartyPicker } from "@/components/party-picker";
+import { ItemPicker } from "@/components/item-picker";
 import { SignOutButton } from "@/components/sign-out-button";
 import { TableAction } from "@/components/table-action";
 import { UiIcon } from "@/components/ui/icon";
@@ -705,20 +706,18 @@ function PurchasesContent() {
                   key={index}
                   className="mt-2 grid gap-3 sm:grid-cols-[minmax(0,1fr)_80px_110px_minmax(0,110px)_minmax(0,1fr)_32px]"
                 >
-                  <select
-                    value={line.itemId}
-                    onChange={(event) => chooseItem(index, event.target.value)}
-                    className={inputClass}
-                    required
-                    aria-label={`Purchase item ${index + 1}`}
-                  >
-                    <option value="" disabled>Select item…</option>
-                    {options.items.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.name}{item.sku ? ` · ${item.sku}` : ""}
-                      </option>
-                    ))}
-                  </select>
+<ItemPicker
+                              label="Item"
+                              value={line.itemId}
+                              items={options.items.map((item) => ({ id: String(item.id), name: String(item.name ?? item.id) }))}
+                              onSelect={(item) => chooseItem(index, item.id)}
+                              onTextChange={(value) => {
+                                const chosen = options.items.map((i) => ({ id: String(i.id), name: String(i.name ?? i.id) })).find((i) => i.name === value);
+                                const chosenName: string = chosen?.name ?? "";
+if (chosenName) chooseItem(index, chosenName as string);
+                              }}
+                              className={inputClass}
+                              aria-label={`Purchase item ${index + 1}`} />
                   <input
                     type="number"
                     min="1"

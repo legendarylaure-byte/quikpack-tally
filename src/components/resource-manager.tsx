@@ -1,10 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { apiFetch } from "@/lib/api-client";
 import { getErrorMessage } from "@/lib/errors";
 import { moneyInput, parseMoney } from "@/lib/money";
+import { filterSmartSearch } from "@/lib/smart-search";
 import { useAuth } from "./auth-provider";
+import { HighlightedText } from "./highlighted-text";
 
 export interface FieldDef {
   key: string;
@@ -53,6 +55,7 @@ export function ResourceManager({
   defaults,
   canWrite,
   onChanged,
+  searchable,
 }: {
   collection: string;
   title: string;
@@ -62,6 +65,7 @@ export function ResourceManager({
   defaults: Record<string, unknown>;
   canWrite: boolean;
   onChanged?: () => void;
+  searchable?: boolean;
 }) {
   const { user } = useAuth();
   const [rows, setRows] = useState<Row[]>([]);
@@ -71,6 +75,12 @@ export function ResourceManager({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [query, setQuery] = useState("");
+
+  const visibleRows = useMemo(
+    () => (searchable ? filterSmartSearch(rows, query) : rows),
+    [query, rows, searchable],
+  );
 
   const load = useCallback(async () => {
     if (!user) {
@@ -307,12 +317,45 @@ export function ResourceManager({
         </form>
       ) : null}
 
+      {searchable ? (
+        <div className="mt-6 flex flex-wrap items-end gap-3">
+          <label className="min-w-[240px] flex-1 text-sm font-semibold text-navy">
+            Search all fields
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search any word, number, code or character…"
+              aria-label={`Search ${title}`}
+              className={inputClass}
+            />
+          </label>
+          {query ? (
+            <p className="pb-2 text-xs text-navy/55">
+              Showing {visibleRows.length} of {rows.length} records
+            </p>
+          ) : null}
+          {query ? (
+            <button
+              type="button"
+              onClick={() => setQuery("")}
+              className="mb-1 rounded-xl border border-navy/15 px-4 py-2 text-xs font-bold text-navy"
+            >
+              Clear search
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
       <div className="mt-6 overflow-x-auto">
         {loading ? (
           <p className="text-sm text-navy/65">Loading…</p>
         ) : rows.length === 0 ? (
           <p className="rounded-xl border border-dashed border-navy/20 p-6 text-sm text-navy/60">
             No records yet. {canWrite ? "Add the first one above." : ""}
+          </p>
+        ) : visibleRows.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-navy/20 p-6 text-sm text-navy/60">
+            No records match “{query}”.
           </p>
         ) : (
           <table className="w-full min-w-[560px] text-left text-sm">
@@ -327,13 +370,15 @@ export function ResourceManager({
               </tr>
             </thead>
             <tbody>
-              {rows.map((row) => (
+              {visibleRows.map((row) => (
                 <tr key={row.id} className="border-b border-navy/5 last:border-0">
                   {columns.map((column) => (
                     <td key={column.key} className="px-3 py-3 text-navy/80">
-                      {column.format
-                        ? column.format(row[column.key], row)
-                        : displayValue(row[column.key])}
+                      {column.format ? (
+                        column.format(row[column.key], row)
+                      ) : (
+                        <HighlightedText value={displayValue(row[column.key])} query={query} />
+                      )}
                     </td>
                   ))}
                   {canWrite ? (

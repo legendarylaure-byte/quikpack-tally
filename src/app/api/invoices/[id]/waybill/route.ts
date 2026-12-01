@@ -6,6 +6,7 @@ import { collectionRef, getDoc, listDocs } from "@/lib/data";
 import type { Invoice } from "@/lib/domain";
 import {
   DEMO_FALLBACK,
+  fallbackRecords,
   firestoreQuotaHit,
   isFirestoreQuotaError,
   patchFallbackRecord,
@@ -22,11 +23,26 @@ import {
   stampPdfHeader,
   type PdfCompany,
 } from "@/lib/pdf-branding";
+import {
+  waybillCustomerFromParty,
+  waybillCustomerLines,
+  waybillPostedDate,
+  type WaybillCustomer,
+} from "@/lib/waybill";
 
 type Context = { params: Promise<{ id: string }> };
 const MARGIN = 14;
 
-function createWaybillPdf(invoice: Invoice, company: PdfCompany): jsPDF {
+function pdfLines(doc: jsPDF, text: string, width: number): string[] {
+  return doc.splitTextToSize(text, width) as string[];
+}
+
+function createWaybillPdf(
+  invoice: Invoice,
+  company: PdfCompany,
+  customer: WaybillCustomer,
+  approver: string,
+): jsPDF {
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   const width = doc.internal.pageSize.getWidth();
   const waybillNumber = invoice.waybillNumber ?? "WAYBILL";
@@ -35,30 +51,33 @@ function createWaybillPdf(invoice: Invoice, company: PdfCompany): jsPDF {
   doc.setTextColor(47, 29, 88);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(10);
-  doc.text("Invoice", MARGIN, y);
-  doc.text("Invoice date", MARGIN + 62, y);
+  doc.text("Waybill no", MARGIN, y);
+  doc.text("Posted date", MARGIN + 62, y);
   doc.text("Status", MARGIN + 124, y);
   doc.setFont("helvetica", "normal");
-  doc.text(invoice.number, MARGIN, y + 5);
-  doc.text(invoice.date, MARGIN + 62, y + 5);
+  doc.text(waybillNumber, MARGIN, y + 5);
+  doc.text(waybillPostedDate(invoice), MARGIN + 62, y + 5);
   doc.text(invoice.status, MARGIN + 124, y + 5);
   y += 14;
 
+  const customerLines = waybillCustomerLines(customer);
+  const customerColumns = [
+    customerLines.slice(0, 3).flatMap((line) => pdfLines(doc, line, 82)),
+    customerLines.slice(3).flatMap((line) => pdfLines(doc, line, 88)),
+  ];
+  const customerHeight = Math.max(28, Math.max(...customerColumns.map((lines) => lines.length)) * 4 + 10);
   doc.setFillColor(247, 247, 249);
-  doc.roundedRect(MARGIN, y, width - MARGIN * 2, 22, 2, 2, "F");
+  doc.roundedRect(MARGIN, y, width - MARGIN * 2, customerHeight, 2, 2, "F");
   doc.setFont("helvetica", "bold");
   doc.setFontSize(8);
   doc.setTextColor(90, 90, 100);
-  doc.text("DELIVER TO", MARGIN + 4, y + 6);
-  doc.text("ADDRESS", MARGIN + 96, y + 6);
+  doc.text("DELIVER TO / CUSTOMER", MARGIN + 4, y + 6);
   doc.setTextColor(47, 29, 88);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(10);
-  const billTo = invoice.billTo || invoice.clientBranding?.name || "-";
-  const address = invoice.shipTo || invoice.clientBranding?.address || "-";
-  doc.text(doc.splitTextToSize(billTo, 86) as string[], MARGIN + 4, y + 12);
-  doc.text(doc.splitTextToSize(address, 88) as string[], MARGIN + 96, y + 12);
-  y += 30;
+  doc.text(customerColumns[0], MARGIN + 4, y + 13);
+  doc.text(customerColumns[1], MARGIN + 96, y + 13);
+  y += customerHeight + 4;
 
   doc.setFillColor(245, 245, 245);
   doc.rect(MARGIN, y, width - MARGIN * 2, 8, "F");
@@ -73,7 +92,7 @@ function createWaybillPdf(invoice: Invoice, company: PdfCompany): jsPDF {
   doc.setFontSize(9);
   let totalQuantity = 0;
   for (const line of invoice.lines ?? []) {
-    const descriptionLines = doc.splitTextToSize(line.description, 118) as string[];
+    const descriptionLines = pdfLines(doc, line.description, 118);
     const rowHeight = Math.max(10, descriptionLines.length * 4 + 5);
     if (y + rowHeight > 235) {
       doc.addPage();
@@ -98,11 +117,7 @@ function createWaybillPdf(invoice: Invoice, company: PdfCompany): jsPDF {
   if (invoice.notes) {
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
-    doc.text(
-      doc.splitTextToSize(`Notes: ${invoice.notes}`, width - MARGIN * 2) as string[],
-      MARGIN,
-      y,
-    );
+    doc.text(pdfLines(doc, `Notes: ${invoice.notes}`, width - MARGIN * 2), MARGIN, y);
     y += 12;
   }
 
@@ -117,13 +132,38 @@ function createWaybillPdf(invoice: Invoice, company: PdfCompany): jsPDF {
   doc.setFontSize(8);
   for (const [index, label] of ["Prepared by", "Approved by", "Received by"].entries()) {
     const x = MARGIN + index * 62;
-    doc.text(label, x, y);
+    doc.text(index === 1 && approver ? `${label}: ${approver}` : label, x, y);
     doc.line(x, y + 12, x + 52, y + 12);
     doc.text("Name / signature / date", x, y + 17);
   }
 
-  stampPdfFooter(doc, company, `${waybillNumber} · Invoice ${invoice.number}`, MARGIN);
+  stampPdfFooter(doc, company, waybillNumber, MARGIN);
   return doc;
+}
+
+async function loadWaybillCustomer(invoice: Invoice): Promise<WaybillCustomer> {
+  if (!invoice.partyId) {
+    throw new Error("Customer master missing. Restore the customer record before printing this waybill.");
+  }
+  let party: Record<string, unknown> | undefined;
+  try {
+    if (skipFirestoreReads()) {
+      party = fallbackRecords("parties").find((row) => row.id === invoice.partyId);
+    } else {
+      party = (await getDoc("parties", invoice.partyId)) as Record<string, unknown> | undefined;
+    }
+  } catch (error) {
+    if (!DEMO_FALLBACK || !isFirestoreQuotaError(error)) {
+      throw error;
+    }
+    firestoreQuotaHit(error);
+    party = fallbackRecords("parties").find((row) => row.id === invoice.partyId);
+  }
+  const customer = waybillCustomerFromParty(party);
+  if (!customer) {
+    throw new Error("Customer master missing. Restore the customer record before printing this waybill.");
+  }
+  return customer;
 }
 
 export async function GET(request: Request, context: Context) {
@@ -149,13 +189,15 @@ export async function GET(request: Request, context: Context) {
       return NextResponse.json({ error: "Void invoices cannot have a waybill." }, { status: 409 });
     }
 
-    const generated = !invoice.waybillNumber;
+    let generated = !invoice.waybillNumber;
     const actor = activityActor(member);
+    const approver = member.fullName || member.email || member.uid;
     if (!invoice.waybillNumber) {
       const now = new Date().toISOString();
       const waybillNumber = `WB-${String(invoice.date ?? now).slice(0, 4)}-${invoice.number}`;
       const patch: Record<string, unknown> = {
         waybillNumber,
+        waybillInvoiceRef: invoice.number,
         waybillApprovedBy: member.uid,
         waybillApprovedAt: now,
         waybillGeneratedAt: now,
@@ -174,17 +216,18 @@ export async function GET(request: Request, context: Context) {
         collection: "invoices",
         documentId: id,
         number: waybillNumber,
-        summary: `Generated waybill ${waybillNumber} for ${invoice.number}`,
-        meta: { invoice: invoice.number, generated: true },
+        summary: `Generated waybill ${waybillNumber}`,
+        meta: { waybill: waybillNumber, generated: true },
       } as const;
       if (DEMO_FALLBACK && skipFirestoreReads()) {
         requireFallbackRecord("invoices", id);
         patchFallbackRecord("invoices", id, { ...patch, ...statusPatch });
         void logActivityAsync(actor, activity);
+        Object.assign(invoice, patch, statusPatch);
       } else {
-        const ref = collectionRef("invoices").doc(id);
         try {
           await getAdminDb().runTransaction(async (transaction) => {
+            const ref = collectionRef("invoices").doc(id);
             const snapshot = await transaction.get(ref);
             if (!snapshot.exists || snapshot.data()?.deleted === true) {
               throw new Error("Invoice not found.");
@@ -193,6 +236,11 @@ export async function GET(request: Request, context: Context) {
             if (current.status === "void") {
               throw new Error("Void invoices cannot have a waybill.");
             }
+            if (current.waybillNumber) {
+              Object.assign(invoice, current);
+              generated = false;
+              return;
+            }
             const currentStatusPatch: Record<string, unknown> = {};
             if (current.status === "draft") {
               if (!canChangeInvoiceStatus(current.status, "sent")) {
@@ -200,8 +248,19 @@ export async function GET(request: Request, context: Context) {
               }
               currentStatusPatch.status = "sent";
             }
-            transaction.update(ref, { ...patch, ...currentStatusPatch });
-            writeActivity(transaction, actor, activity);
+            const currentPatch = {
+              ...patch,
+              waybillNumber: `WB-${String(current.date ?? now).slice(0, 4)}-${current.number}`,
+              waybillInvoiceRef: current.number,
+            };
+            transaction.update(ref, { ...currentPatch, ...currentStatusPatch });
+            writeActivity(transaction, actor, {
+              ...activity,
+              number: String(currentPatch.waybillNumber),
+              summary: `Generated waybill ${String(currentPatch.waybillNumber)}`,
+              meta: { waybill: String(currentPatch.waybillNumber), generated: true },
+            });
+            Object.assign(invoice, currentPatch, currentStatusPatch);
           });
         } catch (error) {
           if (!DEMO_FALLBACK || !isFirestoreQuotaError(error)) {
@@ -211,9 +270,9 @@ export async function GET(request: Request, context: Context) {
           requireFallbackRecord("invoices", id);
           patchFallbackRecord("invoices", id, { ...patch, ...statusPatch });
           void logActivityAsync(actor, activity);
+          Object.assign(invoice, patch, statusPatch);
         }
       }
-      Object.assign(invoice, patch, statusPatch);
     }
 
     if (!generated) {
@@ -222,8 +281,8 @@ export async function GET(request: Request, context: Context) {
         collection: "invoices",
         documentId: id,
         number: String(invoice.waybillNumber ?? ""),
-        summary: `Downloaded waybill ${invoice.waybillNumber ?? ""} for ${invoice.number}`,
-        meta: { invoice: invoice.number, generated: false },
+        summary: `Downloaded waybill ${invoice.waybillNumber ?? ""}`,
+        meta: { waybill: invoice.waybillNumber ?? "", generated: false },
       });
     }
 
@@ -233,11 +292,12 @@ export async function GET(request: Request, context: Context) {
       invoice as unknown as Record<string, unknown>,
     );
 
+    const customer = await loadWaybillCustomer(invoice);
     const settings = await listDocs("settings");
     const company = resolvePdfCompany(
       settings.find((doc) => doc.key === "company") as Record<string, unknown> | undefined,
     );
-    const arrayBuffer = createWaybillPdf(invoice, company).output("arraybuffer");
+    const arrayBuffer = createWaybillPdf(invoice, company, customer, approver).output("arraybuffer");
     return new NextResponse(new Uint8Array(arrayBuffer), {
       headers: {
         "Content-Type": "application/pdf",

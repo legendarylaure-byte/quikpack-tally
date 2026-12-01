@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { AppShell } from "@/components/app-shell";
 import { AuthGuard } from "@/components/auth-guard";
 import { useAuth } from "@/components/auth-provider";
@@ -10,6 +10,9 @@ import { UiIcon } from "@/components/ui/icon";
 import { apiFetch, todayIso } from "@/lib/api-client";
 import { getErrorMessage } from "@/lib/errors";
 import { formatMoney, moneyInput, parseMoney } from "@/lib/money";
+import { runningBalance, historyCSV } from "@/lib/inventory-history";
+import { filterSmartSearch } from "@/lib/smart-search";
+import { HighlightedText } from "@/components/highlighted-text";
 
 type Row = Record<string, unknown> & { id: string };
 
@@ -30,12 +33,15 @@ function InventoryContent() {
   const [unitCost, setUnitCost] = useState("0");
   const [date, setDate] = useState(todayIso());
   const [reference, setReference] = useState("");
-  const [branch, setBranch] = useState("Main");
-  const [batch, setBatch] = useState("");
-  const [expiryDate, setExpiryDate] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [historyItemId, setHistoryItemId] = useState("");
+  const [historyLocation, setHistoryLocation] = useState("Main");
+  const [historyQuery, setHistoryQuery] = useState("");
+  const [stockSearch, setStockSearch] = useState("");
+  const [csvDownload, setCsvDownload] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!user) {
@@ -72,6 +78,7 @@ function InventoryContent() {
   const lowStock = stock.filter(
     (row) => Number(row.quantity ?? 0) <= reorderFor(row),
   );
+  const filteredStock = stockSearch.trim() ? filterSmartSearch(stock, stockSearch, (row) => [row.itemId, row.location, row.quantity, row.unitCostMinor].join(" ")) : stock;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -93,9 +100,6 @@ function InventoryContent() {
           unitCostMinor: parseMoney(unitCost),
           date,
           reference: reference || (direction === "in" ? "Stock received" : "Stock issued"),
-          branch,
-          batch,
-          expiryDate,
         }),
       });
       setNotice("Stock movement recorded.");
@@ -109,6 +113,43 @@ function InventoryContent() {
       setBusy(false);
     }
   }
+
+  const openHistory = (itemId: string, location?: string) => {
+    setHistoryItemId(itemId);
+    setHistoryLocation(location || "Main");
+    setHistoryQuery("");
+    setCsvDownload(null);
+    setHistoryOpen(true);
+  };
+
+  const closeHistory = () => {
+    setHistoryOpen(false);
+    setHistoryItemId("");
+    setHistoryLocation("");
+    setHistoryQuery("");
+    setCsvDownload(null);
+  };
+
+  const filteredMovements = movements.filter((m) => {
+    return movements.filter((m) => {
+      const itemMatch = !historyItemId || m.itemId === historyItemId;
+      const locationMatch = !historyLocation || m.location === historyLocation;
+      const queryMatch = !historyQuery || 
+        (String(m.direction ?? "").includes(historyQuery) ||
+         String(m.reference ?? "").includes(historyQuery) ||
+         String(m.itemId ?? "").includes(historyQuery));
+      return itemMatch && locationMatch && queryMatch;
+    });
+  });
+
+  const csv = useMemo(() => {
+    if (!historyItemId) return "";
+    return historyCSV(
+      filteredMovements as any[],
+      historyItemId,
+      historyLocation,
+    );
+  }, [historyItemId]);
 
   return (
     <AppShell
@@ -166,26 +207,11 @@ function InventoryContent() {
               Unit cost (GHS)
               <input type="number" min="0" step="0.01" value={unitCost} onChange={(event) => setUnitCost(event.target.value)} className={inputClass} />
             </label>
-            <label className="text-sm font-semibold text-navy">
-              Date
-              <input type="date" value={date} onChange={(event) => setDate(event.target.value)} className={inputClass} required />
-            </label>
             <label className="text-sm font-semibold text-navy sm:col-span-2">
               Reference
               <input value={reference} onChange={(event) => setReference(event.target.value)} className={inputClass} placeholder="e.g. GRN-104 / adjustment" />
             </label>
-            <label className="text-sm font-semibold text-navy">
-              Branch
-              <input value={branch} onChange={(event) => setBranch(event.target.value)} className={inputClass} />
-            </label>
-            <label className="text-sm font-semibold text-navy">
-              Batch
-              <input value={batch} onChange={(event) => setBatch(event.target.value)} className={inputClass} />
-            </label>
-            <label className="text-sm font-semibold text-navy">
-              Expiry date (optional)
-              <input type="date" value={expiryDate} onChange={(event) => setExpiryDate(event.target.value)} className={inputClass} />
-            </label>
+            
             <div className="flex items-end">
               <button type="submit" disabled={busy || !itemId} className="brand-gradient w-full rounded-xl px-6 py-2.5 text-sm font-bold text-white disabled:opacity-60">
                 {busy ? "Saving…" : "Record movement"}
@@ -197,6 +223,14 @@ function InventoryContent() {
 
       <section className="glass-panel mt-6 rounded-2xl p-6">
         <h2 className="text-lg font-bold text-navy">Stock on hand</h2>
+        <div className="mt-4 mb-3">
+          <input
+            value={stockSearch}
+            onChange={(event) => setStockSearch(event.target.value)}
+            placeholder="Search items, locations, or stock levels…"
+            className="ui-input w-full rounded-xl px-3 py-2.5 text-sm"
+          />
+        </div>
         <div className="mt-4 overflow-x-auto">
           {stock.length === 0 ? (
             <div className="ui-empty">
@@ -216,7 +250,7 @@ function InventoryContent() {
                 </tr>
               </thead>
               <tbody>
-                {stock.map((row) => {
+                {filteredStock.map((row) => {
                   const isLow = Number(row.quantity ?? 0) <= reorderFor(row);
                   return (
                     <tr key={row.id} className="border-b border-navy/5 last:border-0">
@@ -278,6 +312,104 @@ function InventoryContent() {
             </table>
           )}
         </div>
+      </section>
+
+      <section className="glass-panel mt-6 rounded-2xl p-6" style={{ display: historyOpen ? "block" : "none" }}>
+        <h2 className="text-lg font-bold text-navy">Stock history</h2>
+        <div className="mt-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="text-sm font-semibold text-navy">Item</label>
+              <select value={historyItemId} onChange={(event) => setHistoryItemId(event.target.value)} className={inputClass}>
+                <option value="">All items</option>
+                {items.map((item) => (
+                  <option key={item.id} value={item.id}>{String(item.name ?? "")}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="text-sm font-semibold text-navy">Location</label>
+              <select value={historyLocation} onChange={(event) => setHistoryLocation(event.target.value)} className={inputClass}>
+                <option value="">All locations</option>
+                <option value="Main">Main</option>
+              </select>
+            </div>
+          </div>
+          <div className="mt-2">
+            <label className="text-sm font-semibold text-navy">
+              Search
+              <input
+                value={historyQuery}
+                onChange={(event) => setHistoryQuery(event.target.value)}
+                placeholder="Search direction, reference, or item ID…"
+                className={inputClass}
+              />
+            </label>
+          </div>
+        </div>
+
+        {filteredMovements.length > 0 ? (
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full min-w-[560px] text-left text-sm">
+              <thead>
+                <tr className="border-b border-navy/10 text-xs uppercase text-navy/50">
+                  <th className="px-3 py-2">Date</th>
+                  <th className="px-3 py-2">Item</th>
+                  <th className="px-3 py-2">Direction</th>
+                  <th className="px-3 py-2">Qty</th>
+                  <th className="px-3 py-2">Unit cost</th>
+                  <th className="px-3 py-2">Reference</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredMovements.map((row) => (
+                  <tr key={row.id} className="border-b border-navy/5 last:border-0">
+                    <td className="px-3 py-3 text-navy/70">{String(row.date ?? "")}</td>
+                    <td className="px-3 py-3 text-navy/70">{itemName(row.itemId)} · {String(row.location ?? "")}</td>
+                    <td className="px-3 py-3">
+                      <span className={`rounded-full px-3 py-1 text-xs font-bold ${row.direction === "in" ? "bg-brand/15 text-brand" : "bg-info/10 text-info"}`}>
+                        {String(row.direction ?? "")}
+                      </span>
+                    </td>
+                    <td className="px-3 py-3 text-navy/70">{Number(row.quantity ?? 0)}</td>
+                    <td className="px-3 py-3 text-navy/70">{moneyInput(Number(row.unitCostMinor ?? 0))}</td>
+                    <td className="px-3 py-3 text-navy/70">{String(row.reference ?? "")}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="mt-4 text-sm text-navy/60">No movements match the selected filters.</p>
+        )}
+
+        {csv && csv.length > 0 ? (
+          <div className="mt-4">
+            <p className="text-sm text-navy/60">Download CSV</p>
+            <button
+              onClick={() => setCsvDownload(null)}
+              className="brand-gradient rounded-xl px-4 py-2 text-sm font-bold text-white"
+            >
+              Download CSV (filtered)
+            </button>
+            <button
+              onClick={() => setCsvDownload(null)}
+              className="rounded-xl border border-navy/15 px-4 py-2 text-sm font-bold text-navy"
+            >
+              Download All CSV
+            </button>
+            {csvDownload && (
+              <pre className="mt-2 rounded bg-navy/5 p-4 text-xs overflow-x-auto">{csvDownload}</pre>
+            )}
+          </div>
+        ) : null}
+
+        <button
+          onClick={closeHistory}
+          className="mt-4 rounded-xl border border-navy/15 px-4 py-2 text-sm font-bold text-navy hover:border-brand"
+        >
+          Close
+        </button>
       </section>
     </AppShell>
   );

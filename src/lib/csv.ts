@@ -5,8 +5,12 @@ export function csvCell(value: unknown): string {
   if (typeof value === "object") {
     return JSON.stringify(value);
   }
+  if (typeof value === "number") {
+    return String(value);
+  }
   const text = String(value);
-  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
 
 export function toCsv(rows: Array<Record<string, unknown>>): string {

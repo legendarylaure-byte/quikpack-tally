@@ -7,6 +7,9 @@ import { AuthGuard } from "@/components/auth-guard";
 import { useAuth } from "@/components/auth-provider";
 import { FeatureGuard } from "@/components/feature-guard";
 import { PartyPicker } from "@/components/party-picker";
+import { HighlightedText } from "@/components/highlighted-text";
+import { filterSmartSearch } from "@/lib/smart-search";
+import { ItemPicker } from "@/components/item-picker";
 import { SignOutButton } from "@/components/sign-out-button";
 import { TableAction } from "@/components/table-action";
 import { UiIcon } from "@/components/ui/icon";
@@ -118,6 +121,7 @@ function InvoicesContent() {
   const canWrite = can("invoicing");
   const canApproveWaybill = isAdmin || role === "admin" || role === "accountant";
   const [invoices, setInvoices] = useState<Row[]>([]);
+  const [invoiceSearch, setInvoiceSearch] = useState("");
   const [parties, setParties] = useState<InvoicePartyOption[]>([]);
   const [items, setItems] = useState<Row[]>([]);
   const [taxRates, setTaxRates] = useState<TaxRate[]>([]);
@@ -133,6 +137,7 @@ function InvoicesContent() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [paymentMethods, setPaymentMethods] = useState<Record<string, "cash" | "bank">>({});
+  const filteredInvoices = invoiceSearch.trim() ? filterSmartSearch(invoices, invoiceSearch, (inv) => [inv.number, inv.date, inv.customerName, inv.status, inv.currency].join(" ")) : invoices;
   const [returnState, setReturnState] = useState<ReturnState | null>(null);
 
   const load = useCallback(async () => {
@@ -993,17 +998,18 @@ function InvoicesContent() {
                         <div className="grid gap-3 sm:grid-cols-[32px_minmax(0,1fr)_80px_110px_120px_110px_32px] sm:items-start">
                           <span className="hidden pt-3 text-xs font-bold text-navy/40 sm:block">{String(index + 1).padStart(2, "0")}</span>
                           <div className="min-w-0">
-                            <select value={line.itemId} onChange={(event) => {
-                              if (event.target.value === "__new") {
-                                openQuickAdd(emptyQuickAdd("item", index));
-                                return;
-                              }
-                              chooseItem(index, event.target.value);
-                            }} className={inputClass} aria-label={`Item line ${index + 1}`}>
-                              <option value="">Custom item…</option>
-                              {items.map((item) => <option key={item.id} value={item.id}>{String(item.name ?? "")}</option>)}
-                              {isAdmin ? <option value="__new">＋ New item…</option> : null}
-                            </select>
+                            <ItemPicker
+                              label="Item"
+                              value={line.itemId}
+                              items={items.map((item) => ({ id: String(item.id), name: String(item.name ?? item.id) }))}
+                              onSelect={(item) => chooseItem(index, item.id)}
+                              onTextChange={(value) => {
+                                const chosen = items.map((i) => ({ id: String(i.id), name: String(i.name ?? i.id) })).find((i) => i.name === value);
+                                const chosenName: string = chosen?.name ?? "";
+if (chosenName) chooseItem(index, chosenName as string);
+                              }}
+                              className={inputClass}
+                              aria-label={`Item line ${index + 1}`} />
                             <input value={line.description} onChange={(event) => setLine(index, { description: event.target.value, itemId: "", sku: "" })} className={inputClass} placeholder="Description" aria-label={`Description line ${index + 1}`} />
                           </div>
                           <label className="text-xs font-semibold text-navy/55">
@@ -1159,6 +1165,14 @@ function InvoicesContent() {
             </div>
           </form>
         ) : null}
+        <div className="mt-4 mb-3">
+          <input
+            value={invoiceSearch}
+            onChange={(event) => setInvoiceSearch(event.target.value)}
+            placeholder="Search invoice number, customer, date, or status…"
+            className="ui-input w-full rounded-xl px-3 py-2.5 text-sm"
+          />
+        </div>
         <div className="mt-4 overflow-x-auto">
           {invoices.length === 0 ? (
             <div className="ui-empty">
@@ -1179,7 +1193,7 @@ function InvoicesContent() {
                 </tr>
               </thead>
               <tbody>
-                {invoices.map((invoice) => {
+                {filteredInvoices.map((invoice) => {
                   const creditedMinor = Number(invoice.creditedMinor ?? 0);
                   const outstandingMinor = Math.max(
                     0,

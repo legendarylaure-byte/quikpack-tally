@@ -1,16 +1,24 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
 import { AuthGuard } from "@/components/auth-guard";
 import { useAuth } from "@/components/auth-provider";
 import { FeatureGuard } from "@/components/feature-guard";
+import { HighlightedText } from "@/components/highlighted-text";
 import { SignOutButton } from "@/components/sign-out-button";
 import { apiFetch, todayIso } from "@/lib/api-client";
+import {
+  DATE_PRESETS,
+  resolveDatePreset,
+  type DatePreset,
+} from "@/lib/date-range";
 import { toCsv } from "@/lib/csv";
 import { getErrorMessage } from "@/lib/errors";
 import { formatMoney } from "@/lib/money";
+import { filterAgingRows, filterBalanceSheet } from "@/lib/report-view";
+import { matchesSmartSearch } from "@/lib/smart-search";
 
 const REPORTS = [
   { key: "pnl", label: "Profit & Loss" },
@@ -24,6 +32,19 @@ const REPORTS = [
   { key: "ledger", label: "Ledger" },
   { key: "day-book", label: "Day book — all transactions" },
 ] as const;
+
+const SNAPSHOT_REPORTS = new Set(["pnl", "trial-balance", "balance-sheet", "ar-ap"]);
+const TRANSACTION_TYPE_OPTIONS = [
+  "invoice",
+  "purchase",
+  "sales",
+  "payment",
+  "receipt",
+  "contra",
+  "expense",
+  "debitNote",
+  "creditNote",
+];
 
 type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
 
@@ -49,16 +70,22 @@ function isMoneyKey(key: string, value: Json): boolean {
   return key.endsWith("Minor") && typeof value === "number";
 }
 
-function DataView({ value }: { value: Json }) {
+function cellText(key: string, value: Json): string {
+  return isMoneyKey(key, value) ? formatMoney(Number(value)) : renderCell(value);
+}
+
+function DataView({ value, query }: { value: Json; query: string }) {
   if (Array.isArray(value)) {
     if (value.length === 0) {
-      return <p className="text-sm text-navy/55">No data.</p>;
+      return <p className="text-sm text-navy/55">No matching rows.</p>;
     }
     if (value.every((entry) => typeof entry !== "object" || entry === null)) {
       return (
         <ul className="list-disc space-y-1 pl-5 text-sm text-navy/75">
           {value.map((entry, index) => (
-            <li key={index}>{renderCell(entry)}</li>
+            <li key={index}>
+              <HighlightedText value={renderCell(entry)} query={query} />
+            </li>
           ))}
         </ul>
       );
@@ -84,7 +111,7 @@ function DataView({ value }: { value: Json }) {
                   const cell = row[key] ?? null;
                   return (
                     <td key={key} className="px-3 py-2.5 text-navy/75">
-                      {isMoneyKey(key, cell) ? formatMoney(Number(cell)) : renderCell(cell)}
+                      <HighlightedText value={cellText(key, cell)} query={query} />
                     </td>
                   );
                 })}
@@ -107,7 +134,7 @@ function DataView({ value }: { value: Json }) {
                 {key.replace(/Minor$/, "").replace(/([A-Z])/g, " $1")}
               </dt>
               <dd className="text-sm font-bold text-navy">
-                {isMoneyKey(key, child) ? formatMoney(Number(child)) : renderCell(child)}
+                <HighlightedText value={cellText(key, child)} query={query} />
               </dd>
             </div>
           ))}
@@ -121,35 +148,93 @@ function DataView({ value }: { value: Json }) {
             <h3 className="mb-2 text-sm font-bold capitalize text-navy/70">
               {key.replace(/([A-Z])/g, " $1")}
             </h3>
-            <DataView value={child} />
+            <DataView value={child} query={query} />
           </div>
         ))}
       </div>
     );
   }
 
-  return <p className="text-sm font-bold text-navy">{renderCell(value)}</p>;
+  return (
+    <p className="text-sm font-bold text-navy">
+      <HighlightedText value={renderCell(value)} query={query} />
+    </p>
+  );
+}
+
+function searchableRow(row: Json): string {
+  const raw = JSON.stringify(row) ?? "";
+  if (!row || typeof row !== "object" || Array.isArray(row)) {
+    return raw;
+  }
+  const formatted = Object.entries(row)
+    .filter(([key, value]) => isMoneyKey(key, value))
+    .map(([key, value]) => `${key.replace(/Minor$/, "")} ${formatMoney(Number(value))}`)
+    .join(" ");
+  return `${raw} ${formatted}`;
+}
+
+function rowAmounts(row: Json): number[] {
+  if (!row || typeof row !== "object" || Array.isArray(row)) {
+    return [];
+  }
+  return Object.entries(row)
+    .filter(([key, value]) => isMoneyKey(key, value))
+    .map(([, value]) => Number(value));
 }
 
 function ReportsContent() {
   const { user } = useAuth();
+  const router = useRouter();
   const searchParams = useSearchParams();
+  const searchRef = useRef<HTMLInputElement>(null);
   const requestedType = searchParams.get("report");
-  const requestedAccountId = searchParams.get("accountId") ?? "";
-  const requestedPartyId = searchParams.get("partyId") ?? "";
   const [type, setType] = useState<string>(
     requestedType && REPORTS.some((item) => item.key === requestedType)
       ? requestedType
       : "day-book",
   );
-  const [accountId, setAccountId] = useState(requestedAccountId);
-  const [partyId, setPartyId] = useState(requestedPartyId);
+  const [accountId, setAccountId] = useState(searchParams.get("accountId") ?? "");
+  const [partyId, setPartyId] = useState(searchParams.get("partyId") ?? "");
+  const [itemId, setItemId] = useState(searchParams.get("itemId") ?? "");
+  const [preset, setPreset] = useState<DatePreset>(
+    (searchParams.get("preset") as DatePreset | null) ?? "all",
+  );
+  const [from, setFrom] = useState(searchParams.get("from") ?? "");
+  const [to, setTo] = useState(searchParams.get("to") ?? "");
+  const [asOf, setAsOf] = useState(searchParams.get("asOf") ?? "");
+  const [query, setQuery] = useState(searchParams.get("q") ?? "");
+  const [typeFilter, setTypeFilter] = useState(searchParams.get("type") ?? "");
+  const [minAmount, setMinAmount] = useState(searchParams.get("minAmount") ?? "");
+  const [maxAmount, setMaxAmount] = useState(searchParams.get("maxAmount") ?? "");
+  const [accountType, setAccountType] = useState(searchParams.get("accountType") ?? "");
+  const [includeZero, setIncludeZero] = useState(searchParams.get("includeZero") === "1");
+  const [partyType, setPartyType] = useState(searchParams.get("partyType") ?? "");
+  const [agingBucket, setAgingBucket] = useState(searchParams.get("bucket") ?? "");
+  const [onlyOverdue, setOnlyOverdue] = useState(searchParams.get("overdue") === "1");
   const [accounts, setAccounts] = useState<Option[]>([]);
   const [parties, setParties] = useState<Option[]>([]);
+  const [items, setItems] = useState<Option[]>([]);
   const [report, setReport] = useState<Json | null>(null);
   const [generatedAt, setGeneratedAt] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  const isSnapshot = SNAPSHOT_REPORTS.has(type);
+  const isStockReport = type === "stock";
+  const isLedger = type === "ledger";
+  const showTypeFilter = !isSnapshot && !isStockReport;
+
+  const dateParams = useMemo(() => {
+    if (isSnapshot) {
+      return asOf ? { asOf } : {};
+    }
+    if (preset === "custom") {
+      return { from, to };
+    }
+    const resolved = resolveDatePreset(preset);
+    return { from: resolved.from, to: resolved.to };
+  }, [asOf, from, isSnapshot, preset, to]);
 
   const loadOptions = useCallback(async () => {
     if (!user) {
@@ -157,12 +242,14 @@ function ReportsContent() {
     }
     try {
       const token = await user.getIdToken();
-      const data = await apiFetch<{ accounts: Option[]; parties: Option[] }>(
-        token,
-        "/api/reports/options",
-      );
+      const data = await apiFetch<{
+        accounts: Option[];
+        parties: Option[];
+        items: Option[];
+      }>(token, "/api/reports/options");
       setAccounts(data.accounts);
       setParties(data.parties);
+      setItems(data.items ?? []);
     } catch {
       // Filters are optional; the report still works without them.
     }
@@ -177,15 +264,36 @@ function ReportsContent() {
     try {
       const token = await user.getIdToken();
       const params = new URLSearchParams();
-      if (type === "ledger" && partyId) {
+      for (const [key, value] of Object.entries(dateParams)) {
+        if (value) {
+          params.set(key, String(value));
+        }
+      }
+      if (partyId) {
         params.set("partyId", partyId);
-      } else if (type === "ledger" && accountId) {
+      }
+      if (isLedger && accountId) {
         params.set("accountId", accountId);
       }
-      const query = params.toString();
+      if (isStockReport && itemId) {
+        params.set("itemId", itemId);
+      }
+      if (showTypeFilter && typeFilter) {
+        params.set("type", typeFilter);
+      }
+      if (minAmount) {
+        params.set("minAmount", minAmount);
+      }
+      if (maxAmount) {
+        params.set("maxAmount", maxAmount);
+      }
+      if (query) {
+        params.set("q", query);
+      }
+      const search = params.toString();
       const data = await apiFetch<{ data: Json; generatedAt: string }>(
         token,
-        `/api/reports/${type}${query ? `?${query}` : ""}`,
+        `/api/reports/${type}${search ? `?${search}` : ""}`,
       );
       setReport(data.data);
       setGeneratedAt(data.generatedAt);
@@ -194,7 +302,21 @@ function ReportsContent() {
     } finally {
       setLoading(false);
     }
-  }, [user, type, accountId, partyId]);
+  }, [
+    accountId,
+    dateParams,
+    isLedger,
+    isStockReport,
+    itemId,
+    maxAmount,
+    minAmount,
+    partyId,
+    query,
+    showTypeFilter,
+    type,
+    typeFilter,
+    user,
+  ]);
 
   useEffect(() => {
     void Promise.resolve().then(() => loadOptions());
@@ -204,14 +326,180 @@ function ReportsContent() {
     void Promise.resolve().then(() => load());
   }, [load]);
 
+  useEffect(() => {
+    const params = new URLSearchParams();
+    params.set("report", type);
+    if (!isSnapshot && preset !== "all") {
+      params.set("preset", preset);
+    }
+    if (!isSnapshot && preset === "custom" && from) {
+      params.set("from", from);
+    }
+    if (!isSnapshot && preset === "custom" && to) {
+      params.set("to", to);
+    }
+    if (isSnapshot && asOf) {
+      params.set("asOf", asOf);
+    }
+    if (accountId) {
+      params.set("accountId", accountId);
+    }
+    if (partyId) {
+      params.set("partyId", partyId);
+    }
+    if (itemId) {
+      params.set("itemId", itemId);
+    }
+    if (typeFilter) {
+      params.set("type", typeFilter);
+    }
+    if (minAmount) {
+      params.set("minAmount", minAmount);
+    }
+    if (maxAmount) {
+      params.set("maxAmount", maxAmount);
+    }
+    if (query) {
+      params.set("q", query);
+    }
+    if (type === "balance-sheet" && accountType) {
+      params.set("accountType", accountType);
+    }
+    if (type === "balance-sheet" && includeZero) {
+      params.set("includeZero", "1");
+    }
+    if (type === "ar-ap" && partyType) {
+      params.set("partyType", partyType);
+    }
+    if (type === "ar-ap" && agingBucket) {
+      params.set("bucket", agingBucket);
+    }
+    if (type === "ar-ap" && onlyOverdue) {
+      params.set("overdue", "1");
+    }
+    router.replace(`/reports?${params.toString()}`, { scroll: false });
+  }, [
+    accountId,
+    accountType,
+    agingBucket,
+    asOf,
+    from,
+    includeZero,
+    isSnapshot,
+    itemId,
+    maxAmount,
+    minAmount,
+    onlyOverdue,
+    partyId,
+    partyType,
+    preset,
+    query,
+    router,
+    to,
+    type,
+    typeFilter,
+  ]);
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      const target = event.target as HTMLElement | null;
+      const editing =
+        target?.tagName === "INPUT" ||
+        target?.tagName === "TEXTAREA" ||
+        target?.tagName === "SELECT";
+      if (event.key === "/" && !editing) {
+        event.preventDefault();
+        searchRef.current?.focus();
+      }
+      if (event.key === "Escape" && document.activeElement === searchRef.current) {
+        setQuery("");
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  const visibleReport = useMemo(() => {
+    const minimum = minAmount ? Number(minAmount) * 100 : undefined;
+    const maximum = maxAmount ? Number(maxAmount) * 100 : undefined;
+    let next = report;
+
+    if (type === "balance-sheet") {
+      next = filterBalanceSheet(next, {
+        accountType,
+        includeZero,
+        query,
+      }) as Json;
+    } else if (Array.isArray(next)) {
+      let rows = next as Json[];
+      if (query) {
+        rows = rows.filter((row) => matchesSmartSearch(searchableRow(row), query));
+      }
+      if (minimum !== undefined || maximum !== undefined) {
+        rows = rows.filter((row) => {
+          const amounts = rowAmounts(row);
+          if (amounts.length === 0) {
+            return false;
+          }
+          return amounts.some(
+            (amount) =>
+              (minimum === undefined || amount >= minimum) &&
+              (maximum === undefined || amount <= maximum),
+          );
+        });
+      }
+      if (type === "ar-ap") {
+        rows = filterAgingRows(
+          rows as Array<Record<string, unknown>>,
+          { partyType, bucket: agingBucket, onlyOverdue },
+        ) as Json[];
+      }
+      next = rows;
+    }
+    return next;
+  }, [
+    accountType,
+    agingBucket,
+    includeZero,
+    maxAmount,
+    minAmount,
+    onlyOverdue,
+    partyType,
+    query,
+    report,
+    type,
+  ]);
+
+  const visibleRows = Array.isArray(visibleReport) ? visibleReport.length : visibleReport === null ? 0 : 1;
+  const totalRows = Array.isArray(report) ? report.length : report === null ? 0 : 1;
+
+  function resetFilters() {
+    setPreset("all");
+    setFrom("");
+    setTo("");
+    setAsOf("");
+    setQuery("");
+    setTypeFilter("");
+    setMinAmount("");
+    setMaxAmount("");
+    setAccountId("");
+    setPartyId("");
+    setItemId("");
+    setAccountType("");
+    setIncludeZero(false);
+    setPartyType("");
+    setAgingBucket("");
+    setOnlyOverdue(false);
+  }
+
   async function downloadCsv() {
-    if (!user || report === null) {
+    if (!user || visibleReport === null) {
       return;
     }
     try {
       const token = await user.getIdToken();
       await apiFetch(token, `/api/reports/${type}`, { method: "POST" });
-      const rows = (Array.isArray(report) ? report : [report]) as unknown as Array<
+      const rows = (Array.isArray(visibleReport) ? visibleReport : [visibleReport]) as unknown as Array<
         Record<string, unknown>
       >;
       const blob = new Blob([toCsv(rows)], { type: "text/csv;charset=utf-8" });
@@ -249,47 +537,233 @@ function ReportsContent() {
         ))}
       </div>
 
-      {type === "ledger" ? (
-        <div className="glass-panel mb-5 rounded-2xl p-5">
-          <div className="grid gap-4 sm:grid-cols-2">
+      <section className="glass-panel mb-5 rounded-2xl p-5">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <label className="text-sm font-semibold text-navy sm:col-span-2">
+            Smart search
+            <input
+              ref={searchRef}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search any word, number, code or character…"
+              className="ui-input mt-1 w-full rounded-xl px-3 py-2.5 text-sm"
+            />
+          </label>
+          {isSnapshot ? (
             <label className="text-sm font-semibold text-navy">
-              Account ledger
+              As of date
+              <input
+                type="date"
+                value={asOf}
+                onChange={(event) => setAsOf(event.target.value)}
+                className="ui-input mt-1 w-full rounded-xl px-3 py-2.5 text-sm"
+              />
+            </label>
+          ) : (
+            <label className="text-sm font-semibold text-navy">
+              Date preset
+              <select
+                value={preset}
+                onChange={(event) => setPreset(event.target.value as DatePreset)}
+                className="ui-input mt-1 w-full rounded-xl px-3 py-2.5 text-sm"
+              >
+                {DATE_PRESETS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <label className="text-sm font-semibold text-navy">
+            Party
+            <select
+              value={partyId}
+              onChange={(event) => setPartyId(event.target.value)}
+              className="ui-input mt-1 w-full rounded-xl px-3 py-2.5 text-sm"
+            >
+              <option value="">All parties</option>
+              {parties.map((party) => (
+                <option key={party.id} value={party.id}>
+                  {party.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {isLedger ? (
+            <label className="text-sm font-semibold text-navy">
+              Account
               <select
                 value={accountId}
-                onChange={(event) => {
-                  setAccountId(event.target.value);
-                  setPartyId("");
-                }}
+                onChange={(event) => setAccountId(event.target.value)}
                 className="ui-input mt-1 w-full rounded-xl px-3 py-2.5 text-sm"
               >
                 <option value="">All accounts</option>
                 {accounts.map((account) => (
-                  <option key={account.id} value={account.id}>{account.name}</option>
+                  <option key={account.id} value={account.id}>
+                    {account.name}
+                  </option>
                 ))}
               </select>
             </label>
+          ) : null}
+          {isStockReport ? (
             <label className="text-sm font-semibold text-navy">
-              Party ledger
+              Item
               <select
-                value={partyId}
-                onChange={(event) => {
-                  setPartyId(event.target.value);
-                  setAccountId("");
-                }}
+                value={itemId}
+                onChange={(event) => setItemId(event.target.value)}
                 className="ui-input mt-1 w-full rounded-xl px-3 py-2.5 text-sm"
               >
-                <option value="">All parties</option>
-                {parties.map((party) => (
-                  <option key={party.id} value={party.id}>{party.name}</option>
+                <option value="">All items</option>
+                {items.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
                 ))}
               </select>
             </label>
-          </div>
-          <p className="mt-3 text-xs text-navy/55">
-            For the demo, select Everpack to see the purchase and cash payment together, then Cash or Purchases to check the matching account ledger.
-          </p>
+          ) : null}
+          {showTypeFilter ? (
+            <label className="text-sm font-semibold text-navy">
+              Transaction type
+              <select
+                value={typeFilter}
+                onChange={(event) => setTypeFilter(event.target.value)}
+                className="ui-input mt-1 w-full rounded-xl px-3 py-2.5 text-sm"
+              >
+                <option value="">All types</option>
+                {TRANSACTION_TYPE_OPTIONS.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+          {type === "balance-sheet" ? (
+            <>
+              <label className="text-sm font-semibold text-navy">
+                Account type
+                <select
+                  value={accountType}
+                  onChange={(event) => setAccountType(event.target.value)}
+                  className="ui-input mt-1 w-full rounded-xl px-3 py-2.5 text-sm"
+                >
+                  <option value="">All account types</option>
+                  <option value="asset">Asset</option>
+                  <option value="liability">Liability</option>
+                  <option value="equity">Equity</option>
+                </select>
+              </label>
+              <label className="flex items-end gap-2 pb-2 text-sm font-semibold text-navy">
+                <input
+                  type="checkbox"
+                  checked={includeZero}
+                  onChange={(event) => setIncludeZero(event.target.checked)}
+                  className="size-4 accent-brand"
+                />
+                Include zero balances
+              </label>
+            </>
+          ) : null}
+          {type === "ar-ap" ? (
+            <>
+              <label className="text-sm font-semibold text-navy">
+                Party type
+                <select
+                  value={partyType}
+                  onChange={(event) => setPartyType(event.target.value)}
+                  className="ui-input mt-1 w-full rounded-xl px-3 py-2.5 text-sm"
+                >
+                  <option value="">Customers and suppliers</option>
+                  <option value="customer">Customers</option>
+                  <option value="supplier">Suppliers</option>
+                </select>
+              </label>
+              <label className="text-sm font-semibold text-navy">
+                Aging bucket
+                <select
+                  value={agingBucket}
+                  onChange={(event) => setAgingBucket(event.target.value)}
+                  className="ui-input mt-1 w-full rounded-xl px-3 py-2.5 text-sm"
+                >
+                  <option value="">All buckets</option>
+                  <option value="current">Current</option>
+                  <option value="days31To60">31–60 days</option>
+                  <option value="days61To90">61–90 days</option>
+                  <option value="over90">Over 90 days</option>
+                </select>
+              </label>
+              <label className="flex items-end gap-2 pb-2 text-sm font-semibold text-navy">
+                <input
+                  type="checkbox"
+                  checked={onlyOverdue}
+                  onChange={(event) => setOnlyOverdue(event.target.checked)}
+                  className="size-4 accent-brand"
+                />
+                Only overdue
+              </label>
+            </>
+          ) : null}
+          {!isSnapshot && preset === "custom" ? (
+            <>
+              <label className="text-sm font-semibold text-navy">
+                From
+                <input
+                  type="date"
+                  value={from}
+                  onChange={(event) => setFrom(event.target.value)}
+                  className="ui-input mt-1 w-full rounded-xl px-3 py-2.5 text-sm"
+                />
+              </label>
+              <label className="text-sm font-semibold text-navy">
+                To
+                <input
+                  type="date"
+                  value={to}
+                  onChange={(event) => setTo(event.target.value)}
+                  className="ui-input mt-1 w-full rounded-xl px-3 py-2.5 text-sm"
+                />
+              </label>
+            </>
+          ) : null}
+          <label className="text-sm font-semibold text-navy">
+            Min amount (GH₵)
+            <input
+              inputMode="decimal"
+              value={minAmount}
+              onChange={(event) => setMinAmount(event.target.value)}
+              placeholder="0.00"
+              className="ui-input mt-1 w-full rounded-xl px-3 py-2.5 text-sm"
+            />
+          </label>
+          <label className="text-sm font-semibold text-navy">
+            Max amount (GH₵)
+            <input
+              inputMode="decimal"
+              value={maxAmount}
+              onChange={(event) => setMaxAmount(event.target.value)}
+              placeholder="Any"
+              className="ui-input mt-1 w-full rounded-xl px-3 py-2.5 text-sm"
+            />
+          </label>
         </div>
-      ) : null}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs text-navy/55">
+            Press <kbd className="rounded border border-navy/15 px-1">/</kbd> to search,
+            <kbd className="ml-1 rounded border border-navy/15 px-1">Esc</kbd> to clear.
+            {isSnapshot ? " Snapshot reports use a single as-of date; a range would misstate balances." : ""}
+          </p>
+          <button
+            type="button"
+            onClick={resetFilters}
+            className="rounded-xl border border-navy/15 px-4 py-2 text-sm font-bold text-navy hover:border-brand"
+          >
+            Reset all filters
+          </button>
+        </div>
+      </section>
 
       {error ? (
         <p role="alert" className="mb-5 rounded-xl bg-error/10 p-4 text-sm text-error">{error}</p>
@@ -304,10 +778,13 @@ function ReportsContent() {
             {generatedAt ? (
               <p className="text-xs text-navy/50">Generated {new Date(generatedAt).toLocaleString()}</p>
             ) : null}
+            <p className="text-xs text-navy/55">
+              Showing {visibleRows} of {totalRows} rows
+            </p>
             <button
               type="button"
               onClick={() => void downloadCsv()}
-              disabled={loading || report === null}
+              disabled={loading || visibleReport === null}
               className="brand-gradient rounded-xl px-4 py-2 text-sm font-bold text-white disabled:opacity-60"
             >
               Download CSV
@@ -324,10 +801,10 @@ function ReportsContent() {
             Cash and Bank movements with a running balance for each account, including opening balances.
           </p>
         ) : null}
-        {type === "ledger" && partyId && Array.isArray(report) ? (
+        {isLedger && partyId && Array.isArray(visibleReport) ? (
           <div className="mt-3 rounded-xl bg-brand/10 p-4 text-sm text-navy/75">
             {(() => {
-              const rows = report as Array<Record<string, Json>>;
+              const rows = visibleReport as Array<Record<string, Json>>;
               const purchase = rows.find((row) => String(row.type) === "purchase");
               const payment = rows.find((row) => String(row.type) === "payment");
               const closing = rows[rows.length - 1];
@@ -345,10 +822,10 @@ function ReportsContent() {
         <div className="mt-5">
           {loading ? (
             <p className="text-sm text-navy/65">Building report…</p>
-          ) : report === null ? (
+          ) : visibleReport === null ? (
             <p className="text-sm text-navy/60">No report data.</p>
           ) : (
-            <DataView value={report} />
+            <DataView value={visibleReport} query={query} />
           )}
         </div>
       </section>
@@ -359,10 +836,25 @@ function ReportsContent() {
 function ReportsRouter() {
   const searchParams = useSearchParams();
   const key = [
-    searchParams.get("report") ?? "",
-    searchParams.get("partyId") ?? "",
-    searchParams.get("accountId") ?? "",
-  ].join(":");
+    "report",
+    "partyId",
+    "accountId",
+    "itemId",
+    "preset",
+    "from",
+    "to",
+    "asOf",
+    "q",
+    "type",
+    "minAmount",
+    "maxAmount",
+    "accountType",
+    "includeZero",
+    "bucket",
+    "overdue",
+  ]
+    .map((name) => searchParams.get(name) ?? "")
+    .join(":");
   return (
     <AuthGuard>
       <FeatureGuard feature="reports">

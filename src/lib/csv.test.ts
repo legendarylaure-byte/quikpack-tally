@@ -13,6 +13,17 @@ test("CSV export escapes quotes, commas and newlines", () => {
   );
 });
 
+test("CSV export neutralizes spreadsheet formulas without changing numbers", () => {
+  const csv = toCsv([
+    { formula: "=HYPERLINK(\"bad\")", amount: -125 },
+    { formula: "+cmd", amount: 0 },
+  ]);
+  assert.equal(
+    csv,
+    'formula,amount\r\n"\'=HYPERLINK(""bad"")",-125\r\n\'+cmd,0\r\n',
+  );
+});
+
 test("parseCsv handles quoted commas, escaped quotes and blank rows", () => {
   assert.deepEqual(
     parseCsv('sku,name\r\nA-1,"Kwame, ""Kofi"""\r\n\r\nB-2,Ama\n'),

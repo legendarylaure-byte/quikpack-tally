@@ -58,6 +58,9 @@ export async function GET(request: Request) {
           id: item.id,
           name: String(item.name ?? item.id),
           sku: String(item.sku ?? ""),
+          barcode: String(item.barcode ?? ""),
+          unit: String(item.unit ?? ""),
+          salePriceMinor: Number(item.salePriceMinor ?? 0),
           purchasePriceMinor: Number(item.purchasePriceMinor ?? 0),
           taxCategory: String(item.taxCategory ?? "standard"),
         }))

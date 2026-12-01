@@ -190,6 +190,7 @@ export interface Invoice {
   creditedMinor?: number;
   status: "draft" | "sent" | "paid" | "void";
   waybillNumber?: string;
+  waybillInvoiceRef?: string;
   waybillApprovedBy?: string;
   waybillApprovedAt?: string;
   waybillGeneratedAt?: string;
