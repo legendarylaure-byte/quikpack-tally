@@ -232,7 +232,7 @@ function InventoryContent() {
           />
         </div>
         <div className="mt-4 overflow-x-auto">
-          {stock.length === 0 ? (
+          {filteredStock.length === 0 ? (
             <div className="ui-empty">
               <UiIcon name="box" />
               <span>No stock recorded yet. Add a stock-in movement to begin.</span>
@@ -247,6 +247,7 @@ function InventoryContent() {
                   <th className="px-3 py-2">Reorder at</th>
                   <th className="px-3 py-2">Unit cost</th>
                   <th className="px-3 py-2">Status</th>
+                  <th className="px-3 py-2">History</th>
                 </tr>
               </thead>
               <tbody>
@@ -263,6 +264,14 @@ function InventoryContent() {
                         <span className={`rounded-full px-3 py-1 text-xs font-bold ${isLow ? "bg-error/10 text-error" : "bg-brand/15 text-brand"}`}>
                           {isLow ? "Low stock" : "OK"}
                         </span>
+                      </td>
+                      <td className="px-3 py-3">
+                        <button
+                          onClick={() => openHistory(String(row.itemId ?? ""), String(row.location ?? ""))}
+                          className="rounded-xl border border-navy/15 px-3 py-1.5 text-xs font-bold text-navy hover:border-brand"
+                        >
+                          View history
+                        </button>
                       </td>
                     </tr>
                   );

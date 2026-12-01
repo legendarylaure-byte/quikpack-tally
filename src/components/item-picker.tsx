@@ -172,7 +172,12 @@ export function ItemPicker({
             setOpen(true);
             onTextChange?.(event.target.value);
           }}
-          onFocus={() => setOpen(true)}
+          onFocus={() => {
+          if (query === selectedName) {
+            setQuery("");
+          }
+          setOpen(true);
+        }}
           onBlur={(event) => {
             const next = event.relatedTarget as Node | null;
             if (!next || !event.currentTarget.parentElement?.contains(next)) {
