@@ -29,6 +29,40 @@ function compact(value: unknown): string {
     .toLowerCase();
 }
 
+export function runningBalancePerRow(
+  movements: Movement[],
+  itemId: string,
+  location?: string,
+): Map<string, { quantity: number; valueMinor: number }> {
+  const filtered = movements.filter(
+    (m) =>
+      (!itemId || m.itemId === itemId) &&
+      (!location || m.location === location),
+  );
+  const sorted = filtered.sort((a, b) => {
+    const ad = String(a.date ?? "").localeCompare(String(b.date ?? ""));
+    if (ad !== 0) return ad;
+    return String(a.id ?? "").localeCompare(String(b.id ?? ""));
+  });
+  const result = new Map<string, { quantity: number; valueMinor: number }>();
+  let qty = 0;
+  let val = 0;
+  for (const m of sorted) {
+    const dir = m.direction ?? "in";
+    const q = Number(m.quantity ?? 0);
+    const uc = Number(m.unitCostMinor ?? 0);
+    if (dir === "in") {
+      qty += q;
+      val += q * uc;
+    } else {
+      qty -= q;
+      val -= q * uc;
+    }
+    result.set(String(m.id ?? ""), { quantity: Math.max(qty, 0), valueMinor: Math.max(val, 0) });
+  }
+  return result;
+}
+
 export function runningBalance(
   movements: Movement[],
   itemId: string,

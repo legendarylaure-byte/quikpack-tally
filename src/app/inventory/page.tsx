@@ -10,7 +10,7 @@ import { UiIcon } from "@/components/ui/icon";
 import { apiFetch, todayIso } from "@/lib/api-client";
 import { getErrorMessage } from "@/lib/errors";
 import { formatMoney, moneyInput, parseMoney } from "@/lib/money";
-import { runningBalance, historyCSV } from "@/lib/inventory-history";
+import { runningBalance, historyCSV, runningBalancePerRow } from "@/lib/inventory-history";
 import { filterSmartSearch } from "@/lib/smart-search";
 import { HighlightedText } from "@/components/highlighted-text";
 
@@ -136,16 +136,16 @@ function InventoryContent() {
   };
 
   const filteredMovements = movements.filter((m) => {
-    return movements.filter((m) => {
-      const itemMatch = !historyItemId || m.itemId === historyItemId;
-      const locationMatch = !historyLocation || m.location === historyLocation;
-      const queryMatch = !historyQuery || 
-        (String(m.direction ?? "").includes(historyQuery) ||
-         String(m.reference ?? "").includes(historyQuery) ||
-         String(m.itemId ?? "").includes(historyQuery));
-      return itemMatch && locationMatch && queryMatch;
-    });
+    const itemMatch = !historyItemId || m.itemId === historyItemId;
+    const locationMatch = !historyLocation || m.location === historyLocation;
+    const queryMatch = !historyQuery || 
+      (String(m.direction ?? "").includes(historyQuery) ||
+       String(m.reference ?? "").includes(historyQuery) ||
+       String(m.itemId ?? "").includes(historyQuery));
+    return itemMatch && locationMatch && queryMatch;
   });
+
+  const runningBalances = runningBalancePerRow(movements as any[], historyItemId, historyLocation);
 
   const csv = useMemo(() => {
     if (!historyItemId) return "";
@@ -154,7 +154,7 @@ function InventoryContent() {
       historyItemId,
       historyLocation,
     );
-  }, [historyItemId]);
+  }, [historyItemId, historyLocation, filteredMovements]);
 
   return (
     <AppShell
