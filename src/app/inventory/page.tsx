@@ -15,6 +15,7 @@ import { historyCSV, runningBalancePerRow, stockCardSummary, movementSource } fr
 import { filterSmartSearch, matchesSmartSearch } from "@/lib/smart-search";
 import { InfoTooltip } from "@/components/info-tooltip";
 import { SearchableSelect } from "@/components/searchable-select";
+import type { PurchaseRow } from "@/lib/purchase";
 
 type Row = Record<string, unknown> & { id: string };
 
@@ -47,6 +48,11 @@ function InventoryContent() {
   const [stockSearch, setStockSearch] = useState("");
   const [movementSearch, setMovementSearch] = useState("");
   const [detailItemId, setDetailItemId] = useState<string | null>(null);
+  const [stockFromDate, setStockFromDate] = useState("");
+  const [stockToDate, setStockToDate] = useState("");
+  const [ledgerFromDate, setLedgerFromDate] = useState("");
+  const [ledgerToDate, setLedgerToDate] = useState("");
+  const [purchases, setPurchases] = useState<PurchaseRow[]>([]);
 
   const load = useCallback(async () => {
     if (!user) {
@@ -54,14 +60,16 @@ function InventoryContent() {
     }
     try {
       const token = await user.getIdToken();
-      const [stockData, movementData, itemData] = await Promise.all([
+      const [stockData, movementData, itemData, purchaseData] = await Promise.all([
         apiFetch<{ items: Row[] }>(token, "/api/data/stock"),
         apiFetch<{ items: Row[] }>(token, "/api/stock/movements"),
         apiFetch<{ items: Row[] }>(token, "/api/inventory/options"),
+        apiFetch<{ items: PurchaseRow[] }>(token, "/api/purchases").catch(() => ({ items: [] as PurchaseRow[] })),
       ]);
       setStock(stockData.items);
       setMovements(movementData.items);
       setItems(itemData.items);
+      setPurchases(purchaseData.items);
       setItemId((current) =>
         current || (itemData.items[0] ? String(itemData.items[0].id) : ""),
       );
@@ -80,10 +88,77 @@ function InventoryContent() {
   const reorderFor = (row: Row) =>
     Number(row.reorderLevel ?? 0) ||
     Number(items.find((item) => item.id === row.itemId)?.reorderLevel ?? 0);
-  const lowStock = stock.filter(
-    (row) => Number(row.quantity ?? 0) <= reorderFor(row),
-  );
-  const filteredStock = stockSearch.trim() ? filterSmartSearch(stock, stockSearch, (row) => [itemName(row.itemId), row.location, row.quantity, row.unitCostMinor].join(" ")) : stock;
+  const supplierForItem = (itemId: string, locationValue: string) => {
+    const purchaseByNumber = new Map(purchases.map((p) => [String(p.number).toUpperCase(), p.supplier]));
+    const candidates = movements
+      .filter(
+        (m) =>
+          String(m.itemId ?? "") === itemId &&
+          (m.direction ?? "in") === "in" &&
+          movementSource(m.reference) === "Purchase",
+      )
+      .sort((a, b) => String(b.date ?? "").localeCompare(String(a.date ?? "")));
+    const pick = candidates.find((m) => !locationValue || String(m.location ?? "") === locationValue) ?? candidates[0];
+    if (!pick) {
+      return "—";
+    }
+    const ref = String(pick.reference ?? "").toUpperCase();
+    for (const [number, supplier] of purchaseByNumber.entries()) {
+      if (number && ref.includes(number)) {
+        return supplier;
+      }
+    }
+    return "—";
+  };
+
+  const stockRows: Array<Row & { inQty: number; outQty: number; onHandQty: number; supplier: string; lastMovementDate: string }> = stock.map((row) => {
+    const rowItemId = String(row.itemId ?? "");
+    const rowLocation = String(row.location ?? "");
+    const itemMovements = movements.filter(
+      (m) => String(m.itemId ?? "") === rowItemId && String(m.location ?? "") === rowLocation,
+    );
+    const inRange = itemMovements.filter(
+      (m) =>
+        (!stockFromDate || String(m.date ?? "") >= stockFromDate) &&
+        (!stockToDate || String(m.date ?? "") <= stockToDate),
+    );
+    let inQty = 0;
+    let outQty = 0;
+    for (const m of inRange) {
+      const qty = Number(m.quantity ?? 0);
+      if ((m.direction ?? "in") === "in") inQty += qty;
+      else outQty += qty;
+    }
+    const asOfMovements = stockToDate
+      ? itemMovements.filter((m) => String(m.date ?? "") <= stockToDate)
+      : itemMovements;
+    const onHandQty = stockToDate
+      ? asOfMovements.reduce((sum, m) => {
+          const qty = Number(m.quantity ?? 0);
+          return sum + ((m.direction ?? "in") === "in" ? qty : -qty);
+        }, 0)
+      : Number(row.quantity ?? 0);
+    const lastMovement = [...itemMovements].sort((a, b) =>
+      String(b.date ?? "").localeCompare(String(a.date ?? "")),
+    )[0];
+    return {
+      ...row,
+      inQty,
+      outQty,
+      onHandQty,
+      supplier: supplierForItem(rowItemId, rowLocation),
+      lastMovementDate: String(lastMovement?.date ?? "—"),
+    };
+  });
+
+  const lowStock = stockRows.filter((row) => row.onHandQty <= reorderFor(row));
+  const filteredStock = (
+    stockSearch.trim()
+      ? filterSmartSearch(stockRows, stockSearch, (row) =>
+          [itemName(row.itemId), row.location, row.supplier, row.inQty, row.outQty, row.onHandQty, row.lastMovementDate].join(" "),
+        )
+      : stockRows
+  ) as Array<Row & { inQty: number; outQty: number; onHandQty: number; supplier: string; lastMovementDate: string }>;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -204,7 +279,11 @@ function InventoryContent() {
   ).sort();
 
   const filteredLedger = filterSmartSearch(
-    movements,
+    movements.filter(
+      (m) =>
+        (!ledgerFromDate || String(m.date ?? "") >= ledgerFromDate) &&
+        (!ledgerToDate || String(m.date ?? "") <= ledgerToDate),
+    ),
     movementSearch,
     (row) =>
       [row.date, itemName(row.itemId), row.location, row.reference, movementSource(row.reference), row.direction].join(" "),
@@ -220,18 +299,6 @@ function InventoryContent() {
       historyToDate,
     );
   }, [historyItemId, historyLocation, historyFromDate, historyToDate, movements]);
-
-  const stockTotals = (row: Row) => {
-    let inQty = 0;
-    let outQty = 0;
-    for (const m of movements) {
-      if (m.itemId !== row.itemId || m.location !== row.location) continue;
-      const qty = Number(m.quantity ?? 0);
-      if ((m.direction ?? "in") === "in") inQty += qty;
-      else outQty += qty;
-    }
-    return { inQty, outQty };
-  };
 
   return (
     <AppShell
@@ -305,51 +372,66 @@ function InventoryContent() {
 
       <section className="glass-panel mt-6 rounded-2xl p-6">
         <h2 className="text-lg font-bold text-navy">Stock on hand</h2>
-        <div className="mt-4 mb-3">
-          <input
-            value={stockSearch}
-            onChange={(event) => setStockSearch(event.target.value)}
-            placeholder="Search items, locations, or stock levels…"
-            className="ui-input w-full rounded-xl px-3 py-2.5 text-sm"
-          />
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <label className="text-sm font-semibold text-navy">
+            <span className="inline-flex items-center gap-1">
+              From date
+              <InfoTooltip text="Filters stock totals and movements from this date onward. Leave empty for all time." label="From date explanation" />
+            </span>
+            <input type="date" value={stockFromDate} onChange={(event) => setStockFromDate(event.target.value)} className="ui-input mt-1 w-full rounded-xl px-3 py-2.5 text-sm" />
+          </label>
+          <label className="text-sm font-semibold text-navy">
+            <span className="inline-flex items-center gap-1">
+              To date
+              <InfoTooltip text="Filters stock totals and movements up to this date. Leave empty for all time." label="To date explanation" />
+            </span>
+            <input type="date" value={stockToDate} onChange={(event) => setStockToDate(event.target.value)} className="ui-input mt-1 w-full rounded-xl px-3 py-2.5 text-sm" />
+          </label>
+          <label className="text-sm font-semibold text-navy sm:col-span-2">
+            Search
+            <input
+              value={stockSearch}
+              onChange={(event) => setStockSearch(event.target.value)}
+              placeholder="Search items, locations, suppliers, or stock levels…"
+              className="ui-input mt-1 w-full rounded-xl px-3 py-2.5 text-sm"
+            />
+          </label>
         </div>
         <div className="mt-4 max-h-[28rem] overflow-auto rounded-xl border border-navy/10">
           {filteredStock.length === 0 ? (
             <div className="ui-empty">
               <UiIcon name="box" />
-              <span>No stock recorded yet. Add a stock-in movement to begin.</span>
+              <span>{stockRows.length === 0 ? "No stock recorded yet. Add a stock-in movement to begin." : "No stock matches the selected filters."}</span>
             </div>
           ) : (
-            <table className="w-full min-w-[820px] text-left text-sm">
+            <table className="w-full min-w-[980px] text-left text-sm">
               <thead className="sticky top-0 z-10 bg-white">
                 <tr className="border-b border-navy/10 text-xs uppercase text-navy/50">
-                  <th className="px-3 py-2">Item</th>
-                  <th className="px-3 py-2">Location</th>
-                  <th className="px-3 py-2">In</th>
-                  <th className="px-3 py-2">Out</th>
-                  <th className="px-3 py-2">Type</th>
-                  <th className="px-3 py-2">Quantity</th>
-                  <th className="px-3 py-2">
-                    <span className="inline-flex items-center gap-1">
-                      Reorder at
-                      <InfoTooltip text="When on-hand quantity falls to or below this level, the item is flagged as low stock so you can reorder in time." label="Reorder at explanation" />
-                    </span>
-                  </th>
-                  <th className="px-3 py-2">Unit cost</th>
-                  <th className="px-3 py-2">Status</th>
+                  <th className="px-3 py-2"><span className="inline-flex items-center gap-1">Item <InfoTooltip text="The item name from the item catalogue. Click it for details." label="Item explanation" /></span></th>
+                  <th className="px-3 py-2"><span className="inline-flex items-center gap-1">Location <InfoTooltip text="Where this stock is kept, such as Main or a warehouse." label="Location explanation" /></span></th>
+                  <th className="px-3 py-2"><span className="inline-flex items-center gap-1">Supplier <InfoTooltip text="The supplier from the most recent purchase movement for this item." label="Supplier explanation" /></span></th>
+                  <th className="px-3 py-2"><span className="inline-flex items-center gap-1">In <InfoTooltip text="Total quantity received in the selected date range." label="In explanation" /></span></th>
+                  <th className="px-3 py-2"><span className="inline-flex items-center gap-1">Out <InfoTooltip text="Total quantity issued/sold in the selected date range." label="Out explanation" /></span></th>
+                  <th className="px-3 py-2"><span className="inline-flex items-center gap-1">Type <InfoTooltip text="Dominant flow in the selected range: Mostly in, Mostly out, Balanced, or No movement." label="Type explanation" /></span></th>
+                  <th className="px-3 py-2"><span className="inline-flex items-center gap-1">Quantity <InfoTooltip text="On-hand quantity as of the selected end date, or current quantity if no end date is set." label="Quantity explanation" /></span></th>
+                  <th className="px-3 py-2"><span className="inline-flex items-center gap-1">Last movement <InfoTooltip text="Date of the most recent movement for this item and location." label="Last movement explanation" /></span></th>
+                  <th className="px-3 py-2"><span className="inline-flex items-center gap-1">Unit cost <InfoTooltip text="Recorded cost per unit used to value this stock." label="Unit cost explanation" /></span></th>
+                  <th className="px-3 py-2"><span className="inline-flex items-center gap-1">Status <InfoTooltip text="Low stock means on-hand quantity is at or below the item's reorder level." label="Status explanation" /></span></th>
                   <th className="px-3 py-2">History</th>
                 </tr>
               </thead>
               <tbody>
                 {filteredStock.map((row) => {
-                  const isLow = Number(row.quantity ?? 0) <= reorderFor(row);
-                  const totals = stockTotals(row);
+                  const inQty = Number(row.inQty ?? 0);
+                  const outQty = Number(row.outQty ?? 0);
+                  const onHandQty = Number(row.onHandQty ?? 0);
+                  const isLow = onHandQty <= reorderFor(row);
                   const flowType =
-                    totals.inQty === 0 && totals.outQty === 0
+                    inQty === 0 && outQty === 0
                       ? "No movement"
-                      : totals.inQty > totals.outQty
+                      : inQty > outQty
                         ? "Mostly in"
-                        : totals.outQty > totals.inQty
+                        : outQty > inQty
                           ? "Mostly out"
                           : "Balanced";
                   return (
@@ -360,8 +442,9 @@ function InventoryContent() {
                         </button>
                       </td>
                       <td className="px-3 py-3 text-navy/70">{String(row.location ?? "")}</td>
-                      <td className="px-3 py-3 text-navy/70">{totals.inQty}</td>
-                      <td className="px-3 py-3 text-navy/70">{totals.outQty}</td>
+                      <td className="px-3 py-3 text-navy/70">{String(row.supplier ?? "—")}</td>
+                      <td className="px-3 py-3 text-navy/70">{inQty}</td>
+                      <td className="px-3 py-3 text-navy/70">{outQty}</td>
                       <td className="px-3 py-3">
                         <span className="rounded-full bg-navy/5 px-2 py-1 text-[11px] font-bold text-navy/65">
                           {flowType}
@@ -369,10 +452,10 @@ function InventoryContent() {
                       </td>
                       <td className="px-3 py-3 text-navy/70">
                         <button type="button" onClick={() => setDetailItemId(String(row.itemId ?? ""))} className="font-semibold hover:text-brand hover:underline">
-                          {Number(row.quantity ?? 0)}
+                          {onHandQty}
                         </button>
                       </td>
-                      <td className="px-3 py-3 text-navy/70">{reorderFor(row)}</td>
+                      <td className="px-3 py-3 text-navy/70">{String(row.lastMovementDate ?? "—")}</td>
                       <td className="px-3 py-3 text-navy/70">{formatMoney(Number(row.unitCostMinor ?? 0))}</td>
                       <td className="px-3 py-3">
                         <span className={`rounded-full px-3 py-1 text-xs font-bold ${isLow ? "bg-error/10 text-error" : "bg-brand/15 text-brand"}`}>
@@ -404,12 +487,31 @@ function InventoryContent() {
             {filteredLedger.length} movement{filteredLedger.length === 1 ? "" : "s"}
           </span>
         </div>
-        <input
-          value={movementSearch}
-          onChange={(event) => setMovementSearch(event.target.value)}
-          placeholder="Search item, reference, source, direction or date…"
-          className="ui-input mt-3 w-full rounded-xl px-3 py-2.5 text-sm"
-        />
+        <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <label className="text-sm font-semibold text-navy">
+            <span className="inline-flex items-center gap-1">
+              From date
+              <InfoTooltip text="Shows movements on or after this date." label="From date explanation" />
+            </span>
+            <input type="date" value={ledgerFromDate} onChange={(event) => setLedgerFromDate(event.target.value)} className="ui-input mt-1 w-full rounded-xl px-3 py-2.5 text-sm" />
+          </label>
+          <label className="text-sm font-semibold text-navy">
+            <span className="inline-flex items-center gap-1">
+              To date
+              <InfoTooltip text="Shows movements on or before this date." label="To date explanation" />
+            </span>
+            <input type="date" value={ledgerToDate} onChange={(event) => setLedgerToDate(event.target.value)} className="ui-input mt-1 w-full rounded-xl px-3 py-2.5 text-sm" />
+          </label>
+          <label className="text-sm font-semibold text-navy sm:col-span-2">
+            Search
+            <input
+              value={movementSearch}
+              onChange={(event) => setMovementSearch(event.target.value)}
+              placeholder="Search item, reference, source, direction or date…"
+              className="ui-input mt-1 w-full rounded-xl px-3 py-2.5 text-sm"
+            />
+          </label>
+        </div>
         <div className="mt-4 max-h-[28rem] overflow-auto rounded-xl border border-navy/10">
           {filteredLedger.length === 0 ? (
             <div className="ui-empty">
@@ -420,12 +522,12 @@ function InventoryContent() {
             <table className="w-full min-w-[700px] text-left text-sm">
               <thead className="sticky top-0 z-10 bg-white">
                 <tr className="border-b border-navy/10 text-xs uppercase text-navy/50">
-                  <th className="px-3 py-2">Date</th>
-                  <th className="px-3 py-2">Item</th>
-                  <th className="px-3 py-2">Type</th>
-                  <th className="px-3 py-2">In</th>
-                  <th className="px-3 py-2">Out</th>
-                  <th className="px-3 py-2">Unit cost</th>
+                  <th className="px-3 py-2"><span className="inline-flex items-center gap-1">Date <InfoTooltip text="Date the stock movement was recorded." label="Date explanation" /></span></th>
+                  <th className="px-3 py-2"><span className="inline-flex items-center gap-1">Item <InfoTooltip text="Item and location affected by this movement." label="Item explanation" /></span></th>
+                  <th className="px-3 py-2"><span className="inline-flex items-center gap-1">Type <InfoTooltip text="Purchase (PV), Sale (SV), Credit note (CN), Debit note (DN), or Adjustment." label="Type explanation" /></span></th>
+                  <th className="px-3 py-2"><span className="inline-flex items-center gap-1">In <InfoTooltip text="Quantity received." label="In explanation" /></span></th>
+                  <th className="px-3 py-2"><span className="inline-flex items-center gap-1">Out <InfoTooltip text="Quantity issued or sold." label="Out explanation" /></span></th>
+                  <th className="px-3 py-2"><span className="inline-flex items-center gap-1">Unit cost <InfoTooltip text="Recorded cost per unit for this movement." label="Unit cost explanation" /></span></th>
                   <th className="px-3 py-2">Reference</th>
                 </tr>
               </thead>
