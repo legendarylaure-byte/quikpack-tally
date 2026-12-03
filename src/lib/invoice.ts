@@ -72,7 +72,7 @@ export function computeInvoice(
       getfundMinor: tax.getfundMinor,
     });
 
-    subtotalMinor += grossMinor;
+    subtotalMinor += tax.taxableMinor;
     vatMinor += tax.vatMinor;
     nhilMinor += tax.nhilMinor;
     getfundMinor += tax.getfundMinor;

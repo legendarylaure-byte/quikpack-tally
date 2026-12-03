@@ -10,9 +10,10 @@ import { UiIcon } from "@/components/ui/icon";
 import { apiFetch, todayIso } from "@/lib/api-client";
 import { getErrorMessage } from "@/lib/errors";
 import { formatMoney, moneyInput, parseMoney } from "@/lib/money";
-import { runningBalance, historyCSV, runningBalancePerRow } from "@/lib/inventory-history";
-import { filterSmartSearch } from "@/lib/smart-search";
+import { historyCSV, runningBalancePerRow, stockCardSummary, movementSource } from "@/lib/inventory-history";
+import { filterSmartSearch, matchesSmartSearch } from "@/lib/smart-search";
 import { HighlightedText } from "@/components/highlighted-text";
+import { SearchableSelect } from "@/components/searchable-select";
 
 type Row = Record<string, unknown> & { id: string };
 
@@ -38,12 +39,12 @@ function InventoryContent() {
   const [notice, setNotice] = useState("");
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyItemId, setHistoryItemId] = useState("");
-  const [historyLocation, setHistoryLocation] = useState("Main");
+  const [historyLocation, setHistoryLocation] = useState("");
   const [historyQuery, setHistoryQuery] = useState("");
   const [historyFromDate, setHistoryFromDate] = useState("");
   const [historyToDate, setHistoryToDate] = useState("");
   const [stockSearch, setStockSearch] = useState("");
-  const [csvDownload, setCsvDownload] = useState<string | null>(null);
+  const [movementSearch, setMovementSearch] = useState("");
 
   const load = useCallback(async () => {
     if (!user) {
@@ -118,9 +119,10 @@ function InventoryContent() {
 
   const openHistory = (itemId: string, location?: string) => {
     setHistoryItemId(itemId);
-    setHistoryLocation(location || "Main");
+    setHistoryLocation(location ?? "");
     setHistoryQuery("");
-    setCsvDownload(null);
+    setHistoryFromDate("");
+    setHistoryToDate("");
     setHistoryOpen(true);
     // Scroll to the history section after it renders
     setTimeout(() => {
@@ -134,32 +136,87 @@ function InventoryContent() {
     setHistoryItemId("");
     setHistoryLocation("");
     setHistoryQuery("");
-    setCsvDownload(null);
+    setHistoryFromDate("");
+    setHistoryToDate("");
   };
 
-  const filteredMovements = movements.filter((m) => {
-    const itemMatch = !historyItemId || m.itemId === historyItemId;
-    const locationMatch = !historyLocation || m.location === historyLocation;
-    const queryMatch = !historyQuery || 
-      (String(itemName(m.itemId) ?? "").toLowerCase().includes(historyQuery.toLowerCase()) ||
-       String(m.direction ?? "").toLowerCase().includes(historyQuery.toLowerCase()) ||
-       String(m.reference ?? "").toLowerCase().includes(historyQuery.toLowerCase()) ||
-       String(m.itemId ?? "").toLowerCase().includes(historyQuery.toLowerCase()));
-    const dateMatch = (!historyFromDate || String(m.date ?? "") >= historyFromDate) && 
-                      (!historyToDate || String(m.date ?? "") <= historyToDate);
-    return itemMatch && locationMatch && queryMatch && dateMatch;
-  });
+  const historyRowsBySearch = (rows: Row[]) =>
+    historyQuery
+      ? rows.filter((m) =>
+          matchesSmartSearch(
+            [
+              itemName(m.itemId),
+              m.location,
+              m.reference,
+              movementSource(m.reference),
+              m.direction,
+              m.date,
+            ].join(" "),
+            historyQuery,
+          ),
+        )
+      : rows;
 
-  const runningBalances = runningBalancePerRow(movements as any[], historyItemId, historyLocation);
+  const filteredMovements = historyRowsBySearch(
+    movements.filter((m) => {
+      const itemMatch = !historyItemId || m.itemId === historyItemId;
+      const locationMatch = !historyLocation || m.location === historyLocation;
+      const dateMatch =
+        (!historyFromDate || String(m.date ?? "") >= historyFromDate) &&
+        (!historyToDate || String(m.date ?? "") <= historyToDate);
+      return itemMatch && locationMatch && dateMatch;
+    }),
+  );
+
+  const runningBalances = runningBalancePerRow(
+    movements as never[],
+    historyItemId,
+    historyLocation,
+  );
+  const summary = stockCardSummary(
+    movements as never[],
+    historyItemId,
+    historyLocation,
+    historyFromDate,
+    historyToDate,
+  );
+  const locations = Array.from(
+    new Set(
+      [...stock, ...movements]
+        .map((row) => String(row.location ?? "").trim())
+        .filter(Boolean),
+    ),
+  ).sort();
+
+  const filteredLedger = filterSmartSearch(
+    movements,
+    movementSearch,
+    (row) =>
+      [row.date, itemName(row.itemId), row.location, row.reference, movementSource(row.reference), row.direction].join(" "),
+  );
 
   const csv = useMemo(() => {
     if (!historyItemId) return "";
     return historyCSV(
-      filteredMovements as any[],
+      movements as never[],
       historyItemId,
       historyLocation,
+      historyFromDate,
+      historyToDate,
     );
-  }, [historyItemId, historyLocation, filteredMovements]);
+  }, [historyItemId, historyLocation, historyFromDate, historyToDate, movements]);
+
+  const stockTotals = (row: Row) => {
+    let inQty = 0;
+    let outQty = 0;
+    for (const m of movements) {
+      if (m.itemId !== row.itemId || m.location !== row.location) continue;
+      const qty = Number(m.quantity ?? 0);
+      if ((m.direction ?? "in") === "in") inQty += qty;
+      else outQty += qty;
+    }
+    return { inQty, outQty };
+  };
 
   return (
     <AppShell
@@ -241,18 +298,20 @@ function InventoryContent() {
             className="ui-input w-full rounded-xl px-3 py-2.5 text-sm"
           />
         </div>
-        <div className="mt-4 overflow-x-auto">
+        <div className="mt-4 max-h-[28rem] overflow-auto rounded-xl border border-navy/10">
           {filteredStock.length === 0 ? (
             <div className="ui-empty">
               <UiIcon name="box" />
               <span>No stock recorded yet. Add a stock-in movement to begin.</span>
             </div>
           ) : (
-            <table className="w-full min-w-[560px] text-left text-sm">
-              <thead>
+            <table className="w-full min-w-[680px] text-left text-sm">
+              <thead className="sticky top-0 z-10 bg-white">
                 <tr className="border-b border-navy/10 text-xs uppercase text-navy/50">
                   <th className="px-3 py-2">Item</th>
                   <th className="px-3 py-2">Location</th>
+                  <th className="px-3 py-2">In</th>
+                  <th className="px-3 py-2">Out</th>
                   <th className="px-3 py-2">Quantity</th>
                   <th className="px-3 py-2">Reorder at</th>
                   <th className="px-3 py-2">Unit cost</th>
@@ -263,10 +322,13 @@ function InventoryContent() {
               <tbody>
                 {filteredStock.map((row) => {
                   const isLow = Number(row.quantity ?? 0) <= reorderFor(row);
+                  const totals = stockTotals(row);
                   return (
                     <tr key={row.id} className="border-b border-navy/5 last:border-0">
                       <td className="px-3 py-3 font-semibold text-navy">{itemName(row.itemId)}</td>
                       <td className="px-3 py-3 text-navy/70">{String(row.location ?? "")}</td>
+                      <td className="px-3 py-3 text-navy/70">{totals.inQty}</td>
+                      <td className="px-3 py-3 text-navy/70">{totals.outQty}</td>
                       <td className="px-3 py-3 text-navy/70">{Number(row.quantity ?? 0)}</td>
                       <td className="px-3 py-3 text-navy/70">{reorderFor(row)}</td>
                       <td className="px-3 py-3 text-navy/70">{formatMoney(Number(row.unitCostMinor ?? 0))}</td>
@@ -278,10 +340,7 @@ function InventoryContent() {
                       <td className="px-3 py-3">
                         <button
                           type="button"
-                          onClick={() => {
-                            console.log("View history clicked", row.itemId, row.location);
-                            openHistory(String(row.itemId ?? ""), String(row.location ?? ""));
-                          }}
+                          onClick={() => openHistory(String(row.itemId ?? ""), String(row.location ?? ""))}
                           className="rounded-xl border border-navy/15 px-3 py-1.5 text-xs font-bold text-navy hover:border-brand"
                         >
                           View history
@@ -297,36 +356,45 @@ function InventoryContent() {
       </section>
 
       <section className="glass-panel mt-6 rounded-2xl p-6">
-        <h2 className="text-lg font-bold text-navy">Movement ledger</h2>
-        <div className="mt-4 overflow-x-auto">
-          {movements.length === 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-bold text-navy">Movement ledger</h2>
+          <span className="rounded-full bg-navy/5 px-3 py-1 text-xs font-bold text-navy/60">
+            {filteredLedger.length} movement{filteredLedger.length === 1 ? "" : "s"}
+          </span>
+        </div>
+        <input
+          value={movementSearch}
+          onChange={(event) => setMovementSearch(event.target.value)}
+          placeholder="Search item, reference, source, direction or date…"
+          className="ui-input mt-3 w-full rounded-xl px-3 py-2.5 text-sm"
+        />
+        <div className="mt-4 max-h-[28rem] overflow-auto rounded-xl border border-navy/10">
+          {filteredLedger.length === 0 ? (
             <div className="ui-empty">
               <UiIcon name="chart" />
-              <span>No movements yet.</span>
+              <span>{movements.length === 0 ? "No movements yet." : "No movements match your search."}</span>
             </div>
           ) : (
-            <table className="w-full min-w-[560px] text-left text-sm">
-              <thead>
+            <table className="w-full min-w-[700px] text-left text-sm">
+              <thead className="sticky top-0 z-10 bg-white">
                 <tr className="border-b border-navy/10 text-xs uppercase text-navy/50">
                   <th className="px-3 py-2">Date</th>
                   <th className="px-3 py-2">Item</th>
-                  <th className="px-3 py-2">Direction</th>
-                  <th className="px-3 py-2">Qty</th>
+                  <th className="px-3 py-2">Type</th>
+                  <th className="px-3 py-2">In</th>
+                  <th className="px-3 py-2">Out</th>
                   <th className="px-3 py-2">Unit cost</th>
                   <th className="px-3 py-2">Reference</th>
                 </tr>
               </thead>
               <tbody>
-                {movements.slice(0, 100).map((row) => (
+                {filteredLedger.map((row) => (
                   <tr key={row.id} className="border-b border-navy/5 last:border-0">
                     <td className="px-3 py-3 text-navy/70">{String(row.date ?? "")}</td>
                     <td className="px-3 py-3 text-navy/70">{itemName(row.itemId)} · {String(row.location ?? "")}</td>
-                    <td className="px-3 py-3">
-                      <span className={`rounded-full px-3 py-1 text-xs font-bold ${row.direction === "in" ? "bg-brand/15 text-brand" : "bg-info/10 text-info"}`}>
-                        {String(row.direction ?? "")}
-                      </span>
-                    </td>
-                    <td className="px-3 py-3 text-navy/70">{Number(row.quantity ?? 0)}</td>
+                    <td className="px-3 py-3 text-navy/70">{movementSource(row.reference)}</td>
+                    <td className="px-3 py-3 text-navy/70">{row.direction === "in" ? Number(row.quantity ?? 0) : ""}</td>
+                    <td className="px-3 py-3 text-navy/70">{row.direction === "out" ? Number(row.quantity ?? 0) : ""}</td>
                     <td className="px-3 py-3 text-navy/70">{moneyInput(Number(row.unitCostMinor ?? 0))}</td>
                     <td className="px-3 py-3 text-navy/70">{String(row.reference ?? "")}</td>
                   </tr>
@@ -343,19 +411,20 @@ function InventoryContent() {
         <div className="mt-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="text-sm font-semibold text-navy">Item</label>
-              <select value={historyItemId} onChange={(event) => setHistoryItemId(event.target.value)} className={inputClass}>
-                <option value="">All items</option>
-                {items.map((item) => (
-                  <option key={item.id} value={item.id}>{String(item.name ?? "")}</option>
-                ))}
-              </select>
+              <SearchableSelect
+                label="Item"
+                value={historyItemId}
+                onSelect={setHistoryItemId}
+                options={[{ id: "", name: "All items" }, ...items.map((item) => ({ id: item.id, name: String(item.name ?? "") }))]}
+              />
             </div>
             <div>
               <label className="text-sm font-semibold text-navy">Location</label>
               <select value={historyLocation} onChange={(event) => setHistoryLocation(event.target.value)} className={inputClass}>
                 <option value="">All locations</option>
-                <option value="Main">Main</option>
+                {locations.map((place) => (
+                  <option key={place} value={place}>{place}</option>
+                ))}
               </select>
             </div>
           </div>
@@ -392,34 +461,60 @@ function InventoryContent() {
           </div>
         </div>
 
+        <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            ["Opening", summary.opening],
+            ["Purchases", summary.purchase],
+            ["Sales", summary.sale],
+            ["Closing", summary.closing],
+          ].map(([label, value]) => {
+            const totals = value as { quantity: number; valueMinor: number };
+            return (
+              <div key={label as string} className={`rounded-xl p-3 ${label === "Closing" ? "bg-brand/10" : "bg-navy/5"}`}>
+                <p className="text-xs font-semibold uppercase text-navy/50">{label as string}</p>
+                <p className="text-lg font-black text-navy">{totals.quantity}</p>
+                <p className="text-xs text-navy/60">{formatMoney(totals.valueMinor)}</p>
+              </div>
+            );
+          })}
+        </div>
+        <p className="mt-2 text-xs text-navy/50">
+          Returns: credit notes {summary.creditNote.quantity} in, debit notes {summary.debitNote.quantity} out · adjustments {summary.adjustment.quantity}. Values are at recorded cost.
+        </p>
+
         {filteredMovements.length > 0 ? (
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full min-w-[560px] text-left text-sm">
-              <thead>
+          <div className="mt-4 max-h-[30rem] overflow-auto rounded-xl border border-navy/10">
+            <table className="w-full min-w-[760px] text-left text-sm">
+              <thead className="sticky top-0 z-10 bg-white">
                 <tr className="border-b border-navy/10 text-xs uppercase text-navy/50">
                   <th className="px-3 py-2">Date</th>
                   <th className="px-3 py-2">Item</th>
-                  <th className="px-3 py-2">Direction</th>
-                  <th className="px-3 py-2">Qty</th>
+                  <th className="px-3 py-2">Type</th>
+                  <th className="px-3 py-2">In</th>
+                  <th className="px-3 py-2">Out</th>
+                  <th className="px-3 py-2">Balance</th>
                   <th className="px-3 py-2">Unit cost</th>
                   <th className="px-3 py-2">Reference</th>
                 </tr>
               </thead>
               <tbody>
-                {filteredMovements.map((row) => (
-                  <tr key={row.id} className="border-b border-navy/5 last:border-0">
-                    <td className="px-3 py-3 text-navy/70">{String(row.date ?? "")}</td>
-                    <td className="px-3 py-3 text-navy/70">{itemName(row.itemId)} · {String(row.location ?? "")}</td>
-                    <td className="px-3 py-3">
-                      <span className={`rounded-full px-3 py-1 text-xs font-bold ${row.direction === "in" ? "bg-brand/15 text-brand" : "bg-info/10 text-info"}`}>
-                        {String(row.direction ?? "")}
-                      </span>
-                    </td>
-                    <td className="px-3 py-3 text-navy/70">{Number(row.quantity ?? 0)}</td>
-                    <td className="px-3 py-3 text-navy/70">{moneyInput(Number(row.unitCostMinor ?? 0))}</td>
-                    <td className="px-3 py-3 text-navy/70">{String(row.reference ?? "")}</td>
-                  </tr>
-                ))}
+                {filteredMovements.map((row) => {
+                  const balance = runningBalances.get(String(row.id ?? ""));
+                  return (
+                    <tr key={row.id} className="border-b border-navy/5 last:border-0">
+                      <td className="px-3 py-3 text-navy/70">{String(row.date ?? "")}</td>
+                      <td className="px-3 py-3 text-navy/70">{itemName(row.itemId)} · {String(row.location ?? "")}</td>
+                      <td className="px-3 py-3 text-navy/70">{movementSource(row.reference)}</td>
+                      <td className="px-3 py-3 text-navy/70">{row.direction === "in" ? Number(row.quantity ?? 0) : ""}</td>
+                      <td className="px-3 py-3 text-navy/70">{row.direction === "out" ? Number(row.quantity ?? 0) : ""}</td>
+                      <td className="px-3 py-3 font-semibold text-navy">
+                        {historyItemId && balance ? `${balance.quantity} · ${formatMoney(balance.valueMinor)}` : "—"}
+                      </td>
+                      <td className="px-3 py-3 text-navy/70">{moneyInput(Number(row.unitCostMinor ?? 0))}</td>
+                      <td className="px-3 py-3 text-navy/70">{String(row.reference ?? "")}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -447,7 +542,7 @@ function InventoryContent() {
               </button>
               <button
                 onClick={() => {
-                  const allCsv = historyCSV(movements as any[], historyItemId, "");
+                  const allCsv = historyCSV(movements as never[], historyItemId, "");
                   const blob = new Blob([allCsv], { type: "text/csv" });
                   const url = URL.createObjectURL(blob);
                   const a = document.createElement("a");
@@ -461,9 +556,6 @@ function InventoryContent() {
                 Download All CSV
               </button>
             </div>
-            {csvDownload && (
-              <pre className="mt-2 rounded bg-navy/5 p-4 text-xs overflow-x-auto">{csvDownload}</pre>
-            )}
           </div>
         ) : null}
 

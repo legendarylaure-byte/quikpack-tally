@@ -17,7 +17,7 @@ import {
 import { toCsv } from "@/lib/csv";
 import { getErrorMessage } from "@/lib/errors";
 import { formatMoney } from "@/lib/money";
-import { filterAgingRows, filterBalanceSheet } from "@/lib/report-view";
+import { filterAgingReport, filterBalanceSheet } from "@/lib/report-view";
 import { matchesSmartSearch } from "@/lib/smart-search";
 
 const REPORTS = [
@@ -26,6 +26,7 @@ const REPORTS = [
   { key: "balance-sheet", label: "Balance Sheet" },
   { key: "vat", label: "VAT / NHIL / GETFund" },
   { key: "ar-ap", label: "AR / AP Aging" },
+  { key: "party-balances", label: "Party balances" },
   { key: "stock", label: "Stock Movement" },
   { key: "cashflow", label: "Cashflow (lite)" },
   { key: "cash-book", label: "Cash & Bank book" },
@@ -33,7 +34,7 @@ const REPORTS = [
   { key: "day-book", label: "Day book — all transactions" },
 ] as const;
 
-const SNAPSHOT_REPORTS = new Set(["pnl", "trial-balance", "balance-sheet", "ar-ap"]);
+const SNAPSHOT_REPORTS = new Set(["pnl", "trial-balance", "balance-sheet", "ar-ap", "party-balances"]);
 const TRANSACTION_TYPE_OPTIONS = [
   "invoice",
   "purchase",
@@ -232,10 +233,12 @@ function ReportsContent() {
   const isSnapshot = SNAPSHOT_REPORTS.has(type);
   const isStockReport = type === "stock";
   const isLedger = type === "ledger";
-  const showTypeFilter = !isSnapshot && !isStockReport;
+  const isLedgerBalances = isLedger && !partyId && !accountId;
+  const usesAsOf = isSnapshot || isLedgerBalances;
+  const showTypeFilter = !isSnapshot && !isStockReport && !isLedgerBalances;
 
   const dateParams = useMemo(() => {
-    if (isSnapshot) {
+    if (usesAsOf) {
       return asOf ? { asOf } : {};
     }
     if (preset === "custom") {
@@ -243,7 +246,7 @@ function ReportsContent() {
     }
     const resolved = resolveDatePreset(preset);
     return { from: resolved.from, to: resolved.to };
-  }, [asOf, from, isSnapshot, preset, to]);
+  }, [asOf, from, preset, to, usesAsOf]);
 
   const loadOptions = useCallback(async () => {
     if (!user) {
@@ -296,8 +299,8 @@ function ReportsContent() {
       if (maxAmount) {
         params.set("maxAmount", maxAmount);
       }
-      if (debouncedQuery) {
-        params.set("q", debouncedQuery);
+      if ((type === "party-balances" || isLedgerBalances || type === "ar-ap") && includeZero) {
+        params.set("includeZero", "1");
       }
       const search = params.toString();
       const data = await apiFetch<{ data: Json; generatedAt: string }>(
@@ -314,13 +317,14 @@ function ReportsContent() {
   }, [
     accountId,
     dateParams,
+    includeZero,
     isLedger,
+    isLedgerBalances,
     isStockReport,
     itemId,
     maxAmount,
     minAmount,
     partyId,
-    debouncedQuery,
     showTypeFilter,
     type,
     typeFilter,
@@ -338,16 +342,16 @@ function ReportsContent() {
   useEffect(() => {
     const params = new URLSearchParams();
     params.set("report", type);
-    if (!isSnapshot && preset !== "all") {
+    if (!usesAsOf && preset !== "all") {
       params.set("preset", preset);
     }
-    if (!isSnapshot && preset === "custom" && from) {
+    if (!usesAsOf && preset === "custom" && from) {
       params.set("from", from);
     }
-    if (!isSnapshot && preset === "custom" && to) {
+    if (!usesAsOf && preset === "custom" && to) {
       params.set("to", to);
     }
-    if (isSnapshot && asOf) {
+    if (usesAsOf && asOf) {
       params.set("asOf", asOf);
     }
     if (accountId) {
@@ -374,10 +378,19 @@ function ReportsContent() {
     if (type === "balance-sheet" && accountType) {
       params.set("accountType", accountType);
     }
-    if (type === "balance-sheet" && includeZero) {
+    if (
+      (type === "balance-sheet" ||
+        type === "ar-ap" ||
+        type === "party-balances" ||
+        isLedgerBalances) &&
+      includeZero
+    ) {
       params.set("includeZero", "1");
     }
-    if (type === "ar-ap" && partyType) {
+    if (
+      (type === "ar-ap" || type === "party-balances" || isLedgerBalances) &&
+      partyType
+    ) {
       params.set("partyType", partyType);
     }
     if (type === "ar-ap" && agingBucket) {
@@ -394,7 +407,7 @@ function ReportsContent() {
     asOf,
     from,
     includeZero,
-    isSnapshot,
+    isLedgerBalances,
     itemId,
     maxAmount,
     minAmount,
@@ -407,6 +420,7 @@ function ReportsContent() {
     to,
     type,
     typeFilter,
+    usesAsOf,
   ]);
 
   useEffect(() => {
@@ -439,6 +453,15 @@ function ReportsContent() {
         includeZero,
         query,
       }) as Json;
+    } else if (type === "ar-ap") {
+      next = filterAgingReport(next, {
+        partyType,
+        bucket: agingBucket,
+        onlyOverdue,
+        query,
+        minMinor: minimum,
+        maxMinor: maximum,
+      }) as Json;
     } else if (Array.isArray(next)) {
       let rows = next as Json[];
       if (query) {
@@ -457,11 +480,11 @@ function ReportsContent() {
           );
         });
       }
-      if (type === "ar-ap") {
-        rows = filterAgingRows(
-          rows as Array<Record<string, unknown>>,
-          { partyType, bucket: agingBucket, onlyOverdue },
-        ) as Json[];
+      if ((type === "party-balances" || isLedgerBalances) && partyType) {
+        rows = rows.filter((row) => {
+          const record = row as Record<string, unknown>;
+          return String(record.type ?? "") === partyType;
+        });
       }
       next = rows;
     }
@@ -470,6 +493,7 @@ function ReportsContent() {
     accountType,
     agingBucket,
     includeZero,
+    isLedgerBalances,
     maxAmount,
     minAmount,
     onlyOverdue,
@@ -558,7 +582,7 @@ function ReportsContent() {
               className="ui-input mt-1 w-full rounded-xl px-3 py-2.5 text-sm"
             />
           </label>
-          {isSnapshot ? (
+          {usesAsOf ? (
             <label className="text-sm font-semibold text-navy">
               As of date
               <input
@@ -651,45 +675,50 @@ function ReportsContent() {
             </label>
           ) : null}
           {type === "balance-sheet" ? (
-            <>
-              <label className="text-sm font-semibold text-navy">
-                Account type
-                <select
-                  value={accountType}
-                  onChange={(event) => setAccountType(event.target.value)}
-                  className="ui-input mt-1 w-full rounded-xl px-3 py-2.5 text-sm"
-                >
-                  <option value="">All account types</option>
-                  <option value="asset">Asset</option>
-                  <option value="liability">Liability</option>
-                  <option value="equity">Equity</option>
-                </select>
-              </label>
-              <label className="flex items-end gap-2 pb-2 text-sm font-semibold text-navy">
-                <input
-                  type="checkbox"
-                  checked={includeZero}
-                  onChange={(event) => setIncludeZero(event.target.checked)}
-                  className="size-4 accent-brand"
-                />
-                Include zero balances
-              </label>
-            </>
+            <label className="text-sm font-semibold text-navy">
+              Account type
+              <select
+                value={accountType}
+                onChange={(event) => setAccountType(event.target.value)}
+                className="ui-input mt-1 w-full rounded-xl px-3 py-2.5 text-sm"
+              >
+                <option value="">All account types</option>
+                <option value="asset">Asset</option>
+                <option value="liability">Liability</option>
+                <option value="equity">Equity</option>
+              </select>
+            </label>
+          ) : null}
+          {type === "balance-sheet" ||
+          type === "ar-ap" ||
+          type === "party-balances" ||
+          isLedgerBalances ? (
+            <label className="flex items-end gap-2 pb-2 text-sm font-semibold text-navy">
+              <input
+                type="checkbox"
+                checked={includeZero}
+                onChange={(event) => setIncludeZero(event.target.checked)}
+                className="size-4 accent-brand"
+              />
+              Include zero balances
+            </label>
+          ) : null}
+          {type === "ar-ap" || type === "party-balances" || isLedgerBalances ? (
+            <label className="text-sm font-semibold text-navy">
+              Party type
+              <select
+                value={partyType}
+                onChange={(event) => setPartyType(event.target.value)}
+                className="ui-input mt-1 w-full rounded-xl px-3 py-2.5 text-sm"
+              >
+                <option value="">Debtors and creditors</option>
+                <option value="customer">Sundry debtors</option>
+                <option value="supplier">Sundry creditors</option>
+              </select>
+            </label>
           ) : null}
           {type === "ar-ap" ? (
             <>
-              <label className="text-sm font-semibold text-navy">
-                Party type
-                <select
-                  value={partyType}
-                  onChange={(event) => setPartyType(event.target.value)}
-                  className="ui-input mt-1 w-full rounded-xl px-3 py-2.5 text-sm"
-                >
-                  <option value="">Customers and suppliers</option>
-                  <option value="customer">Customers</option>
-                  <option value="supplier">Suppliers</option>
-                </select>
-              </label>
               <label className="text-sm font-semibold text-navy">
                 Aging bucket
                 <select
@@ -805,6 +834,16 @@ function ReportsContent() {
             Every posted voucher and invoice in date order. This is the one report that shows all work.
           </p>
         ) : null}
+        {type === "party-balances" ? (
+          <p className="mt-2 text-sm text-navy/60">
+            Sundry debtors and creditors as of the chosen date. Turn on zero balances to list every party, or pick a party type to narrow the list.
+          </p>
+        ) : null}
+        {isLedgerBalances ? (
+          <p className="mt-2 text-sm text-navy/60">
+            Showing sundry debtors and creditors. Pick a party for its running ledger, or an account for the account ledger.
+          </p>
+        ) : null}
         {type === "cash-book" ? (
           <p className="mt-2 text-sm text-navy/60">
             Cash and Bank movements with a running balance for each account, including opening balances.
@@ -853,7 +892,6 @@ function ReportsRouter() {
     "from",
     "to",
     "asOf",
-    "q",
     "type",
     "minAmount",
     "maxAmount",

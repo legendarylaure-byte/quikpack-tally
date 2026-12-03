@@ -7,6 +7,7 @@ import { AuthGuard } from "@/components/auth-guard";
 import { FeatureGuard } from "@/components/feature-guard";
 import { PartyPicker } from "@/components/party-picker";
 import { ItemPicker } from "@/components/item-picker";
+import { PriceCalculator } from "@/components/price-calculator";
 import { SignOutButton } from "@/components/sign-out-button";
 import { TableAction } from "@/components/table-action";
 import { UiIcon } from "@/components/ui/icon";
@@ -770,15 +771,22 @@ if (chosenId) chooseItem(index, chosenId as string);
                     className={inputClass}
                     aria-label={`Quantity ${index + 1}`}
                   />
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={line.unitCost}
-                    onChange={(event) => setLine(index, { unitCost: event.target.value })}
-                    className={inputClass}
-                    aria-label={`Unit cost ${index + 1}`}
-                  />
+                  <div className="relative">
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={line.unitCost}
+                      onChange={(event) => setLine(index, { unitCost: event.target.value })}
+                      className={`${inputClass} pr-8`}
+                      aria-label={`Unit cost ${index + 1}`}
+                    />
+                    <PriceCalculator
+                      value={line.unitCost}
+                      onApply={(value) => setLine(index, { unitCost: value })}
+                      label={`unit cost ${index + 1}`}
+                    />
+                  </div>
                   <select
                     value={line.taxCategory}
                     onChange={(event) => setLine(index, { taxCategory: event.target.value as TaxCategory })}

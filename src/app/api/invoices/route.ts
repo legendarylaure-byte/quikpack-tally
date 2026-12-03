@@ -68,6 +68,7 @@ export async function POST(request: Request) {
   }
 
   const lineInputs: InvoiceLineInput[] = [];
+  const includesTax = body.priceIncludesTax === true;
   for (const raw of body.lines as Record<string, unknown>[]) {
     if (!raw || typeof raw !== "object") {
       return NextResponse.json({ error: "Invalid invoice line." }, { status: 400 });
@@ -87,7 +88,7 @@ export async function POST(request: Request) {
       quantity: Number(raw.quantity ?? 0),
       unitPriceMinor: Number(raw.unitPriceMinor ?? 0),
       taxCategory,
-      priceIncludesTax: raw.priceIncludesTax === true,
+      priceIncludesTax: includesTax || raw.priceIncludesTax === true,
     });
   }
 
@@ -143,6 +144,7 @@ export async function POST(request: Request) {
         getfundMinor: totals.getfundMinor,
         totalTaxMinor: totals.totalTaxMinor,
         totalMinor: totals.totalMinor,
+        priceIncludesTax: includesTax,
         amountPaidMinor: 0,
         status: "draft",
         branch: String(body.branch ?? "Main").slice(0, 100),

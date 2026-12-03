@@ -10,6 +10,7 @@ import { PartyPicker } from "@/components/party-picker";
 import { HighlightedText } from "@/components/highlighted-text";
 import { filterSmartSearch } from "@/lib/smart-search";
 import { ItemPicker } from "@/components/item-picker";
+import { PriceCalculator } from "@/components/price-calculator";
 import { SignOutButton } from "@/components/sign-out-button";
 import { TableAction } from "@/components/table-action";
 import { UiIcon } from "@/components/ui/icon";
@@ -62,6 +63,7 @@ function emptyDraft() {
     brandEmail: "",
     brandPhone: "",
     brandingCleared: false,
+    priceIncludesTax: false,
     lines: [
       {
         itemId: "",
@@ -178,6 +180,7 @@ function InvoicesContent() {
           quantity: Number(line.quantity),
           unitPriceMinor: parseMoney(line.unitPrice),
           taxCategory: line.taxCategory,
+          priceIncludesTax: draft.priceIncludesTax,
         })),
         resolveTaxRates(taxRates, draft.date),
       );
@@ -462,6 +465,7 @@ function InvoicesContent() {
           billTo: draft.billTo,
           shipTo: draft.shipTo,
           notes: draft.notes,
+          priceIncludesTax: draft.priceIncludesTax,
           clientBranding,
           lines: draft.lines.map((line) => ({
             itemId: line.itemId || undefined,
@@ -775,6 +779,19 @@ function InvoicesContent() {
                   <p aria-live="polite" className="mt-1 text-xs text-navy/55">{rateInfo}</p>
                 </div>
                 <label className="text-sm font-semibold text-navy">
+                  Price mode
+                  <select
+                    value={draft.priceIncludesTax ? "inclusive" : "exclusive"}
+                    onChange={(event) =>
+                      setDraft({ ...draft, priceIncludesTax: event.target.value === "inclusive" })
+                    }
+                    className={inputClass}
+                  >
+                    <option value="exclusive">Tax exclusive</option>
+                    <option value="inclusive">Tax inclusive</option>
+                  </select>
+                </label>
+                <label className="text-sm font-semibold text-navy">
                   Bill to
                   <input value={draft.billTo} onChange={(event) => setDraft({ ...draft, billTo: event.target.value })} className={inputClass} />
                 </label>
@@ -1018,7 +1035,14 @@ if (chosenId) chooseItem(index, chosenId as string);
                           </label>
                           <label className="text-xs font-semibold text-navy/55">
                             <span className="sm:hidden">Unit price</span>
-                            <input type="number" min="0" step="0.01" value={line.unitPrice} onChange={(event) => setLine(index, { unitPrice: event.target.value })} className={inputClass} aria-label={`Unit price line ${index + 1}`} />
+                            <div className="relative">
+                              <input type="number" min="0" step="0.01" value={line.unitPrice} onChange={(event) => setLine(index, { unitPrice: event.target.value })} className={`${inputClass} pr-8`} aria-label={`Unit price line ${index + 1}`} />
+                              <PriceCalculator
+                                value={line.unitPrice}
+                                onApply={(value) => setLine(index, { unitPrice: value })}
+                                label={`unit price line ${index + 1}`}
+                              />
+                            </div>
                           </label>
                           <label className="text-xs font-semibold text-navy/55">
                             <span className="sm:hidden">Tax</span>
@@ -1043,6 +1067,11 @@ if (chosenId) chooseItem(index, chosenId as string);
 
               {preview ? (
                 <div className="rounded-xl bg-navy/5 p-4 text-sm">
+                  {draft.priceIncludesTax ? (
+                    <p className="mb-2 text-xs font-semibold text-brand">
+                      Prices include VAT, NHIL and GETFund. Tax is backed out of each line.
+                    </p>
+                  ) : null}
                   <p>Subtotal: {formatMoney(preview.subtotalMinor, draft.currency)}</p>
                   <p>VAT: {formatMoney(preview.vatMinor, draft.currency)} · NHIL: {formatMoney(preview.nhilMinor, draft.currency)} · GETFund: {formatMoney(preview.getfundMinor, draft.currency)}</p>
                   <p className="mt-1 font-black text-navy">Total: {formatMoney(preview.totalMinor, draft.currency)}</p>

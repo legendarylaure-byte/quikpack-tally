@@ -307,6 +307,7 @@ export function arApAging(
   payments: Payment[],
   vouchers: Voucher[],
   asOf: string,
+  includeZero = false,
 ): { customers: AgingRow[]; suppliers: AgingRow[] } {
   const asOfTime = new Date(asOf).getTime();
   const paidByInvoice = new Map<string, number>();
@@ -382,21 +383,34 @@ export function arApAging(
     rows.set(invoice.partyId, row);
   }
 
+  if (includeZero) {
+    for (const party of parties) {
+      const id = party.id ?? "";
+      const isCustomer = party.type === "customer" || party.type === "both";
+      if (isCustomer && !rows.has(id)) {
+        rows.set(id, {
+          partyId: id,
+          partyName: party.name,
+          type: "customer",
+          buckets: emptyBuckets(),
+        });
+      }
+    }
+  }
   const customers = Array.from(rows.values()).sort(
     (a, b) => b.buckets.totalMinor - a.buckets.totalMinor,
   );
-
   const suppliers: AgingRow[] = [];
   for (const party of parties.filter((p) => p.type === "supplier" || p.type === "both")) {
     // Supplier balances come from purchase/credit-note vouchers; payments reduce them.
     const owing = supplierBalanceForParty(vouchers, party.id ?? "") -
       (paidByParty.get(party.id ?? "") ?? 0);
-    if (owing <= 0) {
+    if (owing <= 0 && !includeZero) {
       continue;
     }
     const buckets = emptyBuckets();
-    buckets.currentMinor = owing;
-    buckets.totalMinor = owing;
+    buckets.currentMinor = Math.max(0, owing);
+    buckets.totalMinor = Math.max(0, owing);
     suppliers.push({
       partyId: party.id ?? "",
       partyName: party.name,
@@ -404,8 +418,46 @@ export function arApAging(
       buckets,
     });
   }
+  suppliers.sort((a, b) => b.buckets.totalMinor - a.buckets.totalMinor);
 
   return { customers, suppliers };
+}
+
+export interface PartyBalanceRow {
+  partyId: string;
+  partyName: string;
+  type: "customer" | "supplier";
+  balanceMinor: number;
+}
+
+export function partyBalances(
+  parties: Party[],
+  invoices: Invoice[],
+  payments: Payment[],
+  vouchers: Voucher[],
+  asOf: string,
+  includeZero = false,
+): PartyBalanceRow[] {
+  const aging = arApAging(parties, invoices, payments, vouchers, asOf, includeZero);
+  return [
+    ...aging.customers.map((row) => ({
+      partyId: row.partyId,
+      partyName: row.partyName,
+      type: "customer" as const,
+      balanceMinor: row.buckets.totalMinor,
+    })),
+    ...aging.suppliers.map((row) => ({
+      partyId: row.partyId,
+      partyName: row.partyName,
+      type: "supplier" as const,
+      balanceMinor: row.buckets.totalMinor,
+    })),
+  ].sort(
+    (a, b) =>
+      a.type.localeCompare(b.type) ||
+      b.balanceMinor - a.balanceMinor ||
+      a.partyName.localeCompare(b.partyName),
+  );
 }
 
 function supplierBalanceForParty(vouchers: Voucher[], partyId: string): number {

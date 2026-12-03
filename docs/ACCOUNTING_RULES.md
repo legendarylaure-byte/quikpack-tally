@@ -39,6 +39,9 @@
 - AR (Accounts Receivable) computed from Sales invoices minus receipts
 - AP (Accounts Payable) computed from Purchase vouchers minus payments
 - Per-party ledger available via Reports > Party ledger
+- Ledger opens on a Sundry Debtors / Sundry Creditors balance list (as-of date); choose a party or account for its running ledger
+- "Include zero balances" lists parties with nothing outstanding; it is off by default
+- Party balances are also available as the "Party balances" report and in AR/AP Aging
 
 ### 8. Stock Valuation
 - Stock value computed using FIFO or Weighted Average
@@ -116,6 +119,7 @@
    - Manual stock adjustment (type "out")
 
 3. **Stock valuation** uses the configured method (FIFO or Weighted Average)
+4. **Stock card** explains an item's movement: opening + purchases in − sales out ± returns and adjustments = closing, in quantity and value at recorded cost. The movement reference prefix decides the type (PV purchase, SV sale, CN credit note, DN debit note; anything else is an adjustment).
 
 4. **Reorder alerts** trigger when quantity ≤ reorder level
 

@@ -24,6 +24,7 @@ import {
   cashBook,
   cashflowLite,
   dayBook,
+  partyBalances,
   partyLedger,
   profitAndLoss,
   stockMovementReport,
@@ -39,6 +40,7 @@ const REPORTS = [
   "balance-sheet",
   "vat",
   "ar-ap",
+  "party-balances",
   "stock",
   "cashflow",
   "cash-book",
@@ -130,6 +132,17 @@ export async function GET(request: Request, context: Context) {
           snapshotPayments,
           snapshotVouchers,
           asOf,
+          filters.includeZero === true,
+        );
+        break;
+      case "party-balances":
+        data = partyBalances(
+          parties,
+          snapshotInvoices,
+          snapshotPayments,
+          snapshotVouchers,
+          asOf,
+          filters.includeZero === true,
         );
         break;
       case "stock":
@@ -145,12 +158,21 @@ export async function GET(request: Request, context: Context) {
         const partyId = filters.partyId ?? "";
         data = partyId
           ? partyLedger(filteredVouchers, parties, partyId)
-          : accountLedger(
-              filteredVouchers,
-              accounts,
-              filters.accountId,
-              parties,
-            );
+          : filters.accountId
+            ? accountLedger(
+                filteredVouchers,
+                accounts,
+                filters.accountId,
+                parties,
+              )
+            : partyBalances(
+                parties,
+                snapshotInvoices,
+                snapshotPayments,
+                snapshotVouchers,
+                asOf,
+                filters.includeZero === true,
+              );
         break;
       }
       case "day-book":

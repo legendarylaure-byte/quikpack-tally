@@ -100,3 +100,38 @@ export function filterAgingRows(rows: JsonRecord[], options: AgingViewOptions): 
     return true;
   });
 }
+
+export interface AgingReportOptions extends AgingViewOptions {
+  query?: string;
+  minMinor?: number;
+  maxMinor?: number;
+}
+
+export function filterAgingReport(value: unknown, options: AgingReportOptions): unknown {
+  if (!isRecord(value)) {
+    return value;
+  }
+  const next: JsonRecord = { ...value };
+  const query = options.query;
+  for (const section of ["customers", "suppliers"]) {
+    if (!Array.isArray(next[section])) {
+      continue;
+    }
+    let rows = filterAgingRows(next[section] as JsonRecord[], options);
+    if (query) {
+      rows = rows.filter((row) => matchesSmartSearch(row, query));
+    }
+    if (options.minMinor !== undefined || options.maxMinor !== undefined) {
+      rows = rows.filter((row) => {
+        const buckets = isRecord(row.buckets) ? row.buckets : {};
+        const amount = Number(buckets.totalMinor ?? row.balanceMinor ?? 0);
+        return (
+          (options.minMinor === undefined || amount >= options.minMinor) &&
+          (options.maxMinor === undefined || amount <= options.maxMinor)
+        );
+      });
+    }
+    next[section] = rows;
+  }
+  return next;
+}

@@ -186,6 +186,7 @@ export interface Invoice {
   getfundMinor: number;
   totalTaxMinor: number;
   totalMinor: number;
+  priceIncludesTax?: boolean;
   amountPaidMinor: number;
   creditedMinor?: number;
   status: "draft" | "sent" | "paid" | "void";

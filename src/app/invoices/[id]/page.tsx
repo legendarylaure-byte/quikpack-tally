@@ -148,6 +148,9 @@ function InvoicePreview() {
         </table>
 
         <div className="mt-6 ml-auto max-w-xs space-y-1 text-sm">
+          {invoice.priceIncludesTax ? (
+            <p className="text-right text-xs italic text-navy/55">Unit prices include VAT, NHIL and GETFund.</p>
+          ) : null}
           <div className="flex justify-between text-navy/70"><span>Subtotal</span><span>{formatMoney(invoice.subtotalMinor, currency)}</span></div>
           <div className="flex justify-between text-navy/70"><span>VAT</span><span>{formatMoney(invoice.vatMinor, currency)}</span></div>
           <div className="flex justify-between text-navy/70"><span>NHIL</span><span>{formatMoney(invoice.nhilMinor, currency)}</span></div>

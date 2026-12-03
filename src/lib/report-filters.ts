@@ -11,6 +11,7 @@ export interface ReportFilters {
   query?: string;
   minMinor?: number;
   maxMinor?: number;
+  includeZero?: boolean;
 }
 
 const MAX_FILTER_LENGTH = 120;
@@ -44,6 +45,7 @@ export function parseReportFilters(params: URLSearchParams): ReportFilters {
     ...(cleanText(params.get("q")) ? { query: cleanText(params.get("q")) } : {}),
     ...(cleanAmount(params.get("minAmount")) ? { minMinor: cleanAmount(params.get("minAmount")) } : {}),
     ...(cleanAmount(params.get("maxAmount")) ? { maxMinor: cleanAmount(params.get("maxAmount")) } : {}),
+    ...(params.get("includeZero") === "1" ? { includeZero: true } : {}),
   };
 }
 

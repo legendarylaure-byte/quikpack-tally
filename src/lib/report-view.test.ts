@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { filterAgingRows, filterBalanceSheet } from "./report-view";
+import { filterAgingReport, filterAgingRows, filterBalanceSheet } from "./report-view";
 
 const balanceSheet = {
   assets: [
@@ -58,4 +58,22 @@ test("aging filters apply party type, bucket and overdue together", () => {
     [rows[0]],
   );
   assert.deepEqual(filterAgingRows(rows, { onlyOverdue: true }), [rows[0], rows[2]]);
+});
+
+test("aging report search and type filters reach nested customer and supplier rows", () => {
+  const report = {
+    customers: [
+      { type: "customer", partyName: "Alpha Ltd", buckets: { currentMinor: 100, totalMinor: 100 } },
+      { type: "customer", partyName: "Beta Ltd", buckets: { currentMinor: 50, totalMinor: 50 } },
+    ],
+    suppliers: [
+      { type: "supplier", partyName: "Gamma Supplies", buckets: { currentMinor: 200, totalMinor: 200 } },
+    ],
+  };
+  const searched = filterAgingReport(report, { query: "alpha" }) as typeof report;
+  assert.deepEqual(searched.customers.map((row) => row.partyName), ["Alpha Ltd"]);
+  assert.deepEqual(searched.suppliers, []);
+  const typed = filterAgingReport(report, { partyType: "supplier" }) as typeof report;
+  assert.deepEqual(typed.customers, []);
+  assert.deepEqual(typed.suppliers.map((row) => row.partyName), ["Gamma Supplies"]);
 });

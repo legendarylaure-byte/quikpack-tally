@@ -175,6 +175,13 @@ export async function GET(request: Request, context: Context) {
       y += bold ? 9 : 6;
     }
 
+    if (invoice.priceIncludesTax) {
+      y += 3;
+      doc.setFont("helvetica", "italic");
+      doc.setFontSize(8);
+      doc.text("Unit prices include VAT, NHIL and GETFund.", MARGIN, y);
+    }
+
     if (invoice.notes) {
       y += 4;
       doc.setFont("helvetica", "normal");
