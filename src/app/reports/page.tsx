@@ -7,6 +7,7 @@ import { AuthGuard } from "@/components/auth-guard";
 import { useAuth } from "@/components/auth-provider";
 import { FeatureGuard } from "@/components/feature-guard";
 import { HighlightedText } from "@/components/highlighted-text";
+import { InfoTooltip } from "@/components/info-tooltip";
 import { SignOutButton } from "@/components/sign-out-button";
 import { apiFetch, todayIso } from "@/lib/api-client";
 import {
@@ -584,7 +585,10 @@ function ReportsContent() {
           </label>
           {usesAsOf ? (
             <label className="text-sm font-semibold text-navy">
-              As of date
+              <span className="inline-flex items-center gap-1">
+                As of date
+                <InfoTooltip text="Shows balances as they stand on this date. Use it for debtor/creditor snapshots and aging." label="As of date explanation" />
+              </span>
               <input
                 type="date"
                 value={asOf}
@@ -700,7 +704,10 @@ function ReportsContent() {
                 onChange={(event) => setIncludeZero(event.target.checked)}
                 className="size-4 accent-brand"
               />
-              Include zero balances
+              <span className="inline-flex items-center gap-1">
+                Include zero balances
+                <InfoTooltip text="Shows parties with no outstanding balance. Off by default to keep the list short." label="Include zero balances explanation" />
+              </span>
             </label>
           ) : null}
           {type === "ar-ap" || type === "party-balances" || isLedgerBalances ? (

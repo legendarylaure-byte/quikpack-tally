@@ -9,6 +9,7 @@ import { FeatureGuard } from "@/components/feature-guard";
 import { PartyPicker } from "@/components/party-picker";
 import { filterSmartSearch } from "@/lib/smart-search";
 import { ItemPicker } from "@/components/item-picker";
+import { InfoTooltip } from "@/components/info-tooltip";
 import { PriceCalculator } from "@/components/price-calculator";
 import { SignOutButton } from "@/components/sign-out-button";
 import { TableAction } from "@/components/table-action";
@@ -778,7 +779,10 @@ function InvoicesContent() {
                   <p aria-live="polite" className="mt-1 text-xs text-navy/55">{rateInfo}</p>
                 </div>
                 <label className="text-sm font-semibold text-navy">
-                  Price mode
+                  <span className="inline-flex items-center gap-1">
+                    Price mode
+                    <InfoTooltip text="Tax exclusive adds VAT/NHIL/GETFund on top. Tax inclusive means the unit price already includes those taxes and they will be backed out." label="Price mode explanation" />
+                  </span>
                   <select
                     value={draft.priceIncludesTax ? "inclusive" : "exclusive"}
                     onChange={(event) =>

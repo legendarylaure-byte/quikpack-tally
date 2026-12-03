@@ -7,6 +7,7 @@ import { AuthGuard } from "@/components/auth-guard";
 import { FeatureGuard } from "@/components/feature-guard";
 import { PartyPicker } from "@/components/party-picker";
 import { ItemPicker } from "@/components/item-picker";
+import { InfoTooltip } from "@/components/info-tooltip";
 import { PriceCalculator } from "@/components/price-calculator";
 import { SignOutButton } from "@/components/sign-out-button";
 import { TableAction } from "@/components/table-action";
@@ -710,7 +711,10 @@ function PurchasesContent() {
                 />
               </label>
               <label className="text-sm font-semibold text-navy">
-                Price mode
+                <span className="inline-flex items-center gap-1">
+                  Price mode
+                  <InfoTooltip text="Tax exclusive adds VAT/NHIL/GETFund on top. Tax inclusive means the unit cost already includes those taxes and they will be backed out." label="Price mode explanation" />
+                </span>
                 <select
                   value={priceIncludesTax ? "inclusive" : "exclusive"}
                   onChange={(event) => setPriceIncludesTax(event.target.value === "inclusive")}

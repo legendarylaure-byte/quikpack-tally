@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { AppShell } from "@/components/app-shell";
 import { AuthGuard } from "@/components/auth-guard";
@@ -12,6 +13,7 @@ import { getErrorMessage } from "@/lib/errors";
 import { formatMoney, moneyInput, parseMoney } from "@/lib/money";
 import { historyCSV, runningBalancePerRow, stockCardSummary, movementSource } from "@/lib/inventory-history";
 import { filterSmartSearch, matchesSmartSearch } from "@/lib/smart-search";
+import { InfoTooltip } from "@/components/info-tooltip";
 import { SearchableSelect } from "@/components/searchable-select";
 
 type Row = Record<string, unknown> & { id: string };
@@ -44,6 +46,7 @@ function InventoryContent() {
   const [historyToDate, setHistoryToDate] = useState("");
   const [stockSearch, setStockSearch] = useState("");
   const [movementSearch, setMovementSearch] = useState("");
+  const [detailItemId, setDetailItemId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!user) {
@@ -138,6 +141,19 @@ function InventoryContent() {
     setHistoryFromDate("");
     setHistoryToDate("");
   };
+
+  useEffect(() => {
+    if (!detailItemId) {
+      return;
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setDetailItemId(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [detailItemId]);
 
   const historyRowsBySearch = (rows: Row[]) =>
     historyQuery
@@ -304,15 +320,21 @@ function InventoryContent() {
               <span>No stock recorded yet. Add a stock-in movement to begin.</span>
             </div>
           ) : (
-            <table className="w-full min-w-[680px] text-left text-sm">
+            <table className="w-full min-w-[820px] text-left text-sm">
               <thead className="sticky top-0 z-10 bg-white">
                 <tr className="border-b border-navy/10 text-xs uppercase text-navy/50">
                   <th className="px-3 py-2">Item</th>
                   <th className="px-3 py-2">Location</th>
                   <th className="px-3 py-2">In</th>
                   <th className="px-3 py-2">Out</th>
+                  <th className="px-3 py-2">Type</th>
                   <th className="px-3 py-2">Quantity</th>
-                  <th className="px-3 py-2">Reorder at</th>
+                  <th className="px-3 py-2">
+                    <span className="inline-flex items-center gap-1">
+                      Reorder at
+                      <InfoTooltip text="When on-hand quantity falls to or below this level, the item is flagged as low stock so you can reorder in time." label="Reorder at explanation" />
+                    </span>
+                  </th>
                   <th className="px-3 py-2">Unit cost</th>
                   <th className="px-3 py-2">Status</th>
                   <th className="px-3 py-2">History</th>
@@ -322,13 +344,34 @@ function InventoryContent() {
                 {filteredStock.map((row) => {
                   const isLow = Number(row.quantity ?? 0) <= reorderFor(row);
                   const totals = stockTotals(row);
+                  const flowType =
+                    totals.inQty === 0 && totals.outQty === 0
+                      ? "No movement"
+                      : totals.inQty > totals.outQty
+                        ? "Mostly in"
+                        : totals.outQty > totals.inQty
+                          ? "Mostly out"
+                          : "Balanced";
                   return (
                     <tr key={row.id} className="border-b border-navy/5 last:border-0">
-                      <td className="px-3 py-3 font-semibold text-navy">{itemName(row.itemId)}</td>
+                      <td className="px-3 py-3 font-semibold text-navy">
+                        <button type="button" onClick={() => setDetailItemId(String(row.itemId ?? ""))} className="text-left hover:text-brand hover:underline">
+                          {itemName(row.itemId)}
+                        </button>
+                      </td>
                       <td className="px-3 py-3 text-navy/70">{String(row.location ?? "")}</td>
                       <td className="px-3 py-3 text-navy/70">{totals.inQty}</td>
                       <td className="px-3 py-3 text-navy/70">{totals.outQty}</td>
-                      <td className="px-3 py-3 text-navy/70">{Number(row.quantity ?? 0)}</td>
+                      <td className="px-3 py-3">
+                        <span className="rounded-full bg-navy/5 px-2 py-1 text-[11px] font-bold text-navy/65">
+                          {flowType}
+                        </span>
+                      </td>
+                      <td className="px-3 py-3 text-navy/70">
+                        <button type="button" onClick={() => setDetailItemId(String(row.itemId ?? ""))} className="font-semibold hover:text-brand hover:underline">
+                          {Number(row.quantity ?? 0)}
+                        </button>
+                      </td>
                       <td className="px-3 py-3 text-navy/70">{reorderFor(row)}</td>
                       <td className="px-3 py-3 text-navy/70">{formatMoney(Number(row.unitCostMinor ?? 0))}</td>
                       <td className="px-3 py-3">
@@ -460,25 +503,58 @@ function InventoryContent() {
           </div>
         </div>
 
-        <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
           {[
-            ["Opening", summary.opening],
-            ["Purchases", summary.purchase],
-            ["Sales", summary.sale],
-            ["Closing", summary.closing],
-          ].map(([label, value]) => {
-            const totals = value as { quantity: number; valueMinor: number };
-            return (
-              <div key={label as string} className={`rounded-xl p-3 ${label === "Closing" ? "bg-brand/10" : "bg-navy/5"}`}>
-                <p className="text-xs font-semibold uppercase text-navy/50">{label as string}</p>
-                <p className="text-lg font-black text-navy">{totals.quantity}</p>
-                <p className="text-xs text-navy/60">{formatMoney(totals.valueMinor)}</p>
-              </div>
-            );
-          })}
+            {
+              label: "Opening",
+              value: summary.opening,
+              tip: "On-hand quantity and value at the start of the selected date range, or from the first movement if no start date is set.",
+            },
+            {
+              label: "Purchases In",
+              value: summary.purchase,
+              tip: "Total quantity and value received through purchase vouchers (PV) in the selected range.",
+            },
+            {
+              label: "Sales Out",
+              value: summary.sale,
+              tip: "Total quantity and value sent through sales vouchers (SV) in the selected range. Sales out are shown as negative movement.",
+            },
+            {
+              label: "Adjustments ±",
+              value: {
+                quantity:
+                  summary.creditNote.quantity +
+                  summary.debitNote.quantity +
+                  summary.adjustment.quantity,
+                valueMinor:
+                  summary.creditNote.valueMinor +
+                  summary.debitNote.valueMinor +
+                  summary.adjustment.valueMinor,
+              },
+              tip: "Net of credit notes (CN, stock in), debit notes (DN, stock out), and manual adjustments in the selected range.",
+            },
+            {
+              label: "Closing",
+              value: summary.closing,
+              tip: "Opening + Purchases In + Sales Out + Adjustments ± = Closing. Values are at recorded cost.",
+            },
+          ].map((tile) => (
+            <div
+              key={tile.label}
+              className={`rounded-xl p-3 ${tile.label === "Closing" ? "bg-brand/10" : "bg-navy/5"}`}
+            >
+              <p className="flex items-center gap-1 text-xs font-semibold uppercase text-navy/50">
+                {tile.label}
+                <InfoTooltip text={tile.tip} label={`${tile.label} explanation`} />
+              </p>
+              <p className="text-lg font-black text-navy">{tile.value.quantity}</p>
+              <p className="text-xs text-navy/60">{formatMoney(tile.value.valueMinor)}</p>
+            </div>
+          ))}
         </div>
         <p className="mt-2 text-xs text-navy/50">
-          Returns: credit notes {summary.creditNote.quantity} in, debit notes {summary.debitNote.quantity} out · adjustments {summary.adjustment.quantity}. Values are at recorded cost.
+          Returns: credit notes {summary.creditNote.quantity} in, debit notes {summary.debitNote.quantity} out · manual adjustments {summary.adjustment.quantity}. Values are at recorded cost.
         </p>
 
         {filteredMovements.length > 0 ? (
@@ -502,12 +578,21 @@ function InventoryContent() {
                   return (
                     <tr key={row.id} className="border-b border-navy/5 last:border-0">
                       <td className="px-3 py-3 text-navy/70">{String(row.date ?? "")}</td>
-                      <td className="px-3 py-3 text-navy/70">{itemName(row.itemId)} · {String(row.location ?? "")}</td>
+                      <td className="px-3 py-3 text-navy/70">
+                        <button type="button" onClick={() => setDetailItemId(String(row.itemId ?? ""))} className="text-left hover:text-brand hover:underline">
+                          {itemName(row.itemId)}
+                        </button>
+                        <span className="text-navy/45"> · {String(row.location ?? "")}</span>
+                      </td>
                       <td className="px-3 py-3 text-navy/70">{movementSource(row.reference)}</td>
                       <td className="px-3 py-3 text-navy/70">{row.direction === "in" ? Number(row.quantity ?? 0) : ""}</td>
                       <td className="px-3 py-3 text-navy/70">{row.direction === "out" ? Number(row.quantity ?? 0) : ""}</td>
                       <td className="px-3 py-3 font-semibold text-navy">
-                        {historyItemId && balance ? `${balance.quantity} · ${formatMoney(balance.valueMinor)}` : "—"}
+                        {historyItemId && balance ? (
+                          <button type="button" onClick={() => setDetailItemId(String(row.itemId ?? ""))} className="hover:text-brand hover:underline">
+                            {balance.quantity} · {formatMoney(balance.valueMinor)}
+                          </button>
+                        ) : "—"}
                       </td>
                       <td className="px-3 py-3 text-navy/70">{moneyInput(Number(row.unitCostMinor ?? 0))}</td>
                       <td className="px-3 py-3 text-navy/70">{String(row.reference ?? "")}</td>
@@ -570,6 +655,90 @@ function InventoryContent() {
         </button>
       </section>
       )}
+
+      {detailItemId ? (() => {
+        const detailItem = items.find((item) => item.id === detailItemId);
+        const detailStock = stock.filter((row) => row.itemId === detailItemId);
+        const detailMovements = movements
+          .filter((row) => row.itemId === detailItemId)
+          .sort((a, b) => String(b.date ?? "").localeCompare(String(a.date ?? "")));
+        const lastMovement = detailMovements[0];
+        const onHandQty = detailStock.reduce((sum, row) => sum + Number(row.quantity ?? 0), 0);
+        const onHandValue = detailStock.reduce(
+          (sum, row) => sum + Number(row.quantity ?? 0) * Number(row.unitCostMinor ?? 0),
+          0,
+        );
+        const reorder = Number(detailItem?.reorderLevel ?? 0);
+        return (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-navy/30 p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Item details"
+            onClick={() => setDetailItemId(null)}
+          >
+            <div
+              className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wide text-navy/45">Item details</p>
+                  <h3 className="text-lg font-black text-navy">{String(detailItem?.name ?? detailItemId)}</h3>
+                  <p className="text-xs text-navy/55">SKU {String(detailItem?.sku ?? "—")} · {String(detailItem?.unit ?? "unit")}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setDetailItemId(null)}
+                  className="rounded-lg px-2 py-1 text-sm font-bold text-navy/50 hover:bg-navy/5"
+                >
+                  Close
+                </button>
+              </div>
+              <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
+                <div className="rounded-xl bg-navy/5 p-3">
+                  <dt className="text-xs font-semibold uppercase text-navy/45">On hand</dt>
+                  <dd className="font-black text-navy">{onHandQty}</dd>
+                  <dd className="text-xs text-navy/55">{formatMoney(onHandValue)}</dd>
+                </div>
+                <div className="rounded-xl bg-navy/5 p-3">
+                  <dt className="text-xs font-semibold uppercase text-navy/45">Reorder at</dt>
+                  <dd className="font-black text-navy">{reorder}</dd>
+                  <dd className={`text-xs font-semibold ${onHandQty <= reorder ? "text-error" : "text-brand"}`}>
+                    {onHandQty <= reorder ? "Low stock" : "OK"}
+                  </dd>
+                </div>
+                <div className="rounded-xl bg-navy/5 p-3 col-span-2">
+                  <dt className="text-xs font-semibold uppercase text-navy/45">Last movement</dt>
+                  <dd className="font-semibold text-navy">
+                    {lastMovement
+                      ? `${String(lastMovement.date ?? "")} · ${movementSource(lastMovement.reference)} · ${lastMovement.direction === "in" ? "+" : "-"}${Number(lastMovement.quantity ?? 0)}`
+                      : "No movements yet"}
+                  </dd>
+                </div>
+              </dl>
+              <div className="mt-4 flex gap-2">
+                <Link
+                  href="/purchases"
+                  className="brand-gradient rounded-xl px-4 py-2 text-sm font-bold text-white"
+                >
+                  Create purchase
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => {
+                    openHistory(detailItemId, "");
+                    setDetailItemId(null);
+                  }}
+                  className="rounded-xl border border-navy/15 px-4 py-2 text-sm font-bold text-navy"
+                >
+                  View history
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })() : null}
     </AppShell>
   );
 }

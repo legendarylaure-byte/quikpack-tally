@@ -101,7 +101,7 @@ export function PriceCalculator({
   }
 
   return (
-    <div className="relative">
+    <>
       <button
         type="button"
         onClick={() => {
@@ -112,9 +112,12 @@ export function PriceCalculator({
         }}
         aria-label={`Open calculator for ${label}`}
         aria-expanded={open}
-        className="absolute right-1 top-1/2 -translate-y-1/2 rounded-md bg-navy/5 px-1.5 py-1 text-[11px] font-black text-navy/60 hover:bg-brand/15 hover:text-brand"
+        className="absolute right-1.5 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md bg-navy/5 text-navy/55 hover:bg-brand/15 hover:text-brand"
       >
-        =
+        <svg aria-hidden="true" viewBox="0 0 20 20" className="h-4 w-4 fill-none stroke-current" strokeWidth="1.8" strokeLinecap="round">
+          <rect x="4" y="2.5" width="12" height="15" rx="2.5" />
+          <path d="M7 6.5h6M7 10h.01M10 10h.01M13 10h.01M7 13h.01M10 13h.01M13 13v0" />
+        </svg>
       </button>
       {open ? (
         <div className="absolute right-0 top-full z-30 mt-1 w-60 rounded-2xl border border-navy/15 bg-white p-3 shadow-xl">
@@ -211,6 +214,6 @@ export function PriceCalculator({
           <p className="mt-1 text-center text-[10px] text-navy/45">Press Enter to apply</p>
         </div>
       ) : null}
-    </div>
+    </>
   );
 }
