@@ -91,7 +91,12 @@ export async function GET(request: Request, context: Context) {
     );
     y += Math.max(18, billLines.length * 4 + 10);
 
-    const columns = buildInvoicePdfColumns(width, invoice.currency, MARGIN);
+    const columns = buildInvoicePdfColumns(
+      width,
+      invoice.currency,
+      MARGIN,
+      invoice.priceIncludesTax === true,
+    );
     const descriptionColumn = columns[0];
     doc.setFillColor(245, 245, 245);
     doc.rect(MARGIN, y, width - MARGIN * 2, 8, "F");

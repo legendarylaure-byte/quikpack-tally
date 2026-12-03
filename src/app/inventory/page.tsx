@@ -12,7 +12,6 @@ import { getErrorMessage } from "@/lib/errors";
 import { formatMoney, moneyInput, parseMoney } from "@/lib/money";
 import { historyCSV, runningBalancePerRow, stockCardSummary, movementSource } from "@/lib/inventory-history";
 import { filterSmartSearch, matchesSmartSearch } from "@/lib/smart-search";
-import { HighlightedText } from "@/components/highlighted-text";
 import { SearchableSelect } from "@/components/searchable-select";
 
 type Row = Record<string, unknown> & { id: string };
@@ -32,7 +31,7 @@ function InventoryContent() {
   const [direction, setDirection] = useState<"in" | "out">("in");
   const [quantity, setQuantity] = useState("");
   const [unitCost, setUnitCost] = useState("0");
-  const [date, setDate] = useState(todayIso());
+  const [date] = useState(todayIso());
   const [reference, setReference] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -60,13 +59,13 @@ function InventoryContent() {
       setStock(stockData.items);
       setMovements(movementData.items);
       setItems(itemData.items);
-      if (!itemId && itemData.items[0]) {
-        setItemId(String(itemData.items[0].id));
-      }
+      setItemId((current) =>
+        current || (itemData.items[0] ? String(itemData.items[0].id) : ""),
+      );
     } catch (loadError) {
       setError(getErrorMessage(loadError));
     }
-  }, [user, itemId]);
+  }, [user]);
 
   useEffect(() => {
     void Promise.resolve().then(() => load());
@@ -551,11 +550,15 @@ function InventoryContent() {
                   a.click();
                   URL.revokeObjectURL(url);
                 }}
+                title="Selected item, all dates and locations"
                 className="rounded-xl border border-navy/15 px-4 py-2 text-sm font-bold text-navy"
               >
-                Download All CSV
+                Download all history
               </button>
             </div>
+            <p className="mt-2 text-xs text-navy/50">
+              Filtered CSV follows the date and location above; all history ignores them.
+            </p>
           </div>
         ) : null}
 

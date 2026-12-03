@@ -57,6 +57,9 @@ interface CacheEntry {
 }
 
 const readCache = new Map<string, CacheEntry>();
+// Keep the most recent successful list read per query so a transient read
+// failure shows real records instead of bundled fixtures hiding new writes.
+const lastGoodList = new Map<string, StoredRecord[]>();
 const MASTER_COLLECTIONS = new Set<DataCollection>([
   "accounts",
   "parties",
@@ -150,8 +153,11 @@ export async function listDocs(
   name: DataCollection,
   options?: { orderBy?: string; direction?: "asc" | "desc"; limit?: number },
 ): Promise<StoredRecord[]> {
+  const cacheKey = `list:${name}:${JSON.stringify(options ?? {})}`;
+  const fallback = () =>
+    lastGoodList.get(cacheKey) ?? fallbackList(name, options);
   if (skipFirestoreReads() && canUseFallback(name)) {
-    return fallbackList(name, options);
+    return [...fallback()];
   }
   let query = collectionRef(name) as ReturnType<typeof collectionRef>;
   if (options?.orderBy) {
@@ -161,19 +167,21 @@ export async function listDocs(
     query = query.limit(options.limit) as typeof query;
   }
   return cachedRead(
-    `list:${name}:${JSON.stringify(options ?? {})}`,
+    cacheKey,
     name,
     async () => {
       try {
         const snapshot = await withFirestoreReadTimeout(query.get());
-        return snapshot.docs
+        const rows = snapshot.docs
           .filter((doc) => doc.data().deleted !== true)
           .map((doc) => toRecord(doc));
+        lastGoodList.set(cacheKey, rows);
+        return rows;
       } catch (error) {
         if (!canUseFallback(name, error)) {
           throw error;
         }
-        return fallbackList(name, options);
+        return [...fallback()];
       }
     },
   );

@@ -7,7 +7,6 @@ import { AuthGuard } from "@/components/auth-guard";
 import { useAuth } from "@/components/auth-provider";
 import { FeatureGuard } from "@/components/feature-guard";
 import { PartyPicker } from "@/components/party-picker";
-import { HighlightedText } from "@/components/highlighted-text";
 import { filterSmartSearch } from "@/lib/smart-search";
 import { ItemPicker } from "@/components/item-picker";
 import { PriceCalculator } from "@/components/price-calculator";
@@ -1033,17 +1032,18 @@ if (chosenId) chooseItem(index, chosenId as string);
                             <span className="sm:hidden">Quantity</span>
                             <input type="number" min="0.01" step="0.01" value={line.quantity} onChange={(event) => setLine(index, { quantity: event.target.value })} className={inputClass} aria-label={`Quantity line ${index + 1}`} />
                           </label>
-                          <label className="text-xs font-semibold text-navy/55">
+                          <div className="text-xs font-semibold text-navy/55">
                             <span className="sm:hidden">Unit price</span>
                             <div className="relative">
                               <input type="number" min="0" step="0.01" value={line.unitPrice} onChange={(event) => setLine(index, { unitPrice: event.target.value })} className={`${inputClass} pr-8`} aria-label={`Unit price line ${index + 1}`} />
                               <PriceCalculator
                                 value={line.unitPrice}
+                                quantity={line.quantity}
                                 onApply={(value) => setLine(index, { unitPrice: value })}
                                 label={`unit price line ${index + 1}`}
                               />
                             </div>
-                          </label>
+                          </div>
                           <label className="text-xs font-semibold text-navy/55">
                             <span className="sm:hidden">Tax</span>
                             <select value={line.taxCategory} onChange={(event) => setLine(index, { taxCategory: event.target.value as TaxCategory })} className={inputClass} aria-label={`Tax line ${index + 1}`}>
@@ -1053,7 +1053,7 @@ if (chosenId) chooseItem(index, chosenId as string);
                             </select>
                           </label>
                           <div className="rounded-xl bg-navy/5 px-3 py-2 text-right text-sm">
-                            <span className="block text-[10px] font-bold uppercase tracking-wide text-navy/45 sm:hidden">Line total</span>
+                            <span className="block text-[10px] font-bold uppercase tracking-wide text-navy/45 sm:hidden">{draft.priceIncludesTax ? "Line total (incl. tax)" : "Line total"}</span>
                             <strong className="block text-navy">{calculated ? formatMoney(calculated.lineTotalMinor, draft.currency) : "—"}</strong>
                             <span className="block text-[10px] text-navy/45">Tax {calculated ? formatMoney(lineTaxMinor, draft.currency) : "—"}</span>
                           </div>
@@ -1072,7 +1072,7 @@ if (chosenId) chooseItem(index, chosenId as string);
                       Prices include VAT, NHIL and GETFund. Tax is backed out of each line.
                     </p>
                   ) : null}
-                  <p>Subtotal: {formatMoney(preview.subtotalMinor, draft.currency)}</p>
+                  <p>{draft.priceIncludesTax ? "Subtotal (excl. tax)" : "Subtotal"}: {formatMoney(preview.subtotalMinor, draft.currency)}</p>
                   <p>VAT: {formatMoney(preview.vatMinor, draft.currency)} · NHIL: {formatMoney(preview.nhilMinor, draft.currency)} · GETFund: {formatMoney(preview.getfundMinor, draft.currency)}</p>
                   <p className="mt-1 font-black text-navy">Total: {formatMoney(preview.totalMinor, draft.currency)}</p>
                 </div>

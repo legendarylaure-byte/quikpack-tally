@@ -12,3 +12,8 @@ test("invoice PDF amount column stays inside the page", () => {
   assert.equal(amount.x + amount.width, pageWidth - margin);
   assert.ok((columns.find((column) => column.key === "description")?.width ?? 0) > 70);
 });
+
+test("invoice PDF marks the amount column when prices include tax", () => {
+  const columns = buildInvoicePdfColumns(210, "GHS", 14, true);
+  assert.equal(columns.find((column) => column.key === "amount")?.label, "Amount incl. tax");
+});

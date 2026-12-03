@@ -129,7 +129,9 @@ function InvoicePreview() {
               <th className="py-2">Description</th>
               <th className="py-2">Qty</th>
               <th className="py-2">Unit</th>
-              <th className="py-2 text-right">Amount</th>
+              <th className="py-2 text-right">
+                {invoice.priceIncludesTax ? "Amount (incl. tax)" : "Amount"}
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -151,7 +153,7 @@ function InvoicePreview() {
           {invoice.priceIncludesTax ? (
             <p className="text-right text-xs italic text-navy/55">Unit prices include VAT, NHIL and GETFund.</p>
           ) : null}
-          <div className="flex justify-between text-navy/70"><span>Subtotal</span><span>{formatMoney(invoice.subtotalMinor, currency)}</span></div>
+          <div className="flex justify-between text-navy/70"><span>{invoice.priceIncludesTax ? "Subtotal (excl. tax)" : "Subtotal"}</span><span>{formatMoney(invoice.subtotalMinor, currency)}</span></div>
           <div className="flex justify-between text-navy/70"><span>VAT</span><span>{formatMoney(invoice.vatMinor, currency)}</span></div>
           <div className="flex justify-between text-navy/70"><span>NHIL</span><span>{formatMoney(invoice.nhilMinor, currency)}</span></div>
           <div className="flex justify-between text-navy/70"><span>GETFund</span><span>{formatMoney(invoice.getfundMinor, currency)}</span></div>

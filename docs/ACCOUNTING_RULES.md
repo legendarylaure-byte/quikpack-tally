@@ -37,11 +37,18 @@
 
 ### 7. Party Balances
 - AR (Accounts Receivable) computed from Sales invoices minus receipts
-- AP (Accounts Payable) computed from Purchase vouchers minus payments
+- AP (Accounts Payable) computed from Purchase vouchers minus supplier payments
+- A party can be both customer and supplier; its receivable and payable stay separate. Customer receipts and credit notes never reduce a supplier payable.
 - Per-party ledger available via Reports > Party ledger
 - Ledger opens on a Sundry Debtors / Sundry Creditors balance list (as-of date); choose a party or account for its running ledger
-- "Include zero balances" lists parties with nothing outstanding; it is off by default
+- "Include zero balances" lists parties with nothing outstanding; it is off by default. A zero-balance "both" party appears once, not twice.
 - Party balances are also available as the "Party balances" report and in AR/AP Aging
+
+### 7a. Tax-Inclusive Pricing
+- Purchase and invoice entry can be **Tax exclusive** (tax added on top) or **Tax inclusive** (unit price already contains VAT, NHIL and GETFund)
+- Inclusive documents store `Subtotal (excl. tax) + Tax = Total`, and each line amount is the gross (tax-inclusive) amount
+- The invoice screen and PDF label the amount column "Amount (incl. tax)" when pricing is inclusive
+- Returns value stock at the item cost (stock record, then item purchase price); the tax-inclusive selling price is never used as cost
 
 ### 8. Stock Valuation
 - Stock value computed using FIFO or Weighted Average

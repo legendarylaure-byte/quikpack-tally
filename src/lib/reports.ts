@@ -311,7 +311,6 @@ export function arApAging(
 ): { customers: AgingRow[]; suppliers: AgingRow[] } {
   const asOfTime = new Date(asOf).getTime();
   const paidByInvoice = new Map<string, number>();
-  const paidByParty = new Map<string, number>();
   const creditedByInvoice = new Map<string, number>();
   for (const voucher of vouchers.filter(isActive)) {
     if (
@@ -334,12 +333,6 @@ export function arApAging(
       paidByInvoice.set(
         payment.invoiceId,
         (paidByInvoice.get(payment.invoiceId) ?? 0) + num(payment.amountMinor),
-      );
-    }
-    if (payment.partyId) {
-      paidByParty.set(
-        payment.partyId,
-        (paidByParty.get(payment.partyId) ?? 0) + num(payment.amountMinor),
       );
     }
   }
@@ -402,9 +395,10 @@ export function arApAging(
   );
   const suppliers: AgingRow[] = [];
   for (const party of parties.filter((p) => p.type === "supplier" || p.type === "both")) {
-    // Supplier balances come from purchase/credit-note vouchers; payments reduce them.
-    const owing = supplierBalanceForParty(vouchers, party.id ?? "") -
-      (paidByParty.get(party.id ?? "") ?? 0);
+    // Supplier balances come from purchase vouchers, purchase returns and
+    // supplier payment vouchers only. Customer receipts and credit notes never
+    // touch what we owe a supplier, even for a party marked "both".
+    const owing = supplierBalanceForParty(vouchers, party.id ?? "");
     if (owing <= 0 && !includeZero) {
       continue;
     }
@@ -439,7 +433,7 @@ export function partyBalances(
   includeZero = false,
 ): PartyBalanceRow[] {
   const aging = arApAging(parties, invoices, payments, vouchers, asOf, includeZero);
-  return [
+  const rows: PartyBalanceRow[] = [
     ...aging.customers.map((row) => ({
       partyId: row.partyId,
       partyName: row.partyName,
@@ -452,7 +446,22 @@ export function partyBalances(
       type: "supplier" as const,
       balanceMinor: row.buckets.totalMinor,
     })),
-  ].sort(
+  ];
+
+  // A party that is both customer and supplier can legitimately show two rows.
+  // Drop zero sides when the other side has a balance, and keep a single zero
+  // row only when the whole party is settled.
+  const byParty = new Map<string, PartyBalanceRow[]>();
+  for (const row of rows) {
+    byParty.set(row.partyId, [...(byParty.get(row.partyId) ?? []), row]);
+  }
+  const deduped: PartyBalanceRow[] = [];
+  for (const group of byParty.values()) {
+    const nonzero = group.filter((row) => row.balanceMinor !== 0);
+    deduped.push(...(nonzero.length > 0 ? nonzero : [group[0]]));
+  }
+
+  return deduped.sort(
     (a, b) =>
       a.type.localeCompare(b.type) ||
       b.balanceMinor - a.balanceMinor ||
@@ -466,18 +475,20 @@ function supplierBalanceForParty(vouchers: Voucher[], partyId: string): number {
     .filter((voucher) => voucher.partyId === partyId)
     .reduce((sum, voucher) => {
       const amount = num(voucher.baseAmountGhsMinor);
-      const purchaseReturn =
-        voucher.type === "debitNote" && voucher.sourceDocumentType === "purchase";
-      if (voucher.type === "purchase" || (voucher.type === "debitNote" && !purchaseReturn)) {
+      if (voucher.type === "purchase") {
         return sum + amount;
       }
+      if (voucher.type === "payment") {
+        return sum - amount;
+      }
       if (
-        voucher.type === "payment" ||
-        voucher.type === "creditNote" ||
-        purchaseReturn
+        voucher.type === "debitNote" &&
+        voucher.sourceDocumentType === "purchase"
       ) {
         return sum - amount;
       }
+      // Credit notes are sales returns and unlinked debit notes belong to the
+      // customer side; neither changes a supplier payable.
       return sum;
     }, 0);
 }

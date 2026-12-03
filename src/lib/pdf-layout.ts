@@ -10,6 +10,7 @@ export function buildInvoicePdfColumns(
   pageWidth: number,
   currency: string,
   margin = 14,
+  amountIncludesTax = false,
 ): PdfColumn[] {
   const usable = pageWidth - margin * 2;
   const amount = 34;
@@ -29,6 +30,12 @@ export function buildInvoicePdfColumns(
   x += unitPrice;
   columns.push({ key: "tax", label: "Tax", x, width: tax, align: "left" });
   x += tax;
-  columns.push({ key: "amount", label: `Amount (${currency})`, x, width: amount, align: "right" });
+  columns.push({
+    key: "amount",
+    label: amountIncludesTax ? "Amount incl. tax" : `Amount (${currency})`,
+    x,
+    width: amount,
+    align: "right",
+  });
   return columns;
 }

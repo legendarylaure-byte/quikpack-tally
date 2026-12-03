@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { findQuickAddDuplicate } from "./quick-add-duplicates";
-import { prepareSupplierQuickAdd } from "./invoice-quick-add";
 import type { PreparedInvoiceQuickAdd } from "./invoice-quick-add";
 
 const supplier = {

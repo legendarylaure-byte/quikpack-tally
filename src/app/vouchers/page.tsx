@@ -15,7 +15,6 @@ import { getErrorMessage } from "@/lib/errors";
 import { formatMoney, moneyInput, parseMoney } from "@/lib/money";
 import type { InventoryItemOption } from "@/lib/inventory-options";
 import { filterSmartSearch } from "@/lib/smart-search";
-import { HighlightedText } from "@/components/highlighted-text";
 import type { VoucherAccountOption, VoucherPartyOption } from "@/lib/voucher-options";
 
 const TYPE_LABELS: Record<VoucherType, string> = {

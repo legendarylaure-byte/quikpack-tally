@@ -9,6 +9,7 @@ import {
   invoiceOutstandingMinor,
   invoiceReturnableLines,
   purchaseReturnableLines,
+  returnStockCost,
   validateReturnSelection,
 } from "./returns";
 
@@ -202,4 +203,12 @@ test("credit notes offset the invoice in its own currency", () => {
     invoiceOutstandingMinor({ totalMinor: 11_450 }, [voucher], "inv-usd", 0),
     9160,
   );
+});
+
+test("return stock cost prefers stock, then item master, and never the sale price", () => {
+  const stock = new Map([["i-stock", 700]]);
+  const items = new Map([["i-item", 650]]);
+  assert.equal(returnStockCost("i-stock", stock, items), 700);
+  assert.equal(returnStockCost("i-item", stock, items), 650);
+  assert.equal(returnStockCost("i-missing", stock, items), 0);
 });

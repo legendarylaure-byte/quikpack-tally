@@ -31,6 +31,14 @@ test("filterSmartSearch returns all rows for an empty query", () => {
   );
 });
 
+test("item-code search ignores spacing and case in long names", () => {
+  const name = "RA 90 225X128MM 1X500PCS";
+  assert.equal(matchesSmartSearch(name, "RA 90 225X128MM 1X500PCS"), true);
+  assert.equal(matchesSmartSearch(name, "ra90 225x128 mm 1x500 pcs"), true);
+  assert.equal(matchesSmartSearch(name, "225X128"), true);
+  assert.equal(matchesSmartSearch(name, "ZZ 999"), false);
+});
+
 test("highlightSegments marks direct and compact matches", () => {
   const direct = highlightSegments("024 412 3456", "412");
   assert.equal(direct.filter((segment) => segment.match).map((segment) => segment.text).join(""), "412");

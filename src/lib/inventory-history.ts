@@ -1,7 +1,6 @@
 import type { StockMovement } from "./domain";
 import { csvCell } from "./csv";
 
-type Row = Record<string, unknown> & { id: string };
 type Movement = StockMovement & { date: string; reference: string };
 
 export function matchesItemHistory(itemId: string, query: string): boolean {

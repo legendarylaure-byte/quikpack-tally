@@ -377,6 +377,15 @@ export function buildPurchaseReturnVoucher(input: {
   };
 }
 
+export function returnStockCost(
+  itemId: string,
+  stockCostByItem: Map<string, number>,
+  itemCostByItem: Map<string, number>,
+): number {
+  // Never fall back to the sale price: on a tax-inclusive invoice it is gross.
+  return stockCostByItem.get(itemId) ?? itemCostByItem.get(itemId) ?? 0;
+}
+
 export function buildSalesReturnVoucher(input: {
   invoice: Invoice;
   accounts: Account[];

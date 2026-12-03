@@ -451,7 +451,13 @@ function PurchasesContent() {
       const result = await apiFetch<{
         id: string;
         created: boolean;
-        item: { id: string; name: string; purchasePriceMinor: number };
+        item: {
+          id: string;
+          name: string;
+          sku?: string;
+          purchasePriceMinor: number;
+          taxCategory?: TaxCategory;
+        };
       }>(token, "/api/purchases/quick-add", {
         method: "POST",
         body: JSON.stringify({
@@ -462,10 +468,16 @@ function PurchasesContent() {
           purchasePrice: itemQuickAdd.purchasePrice,
         }),
       });
-      const item = result.item ?? { id: result.id, name: itemQuickAdd.name, purchasePriceMinor: 0 };
+      const item: ItemOption = {
+        id: result.item?.id ?? result.id,
+        name: result.item?.name ?? itemQuickAdd.name,
+        sku: result.item?.sku ?? itemQuickAdd.sku.toUpperCase(),
+        purchasePriceMinor: result.item?.purchasePriceMinor ?? 0,
+        taxCategory: result.item?.taxCategory ?? "standard",
+      };
       setOptions((current) => ({
         ...current,
-        items: [...current.items.filter((entry) => entry.id !== item.id), item as any],
+        items: [...current.items.filter((entry) => entry.id !== item.id), item],
       }));
       if (itemQuickAdd.lineIndex !== undefined) {
         chooseItem(itemQuickAdd.lineIndex, item.id);
@@ -783,6 +795,7 @@ if (chosenId) chooseItem(index, chosenId as string);
                     />
                     <PriceCalculator
                       value={line.unitCost}
+                      quantity={line.quantity}
                       onApply={(value) => setLine(index, { unitCost: value })}
                       label={`unit cost ${index + 1}`}
                     />
@@ -856,7 +869,7 @@ if (chosenId) chooseItem(index, chosenId as string);
 
             <div className="rounded-xl bg-navy/5 p-4 text-sm text-navy/75">
               <p className="font-bold text-navy">Purchase invoice preview</p>
-              <p>Subtotal: {formatMoney(totals.subtotalMinor)}</p>
+              <p>{priceIncludesTax ? "Subtotal (excl. tax)" : "Subtotal"}: {formatMoney(totals.subtotalMinor)}</p>
               <p>
                 VAT {formatMoney(totals.vatMinor)} · NHIL {formatMoney(totals.nhilMinor)} · GETFund {formatMoney(totals.getfundMinor)}
               </p>

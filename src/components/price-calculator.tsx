@@ -9,16 +9,29 @@ export function PriceCalculator({
   value,
   onApply,
   label = "unit price",
+  quantity,
 }: {
   value: string;
   onApply: (value: string) => void;
   label?: string;
+  quantity?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<"keypad" | "divide">("keypad");
   const [expression, setExpression] = useState("");
   const [total, setTotal] = useState("");
-  const [quantity, setQuantity] = useState("");
+  const [divisor, setDivisor] = useState("");
+
+  const result =
+    mode === "keypad"
+      ? evaluateExpression(expression)
+      : (() => {
+          const amount = Number(total);
+          const count = Number(divisor);
+          return Number.isFinite(amount) && Number.isFinite(count) && count > 0
+            ? amount / count
+            : null;
+        })();
 
   useEffect(() => {
     if (!open) {
@@ -28,21 +41,34 @@ export function PriceCalculator({
       if (event.key === "Escape") {
         setOpen(false);
       }
+      if (event.key !== "Enter") {
+        return;
+      }
+      event.preventDefault();
+      if (result === null || result < 0) {
+        return;
+      }
+      onApply(calcResultText(result));
+      setOpen(false);
+      setExpression("");
+      setTotal("");
+      setDivisor("");
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open]);
+  }, [onApply, open, result]);
 
-  const result =
-    mode === "keypad"
-      ? evaluateExpression(expression)
-      : (() => {
-          const amount = Number(total);
-          const count = Number(quantity);
-          return Number.isFinite(amount) && Number.isFinite(count) && count > 0
-            ? amount / count
-            : null;
-        })();
+  function seedFromLine() {
+    const count = Number(quantity);
+    if (!Number.isFinite(count) || count <= 0) {
+      return;
+    }
+    setDivisor(String(count));
+    const unit = Number(value);
+    if (Number.isFinite(unit) && unit > 0) {
+      setTotal(calcResultText(unit * count));
+    }
+  }
 
   function press(key: string) {
     if (key === "C") {
@@ -71,14 +97,19 @@ export function PriceCalculator({
     setOpen(false);
     setExpression("");
     setTotal("");
-    setQuantity("");
+    setDivisor("");
   }
 
   return (
     <div className="relative">
       <button
         type="button"
-        onClick={() => setOpen((current) => !current)}
+        onClick={() => {
+          if (!open) {
+            seedFromLine();
+          }
+          setOpen((current) => !current);
+        }}
         aria-label={`Open calculator for ${label}`}
         aria-expanded={open}
         className="absolute right-1 top-1/2 -translate-y-1/2 rounded-md bg-navy/5 px-1.5 py-1 text-[11px] font-black text-navy/60 hover:bg-brand/15 hover:text-brand"
@@ -148,8 +179,8 @@ export function PriceCalculator({
                   type="number"
                   min="1"
                   step="1"
-                  value={quantity}
-                  onChange={(event) => setQuantity(event.target.value)}
+                  value={divisor}
+                  onChange={(event) => setDivisor(event.target.value)}
                   className="ui-input mt-1 w-full rounded-lg px-2 py-1.5 text-sm"
                   placeholder="e.g. 10"
                 />
@@ -177,6 +208,7 @@ export function PriceCalculator({
               Cancel
             </button>
           </div>
+          <p className="mt-1 text-center text-[10px] text-navy/45">Press Enter to apply</p>
         </div>
       ) : null}
     </div>

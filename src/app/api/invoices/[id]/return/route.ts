@@ -13,6 +13,7 @@ import {
   invoiceReturnableLines,
   isSalesReturn,
   ReturnError,
+  returnStockCost,
   validateReturnSelection,
 } from "@/lib/returns";
 import { writeVoucherWithStock } from "@/lib/voucher-posting";
@@ -76,11 +77,12 @@ export async function POST(request: Request, context: Context) {
 
   const { id } = await context.params;
   try {
-    const [invoiceDocs, voucherDocs, accountDocs, stockDocs] = await Promise.all([
+    const [invoiceDocs, voucherDocs, accountDocs, stockDocs, itemDocs] = await Promise.all([
       listDocs("invoices"),
       listDocs("vouchers"),
       listDocs("accounts"),
       listDocs("stock"),
+      listDocs("items"),
     ]);
     const invoice = invoiceDocs.find((row) => String(row.id) === id) as unknown as
       | (Invoice & { id: string })
@@ -107,6 +109,12 @@ export async function POST(request: Request, context: Context) {
         .filter((doc) => String(doc.location ?? "Main") === "Main")
         .map((doc) => [String(doc.itemId), Number(doc.unitCostMinor ?? 0)]),
     );
+    const itemCostByItem = new Map(
+      (itemDocs as Array<{ id?: string; purchasePriceMinor?: number }>).map((item) => [
+        String(item.id ?? ""),
+        Number(item.purchasePriceMinor ?? 0),
+      ]),
+    );
     const number = await nextNumber("vouchers", "CN", date);
     const voucher = buildSalesReturnVoucher({
       invoice,
@@ -117,7 +125,7 @@ export async function POST(request: Request, context: Context) {
         String(body.narration ?? "").trim() ||
         `Sales return against ${invoice.number}`,
       returnLines,
-      stockCostFor: (line) => stockByItem.get(line.itemId) ?? line.unitPriceMinor,
+      stockCostFor: (line) => returnStockCost(line.itemId, stockByItem, itemCostByItem),
     });
     const returnedMinor = returnLines.reduce((sum, line) => sum + line.totalMinor, 0);
     const actor = activityActor(member);

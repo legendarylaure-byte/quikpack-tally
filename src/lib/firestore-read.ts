@@ -1,4 +1,4 @@
-const READ_TIMEOUT_MS = 2_500;
+const READ_TIMEOUT_MS = 8_000;
 
 export class FirestoreTimeoutError extends Error {
   readonly code = 8;
